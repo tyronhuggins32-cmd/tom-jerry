@@ -182,7 +182,7 @@ B('sink basin',-4.7,.97,-4.55,.55,.025,.4,mat(0x829da3));
  const panGrip=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.19,16),mat(0x493126,.65));panGrip.rotation.z=Math.PI/2;panGrip.position.set(.65,.015,0);pan.add(panGrip);
  const panRivet1=new THREE.Mesh(new THREE.SphereGeometry(.025,12,8),panHighlight);panRivet1.position.set(.12,.055,-.075);pan.add(panRivet1);
  const panRivet2=panRivet1.clone();panRivet2.position.z=.075;pan.add(panRivet2);
- pan.position.set(-5.7,1.02,-4.53);pan.rotation.set(0,0,0);
+ pan.position.set(-5.7,.49,-4.53);pan.rotation.set(Math.PI/2,-Math.PI/2,0);
  let panState='counter',panVelocity=new THREE.Vector3(),panSpin=new THREE.Vector3(),panAttackUntil=0,panThrowAt=0;
  let panSwipeActive=false;
  upholstered('fridge',-1.0,.9,-4.45,.78,1.8,.85,ivory);B('fridge handle',-1.25,1.05,-3.99,.045,.35,.05,gold);
@@ -931,9 +931,16 @@ function animate(now){
   const sidePan=new THREE.Vector3(forwardPan.z,0,-forwardPan.x);
   const running=runHeld&&speed>.15;
   const swipe=panAttackUntil>now?Math.sin(THREE.MathUtils.clamp((panAttackUntil-now)/680,0,1)*Math.PI):0;
-  pan.position.copy(tom.position).addScaledVector(forwardPan,.43).addScaledVector(sidePan,.34);
-  pan.position.y+=.83+(running?Math.sin(now*.022)*.045:0);
-  pan.rotation.set(.10+swipe*.42, tom.rotation.y+.15, -.22+swipe*1.15+Math.sin(now*.018)*.035);
+  // Seat the handle end directly in Tom's right paw, using the articulated forearm's world transform.
+  const gripHand=tom.userData.arms[0].fore;
+  gripHand.updateWorldMatrix(true,false);
+  const handWorld=gripHand.localToWorld(new THREE.Vector3(0,-.51,.16));
+  const handQuat=gripHand.getWorldQuaternion(new THREE.Quaternion());
+  pan.quaternion.copy(handQuat);
+  const gripOffset=new THREE.Vector3(.65,.015,0).applyQuaternion(pan.quaternion);
+  pan.position.copy(handWorld).sub(gripOffset);
+  pan.rotateX(.12+swipe*.42);
+  pan.rotateZ(-.08+swipe*1.15+Math.sin(now*.018)*.035);
   if(panAttackUntil<=now)panSwipeActive=false;
   const rig=tom.userData;
   if(panAttackUntil>now&&rig.arms){rig.arms[0].arm.rotation.x=-1.1-swipe*.5;rig.arms[0].elbow.rotation.x=.75+swipe*.25;rig.arms[0].fore.rotation.x=-1.15-swipe*.8;rig.torso.rotation.y=.18*swipe;rig.torso.rotation.z=-.08*swipe;}
