@@ -376,6 +376,12 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  elbows[1].rotation.x+=([-.85,-1.05,-1.25][carry]+.65*arc-elbows[1].rotation.x)*blend;
  body.rotation.y+=.16*arc;head.rotation.z+=.06*Math.sin(phase);if(carry===2){arms[0].rotation.x+=(-.65-arms[0].rotation.x)*.55;body.rotation.x*=.65;}
  }else st.malletBlend=smooth(st.malletBlend??0,0,12);
+if(mode==="parkour"||mode==="parkourLand"){
+ const u=root.userData.parkourProgress||0,k=root.userData.parkourPose||0,w=Math.sin(Math.PI*u),reach=Math.sin(Math.PI*Math.min(1,u*1.5));
+ const profiles=[[.20,2.4,.65,.2],[.15,1.2,.8,.35],[.55,1.8,1.1,.4],[.85,1.5,1.3,.65],[1.05,2.0,1.5,.7],[.12,2.6,.8,.1],[.45,2.1,1.2,.55],[.30,2.7,.7,.2],[.70,1.8,1.4,.45],[.45,.8,1.3,.35]];
+ const [pitch,arm,knee,spread]=profiles[k];body.rotation.x=pitch*w;body.position.y=.39-.09*w;head.rotation.x=-pitch*.45*w;
+ for(let i=0;i<2;i++){const side=i?1:-1;arms[i].rotation.x=-arm*reach;arms[i].rotation.z=side*(.24+spread*w);elbows[i].rotation.x=-.65*w;legs[i].rotation.x=-knee*w*(i?.75:1);knees[i].rotation.x=knee*w;ankles[i].rotation.x=-.35*w;}tailPivot.rotation.x=-.4*w;
+ }
 for(const deform of armSurfaces)deform();
  for(const deform of legSurfaces)deform();
  tailPivot.rotation.y+=pose[6]*w*Math.sin(t*4);
