@@ -14,13 +14,14 @@ export function createJerryModel(THREE) {
   // Sculpted silhouette and curved graphic patches, based on the supplied cartoon.
   const torsoGeo=new THREE.SphereGeometry(1,48,32);
   const tp=torsoGeo.attributes.position;
-  for(let i=0;i<tp.count;i++){const x=tp.getX(i),y=tp.getY(i),z=tp.getZ(i);tp.setXYZ(i,x*(.27-.065*y),y*.46+.57,z*.19-.035);}
+  for(let i=0;i<tp.count;i++){const x=tp.getX(i),y=tp.getY(i),z=tp.getZ(i);tp.setXYZ(i,x*(.27-.065*y),y*.46+.72,z*.19-.035);}
   torsoGeo.computeVertexNormals();root.add(new THREE.Mesh(torsoGeo,brown));
   function patch(parent,name,draw,material,z,depth=.025){
     const sh=new THREE.Shape();draw(sh);const mesh=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth,bevelEnabled:true,bevelThickness:.012,bevelSize:.012,bevelSegments:3,steps:1,curveSegments:24}),material);mesh.name=name;mesh.position.z=z;parent.add(mesh);return mesh;
   }
   patch(root,"cream chest bib",p=>{p.moveTo(0,.78);p.bezierCurveTo(-.06,.80,-.08,.94,-.13,.86);p.bezierCurveTo(-.18,.70,-.24,.45,-.17,.34);p.bezierCurveTo(-.08,.19,.19,.28,.20,.49);p.bezierCurveTo(.21,.66,.14,.96,.09,.86);p.quadraticCurveTo(.04,.76,0,.78);},cream,.14,.025);
-  const head=new THREE.Group();head.position.set(0,1.25,.02);root.add(head);
+  const bib=root.children[root.children.length-1];bib.position.y=.15;
+  const head=new THREE.Group();head.position.set(0,1.42,.02);root.add(head);
   const geo=new THREE.SphereGeometry(1,64,48),pos=geo.attributes.position;
   for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);pos.setXYZ(i,x*(.39-.09*y+.06*Math.exp(-((y+.4)**2)*10)),y*.42,z*.30+.05*(1-y));}
   geo.computeVertexNormals();head.add(new THREE.Mesh(geo,brown));
@@ -46,15 +47,15 @@ export function createJerryModel(THREE) {
   // Continuous tapered arm silhouette, with a flexible elbow and flat cartoon hands.
   const arms=[], elbows=[], armSurfaces=[];
   for(const side of [-1,1]){
-    const pivot=new THREE.Group();pivot.position.set(side*.205,.865,.015);root.add(pivot);arms.push(pivot);
+    const pivot=new THREE.Group();pivot.position.set(side*.215,1.035,.015);root.add(pivot);arms.push(pivot);
     const elbow=new THREE.Group();elbow.position.set(0,-.285,0);pivot.add(elbow);elbows.push(elbow);
     const hand=new THREE.Group();hand.position.set(0,-.245,.012);elbow.add(hand);
-    ellipsoid(hand,"flattened palm",0,-.055,0,.112,.105,.048,brown);
+    ellipsoid(hand,"flattened palm",0,-.045,0,.105,.075,.035,brown);
     for(let k=0;k<3;k++){
-      const finger=ellipsoid(hand,"rounded cartoon digit",side*(k-1)*.061,-.139+(k===1?-.018:0),.006,.039,.082,.034,brown);
+      const finger=ellipsoid(hand,"rounded cartoon digit",side*(k-1)*.061,-.105+(k===1?-.012:0),.006,.033,.065,.025,brown);
       finger.rotation.z=side*(k-1)*.28;
     }
-    const thumb=ellipsoid(hand,"splayed thumb",-side*.092,-.065,.014,.046,.082,.038,brown);thumb.rotation.z=-side*.68;
+    const thumb=ellipsoid(hand,"splayed thumb",-side*.092,-.045,.014,.038,.065,.028,brown);thumb.rotation.z=-side*.68;
     // One deformable surface from shoulder to wrist, no separate ball joints.
     const rings=24,segments=16,positions=new Float32Array((rings+1)*(segments+1)*3),indices=[];
     for(let j=0;j<rings;j++)for(let k=0;k<segments;k++){const n=j*(segments+1)+k;indices.push(n,n+segments+1,n+1,n+1,n+segments+1,n+segments+2);}
@@ -67,17 +68,19 @@ export function createJerryModel(THREE) {
   const legs=[], knees=[], ankles=[];
   for(const side of [-1,1]){
     const hip=new THREE.Group();hip.name=side<0?"left hip pivot":"right hip pivot";
-    hip.position.set(side*.154,.39,-.045);hip.rotation.z=side*.12;root.add(hip);legs.push(hip);
-    ellipsoid(hip,"thigh",side*.025,-.126,0,.133,.183,.127,brown);
-    const knee=new THREE.Group();knee.position.set(side*.035,-.18,.015);hip.add(knee);knees.push(knee);
-    ellipsoid(knee,"shin",side*.015,-.045,.017,.102,.123,.094,brown);
-    const ankle=new THREE.Group();ankle.position.set(side*.048,-.123,.04);knee.add(ankle);ankles.push(ankle);
-    ellipsoid(ankle,"mouse foot",0,0,.097,.170,.087,.215,brown);
-    for(let k=0;k<3;k++)ellipsoid(ankle,"rounded toe",(k-1)*.087,-.007,.276,.057,.045,.075,brown);
+    hip.position.set(side*.154,.54,-.045);hip.rotation.z=side*.12;root.add(hip);legs.push(hip);
+    ellipsoid(hip,"thigh",side*.025,-.14,0,.122,.235,.105,brown);
+    const knee=new THREE.Group();knee.position.set(side*.035,-.255,.015);hip.add(knee);knees.push(knee);
+    ellipsoid(knee,"shin",side*.015,-.08,.017,.082,.17,.079,brown);
+    const ankle=new THREE.Group();ankle.position.set(side*.048,-.20,.04);knee.add(ankle);ankles.push(ankle);
+    ellipsoid(ankle,"mouse foot",0,0,.097,.145,.065,.19,brown);
+    for(const side of [-1,1])curve(ankle,"toe crease",[[side*.07,.052,.20],[side*.085,.039,.25],[side*.08,.016,.275]],.006,black);
   }
   const tailPivot=new THREE.Group();tailPivot.name="tail pivot";tailPivot.position.set(0,.48,-.29);root.add(tailPivot);
   const tail=curve(tailPivot,"long sweeping golden tail",[[0,0,0],[-.12,-.11,-.23],[-.36,-.16,-.46],[-.62,-.10,-.68],[-.83,-.02,-.74]],.023,brown);
   const body=new THREE.Group();body.position.y=.39;root.add(body);for(const child of [...root.children])if(child!==body&&!legs.includes(child))body.attach(child);
+  const ink=new THREE.MeshBasicMaterial({color:0x26180c,side:THREE.BackSide});
+  root.traverse(o=>{if(!o.isMesh||o.material!==brown||o.geometry.type==="BufferGeometry")return;const outline=new THREE.Mesh(o.geometry,ink);outline.scale.setScalar(1.025);o.add(outline);});
   root.userData={armSurfaces,head,body,arms,elbows,legs,knees,ankles,ears,eyes,tail,tailPivot,rigged:true,reference:"Jerry from supplied front-facing image"};
   return root;
 }
@@ -111,16 +114,16 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  const swing=u>=stance, f=swing?(u-stance)/(1-stance):u/stance;
  const ease=f*f*(3-2*f);
  const z=(swing?-.10+.20*ease:.10-.20*f)*(1+.35*r)*b;
- const y=-.292+(swing?Math.sin(Math.PI*f)*(.055+.035*r)*b:0);
- const l1=Math.hypot(.18,.015),l2=Math.hypot(.123,.04);
+ const y=-.435+(swing?Math.sin(Math.PI*f)*(.055+.035*r)*b:0);
+ const l1=Math.hypot(.255,.015),l2=Math.hypot(.20,.04);
  const d=Math.min(l1+l2-.001,Math.max(.07,Math.hypot(y,z)));
  const bend=Math.acos(Math.max(-1,Math.min(1,(d*d-l1*l1-l2*l2)/(2*l1*l2))));
  const hip=-Math.atan2(z,-y)-Math.atan2(l2*Math.sin(bend),l1+l2*Math.cos(bend))+.083;
- legs[i].rotation.set(hip,0,side*.025);
+ legs[i].rotation.set(hip,0,side*(.23-.16*b));
  knees[i].rotation.x=bend+.23;
  ankles[i].rotation.x=-hip-knees[i].rotation.x;
  arms[i].rotation.x=Math.cos(q)*(.24+.28*r)*b;
- arms[i].rotation.z=side*(.43-.23*b+.04*r);
+ arms[i].rotation.z=side*(.85-.63*b+.04*r);
  elbows[i].rotation.x=-.12-.48*r; armSurfaces[i]();
  ears[i].rotation.x=Math.sin(q-.6)*.018*b-lean*.8; ears[i].rotation.y=lag*.18;
  eyes[i].scale.y=1-.94*Math.pow(Math.max(0,Math.cos(time*1.6)),110);
