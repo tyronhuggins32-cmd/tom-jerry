@@ -23,7 +23,7 @@
 <div id="game"></div>
 <header class="hud"><div><div class="logo">TOM <span>&</span> JERRY</div><div class="sub">A LITTLE WORLD IN 3D</div></div><div class="pill">THIRD-PERSON CAMERA · TOM</div></header>
 <div class="label">MOVE TOM</div><div id="joystick" aria-label="Movement joystick"><div id="stick"></div></div>
-<div class="hint"><strong>DRAG TO MOVE</strong><br>Camera follows Tom around<br>the furnished house</div>
+<div class="hint"><strong>DRAG LEFT TO MOVE</strong><br>Drag right to orbit · R3 to reset<br>Scroll or pinch to zoom</div>
 <script type="module">
 let THREE;
 try { THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'); }
@@ -33,7 +33,7 @@ const host=document.getElementById('game');
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x9bb3c4);
 scene.fog=new THREE.Fog(0x9bb3c4,121,231);
-const camera=new THREE.PerspectiveCamera(52,innerWidth/innerHeight,.1,400);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,400);
 let renderer;
 try { renderer=new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'}); } catch (webglError) { document.getElementById('game').innerHTML='<div style="position:absolute;inset:0;display:grid;place-items:center;color:white;text-align:center;padding:28px;font:16px system-ui"><div><h2>3D graphics unavailable</h2><p>Your browser could not start WebGL. Try opening this game in Chrome and enable hardware acceleration.</p></div></div>'; throw webglError; }
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
@@ -193,10 +193,47 @@ joy.addEventListener('pointermove',e=>{if(active&&e.pointerId===pointerId)update
 joy.addEventListener('pointerup',e=>{if(e.pointerId===pointerId)resetStick()});
 joy.addEventListener('pointercancel',resetStick);
 const clock=new THREE.Clock();
-const cameraOffset=new THREE.Vector3(0,14,23);
-camera.position.copy(tom.position).add(cameraOffset);camera.lookAt(tom.position.x,1,tom.position.z);
-const desiredCam=new THREE.Vector3();
-const forward=new THREE.Vector3(),right=new THREE.Vector3();
+// GTA-inspired independent orbit camera, with a damped player-relative boom.
+let yaw=Math.PI,pitch=.22,zoom=16,manualAt=-10000;
+const focus=new THREE.Vector3().copy(tom.position).add(new THREE.Vector3(0,4.3,0));
+const desiredCam=new THREE.Vector3(),boom=new THREE.Vector3(),look=new THREE.Vector3(),forward=new THREE.Vector3(),right=new THREE.Vector3();
+const ray=new THREE.Raycaster(),up=new THREE.Vector3(0,1,0);
+let boomLength=zoom;
+camera.position.copy(focus).add(new THREE.Vector3(0,3,-16));camera.lookAt(focus);
+const pointers=new Map();let pinch=0;
+const canvas=renderer.domElement;
+canvas.style.touchAction='none';
+canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});manualAt=performance.now();});
+canvas.addEventListener('pointermove',e=>{
+ const p=pointers.get(e.pointerId);if(!p)return;
+ const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+ if(pointers.size===2){const [a,b]=[...pointers.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch)zoom=THREE.MathUtils.clamp(zoom-(d-pinch)*.065,9,26);pinch=d;}
+ else {yaw-=dx*.006;pitch=THREE.MathUtils.clamp(pitch+dy*.005,-.12,.85);}
+ manualAt=performance.now();
+});
+function releaseOrbit(e){pointers.delete(e.pointerId);pinch=0;}
+canvas.addEventListener('pointerup',releaseOrbit);canvas.addEventListener('pointercancel',releaseOrbit);canvas.addEventListener('lostpointercapture',releaseOrbit);
+canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=THREE.MathUtils.clamp(zoom+e.deltaY*.015,9,26);},{passive:false});
+let resetHeld=false;
+function updateFollowCamera(dt,now,speed){
+ const pad=Array.from(navigator.getGamepads?.()||[]).find(Boolean);
+ if(pad){const x=pad.axes[2]||0,y=pad.axes[3]||0;if(Math.abs(x)>.15||Math.abs(y)>.15){yaw-=x*2.5*dt;pitch=THREE.MathUtils.clamp(pitch+y*1.7*dt,-.12,.85);manualAt=now;}
+ const reset=!!pad.buttons[11]?.pressed;if(reset&&!resetHeld){yaw=tom.rotation.y+Math.PI;pitch=.22;manualAt=now;}resetHeld=reset;}
+ if(speed>2&&now-manualAt>1800){const target=tom.rotation.y+Math.PI;const delta=Math.atan2(Math.sin(target-yaw),Math.cos(target-yaw));yaw+=delta*(1-Math.exp(-1.8*dt));}
+ const targetFocus=new THREE.Vector3(tom.position.x,4.3,tom.position.z);
+ focus.lerp(targetFocus,1-Math.exp(-10*dt));
+ boom.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).normalize();
+ // Cast against actual room geometry; pull in immediately and recover smoothly.
+ ray.set(focus,boom);ray.near=.1;ray.far=zoom+.5;
+ const hits=ray.intersectObjects(room.children,true).filter(h=>h.object.isMesh&&!/floor plank seam|rug inset|window glass/.test(h.object.name));
+ const allowed=hits.length?Math.max(.6,hits[0].distance-.65):zoom;
+ boomLength=allowed<boomLength?allowed:THREE.MathUtils.damp(boomLength,allowed,5,dt);
+ desiredCam.copy(focus).addScaledVector(boom,boomLength);desiredCam.y=Math.max(.55,desiredCam.y);
+ camera.position.copy(desiredCam);
+ look.copy(focus);look.y+=.35;camera.lookAt(look);
+ const fov=65+Math.min(speed/moveSpeed,1)*5;
+ camera.fov=THREE.MathUtils.damp(camera.fov,fov,4,dt);camera.updateProjectionMatrix();
+}
 function animate(now){
  requestAnimationFrame(animate);
  const dt=Math.min(clock.getDelta(),.04);
@@ -282,8 +319,7 @@ function animate(now){
  const jump=jerryMode==="run"&&Math.sin(now*.002)> .93;
  animateJerry(jerry,now*.001,jump?"jump":jerryMode,jump?Math.max(0,(Math.sin(now*.002)-.93)*8):0);
  // Smooth follow camera and grounded contact shadows.
- desiredCam.copy(tom.position).add(cameraOffset);camera.position.lerp(desiredCam,1-Math.exp(-3.8*dt));
- camera.lookAt(tom.position.x,tom.position.y+3.2,tom.position.z-.8);
+ updateFollowCamera(dt,now,speed);
  tomShadow.position.set(tom.position.x,.014,tom.position.z);jerryShadow.position.set(jerry.position.x,.014,jerry.position.z);
  renderer.render(scene,camera);
 }
