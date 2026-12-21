@@ -162,14 +162,21 @@ function makeTom(){
  // Articulated arms with elbows and oversized white cartoon gloves/paws.
  const arms=[],legs=[];
  for(const side of [-1,1]){
-  const arm=new THREE.Group();arm.position.set(side*.325,1.58,0);g.add(arm);
-  const upper=new THREE.Mesh(new THREE.CapsuleGeometry(.073,.43,5,10),fur);upper.position.set(side*.025,-.27,0);upper.castShadow=true;arm.add(upper);
-  const fore=new THREE.Group();fore.position.set(side*.04,-.51,.02);arm.add(fore);
+  const arm=new THREE.Group();arm.position.set(side*.325,.40,0);torso.add(arm);
+  const upper=new THREE.Mesh(new THREE.CapsuleGeometry(.078,.43,7,12),fur);upper.position.set(side*.025,-.27,0);upper.castShadow=true;upper.receiveShadow=true;arm.add(upper);
+   const shoulderCap=spherePart(arm,side*.018,-.045,0,.105,.125,.115,fur);
+   shoulderCap.rotation.z=-side*.18;
+   // Fine darker fur tufts and two subtle markings echo the sculpted head detail.
+   for(let mark=0;mark<2;mark++){
+    const stripe=spherePart(arm,side*(.025+mark*.008),-.22-mark*.055,.071,.058,.018,.012,furDark);
+    stripe.rotation.z=side*.18;
+   }
+  const elbow=new THREE.Group();elbow.position.set(0,-.48,0);arm.add(elbow);\n   const fore=new THREE.Group();fore.position.set(side*.04,-.03,.02);elbow.add(fore);
   const lower=new THREE.Mesh(new THREE.CapsuleGeometry(.063,.40,5,10),furLight);lower.position.y=-.22;lower.castShadow=true;fore.add(lower);
   // Padded palm, separate fingers, thumb, knuckle creases and tiny claws.
   spherePart(fore,0,-.435,.045,.145,.11,.15,whiteFur);
   for(let k=-1;k<=1;k++){
-   const finger=spherePart(fore,k*.082,-.51,.145,.045,.105,.055,whiteFur);
+   const finger=spherePart(fore,k*.082,-.51,.145,.047,.108,.057,whiteFur);
    finger.rotation.z=-k*.12;
    spherePart(fore,k*.082,-.575,.18,.016,.027,.014,mat(0xd7d8d5,.5));
   }
@@ -178,23 +185,28 @@ function makeTom(){
   // Fine glove creases and a soft central palm pad make the hands read clearly at game scale.
   for(let crease=-1;crease<=1;crease++){const line=new THREE.Mesh(new THREE.TorusGeometry(.025,.006,5,12),mat(0xc8cbd0,.9));line.position.set(crease*.045,-.49,.197);line.rotation.x=Math.PI/2;fore.add(line);}
   const cuff=new THREE.Mesh(new THREE.TorusGeometry(.073,.018,8,18),furDark);cuff.position.set(0,-.015,0);cuff.rotation.x=Math.PI/2;fore.add(cuff);
-  arms.push({arm,fore,side});
-  const leg=new THREE.Group();leg.position.set(side*.17,.78,0);g.add(leg);
-  const thigh=new THREE.Mesh(new THREE.CapsuleGeometry(.092,.34,5,10),fur);thigh.position.y=-.18;thigh.castShadow=true;leg.add(thigh);
-  const shin=new THREE.Group();shin.position.set(0,-.34,.015);leg.add(shin);
+  arms.push({arm,elbow,fore,side});
+  const leg=new THREE.Group();leg.position.set(side*.17,-.40,0);torso.add(leg);
+  const thigh=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.34,7,12),fur);thigh.position.y=-.18;thigh.castShadow=true;thigh.receiveShadow=true;leg.add(thigh);
+   const hipCap=spherePart(leg,0,-.035,.015,.12,.13,.12,fur);
+   for(let stripe=0;stripe<2;stripe++){
+    const tuft=spherePart(leg,side*.035,-.19-stripe*.055,.078,.052,.016,.012,furDark);
+    tuft.rotation.z=side*.2;
+   }
+  const knee=new THREE.Group();knee.position.set(0,-.34,.015);leg.add(knee);\n   spherePart(knee,0,0,.012,.078,.085,.082,fur);\n   const shin=new THREE.Group();shin.position.set(0,0,0);knee.add(shin);
   const calf=new THREE.Mesh(new THREE.CapsuleGeometry(.071,.29,5,10),furLight);calf.position.y=-.155;calf.castShadow=true;shin.add(calf);
   // Broad soft paws with individual toes, pads and small claws.
   const foot=new THREE.Group();foot.position.set(0,-.30,.08);shin.add(foot);
   spherePart(foot,0,0,.08,.18,.11,.30,whiteFur);
   for(let k=-1;k<=1;k++){
-   spherePart(foot,k*.10,-.012,.29,.068,.075,.11,whiteFur);
+   const toe=spherePart(foot,k*.10,-.012,.29,.071,.078,.115,whiteFur);toe.rotation.y=k*.10;
    const claw=spherePart(foot,k*.095,-.025,.375,.022,.025,.055,mat(0xe2dfd8,.35));claw.rotation.x=-.18;
   }
   spherePart(foot,0,-.098,.12,.09,.02,.13,mat(0xc7cbd0,.8));
   // Individual toe grooves and a heel pad add the soft, rounded classic-cartoon paw silhouette.
   for(let groove=-1;groove<=1;groove++){const seam=new THREE.Mesh(new THREE.TorusGeometry(.035,.005,5,12),mat(0xc7cbd0,.9));seam.position.set(groove*.09,-.045,.22);seam.rotation.x=Math.PI/2;foot.add(seam);}
   spherePart(foot,0,-.095,-.015,.075,.018,.07,mat(0xc7cbd0,.8));
-  legs.push({leg,shin,foot,side});
+  legs.push({leg,knee,shin,foot,side});
  }
  // Long flexible tail with darker bands; the base pivots and the tip sways.
  const tailRoot=new THREE.Group();tailRoot.position.set(0,.82,-.20);g.add(tailRoot);
@@ -228,20 +240,25 @@ function animateTom(tom,time,speed){
  d.torso.rotation.y=Math.sin(phase*.5)*.025*blend;
  d.torso.rotation.x=-.045*blend+Math.sin(phase+Math.PI/2)*.035*blend;
  d.torso.position.y=1.18+Math.max(0,Math.sin(phase*2))*.012*blend;
- for(const {arm,fore,side} of d.arms){
+ for(const {arm,elbow,fore,side} of d.arms){
   const swing=-stride*side;
   arm.rotation.x=THREE.MathUtils.lerp(0,swing*.72,blend);
   arm.rotation.z=side*THREE.MathUtils.lerp(-.015,-.075+Math.cos(phase)*.045,blend);
   fore.rotation.x=THREE.MathUtils.lerp(-.045,-.08+Math.max(0,swing)*.42,blend);
   fore.rotation.z=side*THREE.MathUtils.lerp(.01,.065+Math.sin(phase+side)*.045,blend);
+   // Tiny delayed elbow and glove follow-through, not a squash/stretch body effect.
+   elbow.rotation.z=side*(Math.sin(phase-0.35)*.035*blend+Math.sin(time*5+side)*.008);
+   fore.rotation.y=Math.sin(time*8.5+side)*.012+Math.sin(phase-0.5)*.025*blend;
  }
- for(const {leg,shin,foot,side} of d.legs){
+ for(const {leg,knee,shin,foot,side} of d.legs){
   const swing=stride*side,lift=Math.max(0,swing);
   leg.rotation.x=THREE.MathUtils.lerp(0,swing*.50,blend);
   leg.position.y=.78+lift*.045*blend;
-  shin.rotation.x=THREE.MathUtils.lerp(0,Math.max(0,-swing)*1.02,blend);
+  shin.rotation.x=THREE.MathUtils.lerp(0,Math.max(0,-swing)*1.02,blend);\n   knee.rotation.z=side*(Math.sin(phase-.45)*.018*blend);
   foot.rotation.x=THREE.MathUtils.lerp(0,-.08+lift*.34,blend);
   foot.position.y=-.30+lift*.035*blend;
+   foot.rotation.z=side*(Math.sin(phase-.6)*.025*blend+Math.sin(time*7+side)*.006);
+   foot.rotation.y=Math.sin(time*6.5+side)*.009;
  }
  d.tailRoot.rotation.y=Math.sin(time*1.7)*.16+Math.sin(phase*.5)*.13*blend;
  d.tailRoot.rotation.x=Math.sin(time*1.25)*.07+Math.cos(phase)*.045*blend;
