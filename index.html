@@ -245,11 +245,21 @@ function makeTom(){
  const tailPts=[new THREE.Vector3(0,0,0),new THREE.Vector3(.22,-.04,-.3),new THREE.Vector3(.52,.08,-.58),new THREE.Vector3(.82,.3,-.82),new THREE.Vector3(1.08,.52,-.9)];
  const tailCurve=new THREE.CatmullRomCurve3(tailPts);
  const tail=new THREE.Mesh(new THREE.TubeGeometry(tailCurve,40,.09,12,false),fur);tail.castShadow=true;tailRoot.add(tail);
- const tailTip=new THREE.Mesh(new THREE.ConeGeometry(.072,.22,12),whiteFur);
+ // Distinct fluffy white brush at the very end of Tom's tail, matching his classic design.
  const tailEnd=tailCurve.getPoint(1),tailDir=tailCurve.getTangent(1).normalize();
- tailTip.position.copy(tailEnd).addScaledVector(tailDir,-.075);
+ const whiteTailLength=.24;
+ const whiteTailCurve=new THREE.CatmullRomCurve3([
+  tailCurve.getPoint(.82),tailCurve.getPoint(.9),tailEnd
+ ]);
+ const whiteTail=new THREE.Mesh(new THREE.TubeGeometry(whiteTailCurve,16,.091,12,false),whiteFur);
+ whiteTail.castShadow=true;whiteTail.receiveShadow=true;tailRoot.add(whiteTail);
+ const tailTip=new THREE.Mesh(new THREE.ConeGeometry(.082,.20,14),whiteFur);
+ tailTip.position.copy(tailEnd).addScaledVector(tailDir,-.065);
  tailTip.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),tailDir);
  tailTip.castShadow=true;tailRoot.add(tailTip);
+ // Soft rounded tuft makes the white tip read clearly from the gameplay camera.
+ const tailTuft=spherePart(tailRoot,tailEnd.x,tailEnd.y,tailEnd.z,.075,.085,.075,whiteFur);
+ tailTuft.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),tailDir);
 
  g.userData={head,eyes,arms,legs,tailRoot,torso,blinkAt:2.1,blinkDuration:0,lastBlinkTime:0,step:0,walkBlend:0,walkPhase:0,lastAnimTime:0,limbLag:0};
  return g;
