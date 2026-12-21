@@ -329,36 +329,40 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  }
  tailPivot.rotation.x=blendPose(tailPivot.rotation.x,-.85+.16*Math.sin(gp-.9));
  tailPivot.rotation.y*=1-.78*g;
- // Dedicated wall crawl: alternating diagonal grips, with hips kept attached.
- const climb=st.climbBlend=smooth(st.climbBlend??0,mode==="climb"?1:0,12);
- st.climbPhase=(st.climbPhase??0)+dt*Math.min(1.5,Math.max(0,speed))*22;
- const cs=[[2.35,.40,.48,.65,.48,.06],[2.65,.24,.22,.95,.30,.12],[1.95,.55,.65,.85,.65,.30],[2.15,.46,.70,.80,.45,.18],[2.75,.30,.38,.55,.40,.10],[1.75,.65,.50,.90,.70,.38]][root.userData.climbStyle||0];
+ // Six distinct climbing cycles, with planted grips and a separate ledge pull-up.
+ const climb=st.climbBlend=smooth(st.climbBlend??0,mode==="climb"||mode==="mantle"?1:0,14);
+ const style=root.userData.climbStyle||0;
+ st.climbPhase=(st.climbPhase??0)+dt*Math.min(1.5,Math.max(0,speed))*[13,10,9,12,8,15][style];
  const cp=st.climbPhase, mix=(a,b)=>a+(b-a)*climb;
- body.position.x=mix(body.position.x,.018*Math.sin(cp));
- body.position.y=mix(body.position.y,.39);
- body.position.z=mix(body.position.z,0);
- body.rotation.x=mix(body.rotation.x,cs[5]);
- body.rotation.y=mix(body.rotation.y,.045*Math.sin(cp));
- body.rotation.z=mix(body.rotation.z,.045*Math.sin(cp));
- body.scale.y=mix(body.scale.y,1);
- head.rotation.x=mix(head.rotation.x,-.12);
- head.rotation.z=mix(head.rotation.z,-.035*Math.sin(cp));
+ const mantle=mode==="mantle",u=root.userData.mantleProgress||0;
+ const cycle=(q)=>{const v=((q/(Math.PI*2))%1+1)%1;return v<.38?Math.sin(v/.38*Math.PI):0;};
+ const pull=style===1||style===4?Math.sin(cp)*.5+.5:Math.abs(Math.sin(cp));
+ body.position.x=mix(body.position.x,[.025,.008,.05,.055,.012,.035][style]*Math.sin(cp));
+ body.position.y=mix(body.position.y,mantle?.39+.18*Math.sin(Math.PI*u):.36+.055*pull);
+ body.position.z=mix(body.position.z,mantle?.18*Math.sin(Math.PI*u):-.025);
+ body.rotation.x=mix(body.rotation.x,mantle?1.25*Math.sin(Math.PI*u):[.10,.18,.42,.30,.12,.48][style]);
+ body.rotation.y=mix(body.rotation.y,.10*Math.sin(cp));
+ body.rotation.z=mix(body.rotation.z,[.08,.025,.12,.17,.04,.13][style]*Math.sin(cp));
+ body.scale.y=mix(body.scale.y,1+.045*pull);
+ head.rotation.x=mix(head.rotation.x,mantle?-.35:-.20);
+ head.rotation.z=mix(head.rotation.z,-.055*Math.sin(cp));
  body.updateMatrix();
  for(let i=0;i<2;i++){
- const side=i?1:-1,q=cp+i*Math.PI,reach=Math.sin(q),grip=Math.max(0,Math.cos(q));
- arms[i].rotation.x=mix(arms[i].rotation.x,-cs[0]-cs[1]*reach);
- arms[i].rotation.z=mix(arms[i].rotation.z,side*(cs[2]+.09*grip));
- elbows[i].rotation.x=mix(elbows[i].rotation.x,-.38-.35*grip);
+ const side=i?1:-1,phase=cp+(style===1||style===4?i*.30:i*Math.PI),reach=cycle(phase),step=cycle(phase+Math.PI);
+ const width=[.40,.14,.75,.62,.34,.52][style],high=[2.25,2.50,1.70,2.05,2.70,1.85][style];
+ arms[i].rotation.x=mix(arms[i].rotation.x,mantle?-2.65+1.8*u:-high-.55*reach+.22*pull);
+ arms[i].rotation.z=mix(arms[i].rotation.z,side*(width+.20*reach));
+ elbows[i].rotation.x=mix(elbows[i].rotation.x,mantle?-.3-1.1*Math.sin(Math.PI*u):-.35-.85*(1-reach)*pull);
  const hip=legs[i].position.clone().set(side*.136,.13,-.035).applyMatrix4(body.matrix);
  legs[i].position.lerp(hip,climb);
- legs[i].rotation.x=mix(legs[i].rotation.x,-cs[3]+cs[4]*reach);
- legs[i].rotation.z=mix(legs[i].rotation.z,side*.32);
- knees[i].rotation.x=mix(knees[i].rotation.x,.75+.30*grip);
- ankles[i].rotation.x=mix(ankles[i].rotation.x,-.15);
- ankles[i].rotation.z=mix(ankles[i].rotation.z,-side*.18);
+ legs[i].rotation.x=mix(legs[i].rotation.x,mantle?-1.4*Math.sin(Math.PI*u):-[.45,.85,.70,.55,.95,.60][style]-.85*step);
+ legs[i].rotation.z=mix(legs[i].rotation.z,side*([.22,.10,.50,.45,.20,.35][style]+.12*step));
+ knees[i].rotation.x=mix(knees[i].rotation.x,.45+1.05*step);
+ ankles[i].rotation.x=mix(ankles[i].rotation.x,-.22-.28*step);
+ ankles[i].rotation.z=mix(ankles[i].rotation.z,-side*.15);
  }
- tailPivot.rotation.x=mix(tailPivot.rotation.x,.24+.12*Math.sin(cp-.8));
- tailPivot.rotation.y=mix(tailPivot.rotation.y,.18*Math.sin(cp-.9));
+ tailPivot.rotation.x=mix(tailPivot.rotation.x,.32+.20*Math.sin(cp-.8));
+ tailPivot.rotation.y=mix(tailPivot.rotation.y,.25*Math.sin(cp-.9));
  for(const deform of armSurfaces)deform();
  for(const deform of legSurfaces)deform();
  tailPivot.rotation.y+=pose[6]*w*Math.sin(t*4);
