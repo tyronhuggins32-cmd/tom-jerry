@@ -469,7 +469,7 @@ const tom=makeTom();tom.scale.setScalar(.205);
  const TOM_FOOT_CLEARANCE=.058;
  tom.position.set(-1,-.006,2);
 // Detailed, game-ready Jerry model with independent limb pivots.
-const {createJerryModel,animateJerry}=await import("./models/jerry-model.js?v=gallop23");
+const {createJerryModel,animateJerry}=await import("./models/jerry-model.js?v=sprint26");
 function makeJerry(){const model=createJerryModel(THREE);scene.add(model);return model;}
 const jerry=makeJerry();jerry.position.set(-6.1,0,3.15);jerry.scale.setScalar(.075);
 // A soft shadow contact plane under the characters.
@@ -603,7 +603,7 @@ function animate(now){
  const pressed=!!pad?.buttons[3]?.pressed;if(pressed&&!switchHeld)switchCharacter();switchHeld=pressed;
  const px=pad&&Math.abs(pad.axes[0])>.15?pad.axes[0]:inputX,py=pad&&Math.abs(pad.axes[1])>.15?pad.axes[1]:inputY;
  const move=new THREE.Vector3().addScaledVector(right,px).addScaledVector(forward,-py);
- const activeMoveCap=player===tom&&runHeld?2.35:moveCap;
+ const activeMoveCap=runHeld?(player===tom?2.35:1.45):moveCap;
 
  const magnitude=Math.min(1,move.length()); if(magnitude>.12){move.normalize().multiplyScalar(activeMoveCap*magnitude);velocity.lerp(move,1-Math.exp(-12*dt));}
  if(velocity.length()>activeMoveCap)velocity.setLength(activeMoveCap);
@@ -678,7 +678,7 @@ function animate(now){
    c.mesh.rotation.x=c.baseRotation.x+Math.cos(now*.02+c.phase)*amount*.07;
   }
  }
- if(player===jerry){const ground=player.position.y;animateJerry(jerry,now*.001,speed>.52?"run":speed>.025?"walk":"idle",0,speed);jerry.position.y+=ground;}else{const ground=jerry.position.y;animateJerry(jerry,now*.001,"idle");jerry.position.y=ground;}
+ if(player===jerry){const ground=player.position.y;animateJerry(jerry,now*.001,(runHeld&&speed>.12)||speed>.52?"run":speed>.025?"walk":"idle",0,speed);jerry.position.y+=ground;}else{const ground=jerry.position.y;animateJerry(jerry,now*.001,"idle");jerry.position.y=ground;}
  animateTom(tom,now*.001,player===tom?speed:0,player===tom&&runHeld);
  // Keep Tom's lowest paw geometry on the floor; gait bounce is upward only.
  const tomMoving=player===tom&&speed>.055;
