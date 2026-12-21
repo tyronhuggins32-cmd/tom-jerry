@@ -305,31 +305,31 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  st.mouthOpen=smooth(st.mouthOpen??0,desired,9);
  st.mouthWide=smooth(st.mouthWide??1,1+.42*joy+.25*happy+.32*grin-.25*yawn-.22*surprise-.16*curious,7);
  poseMouseMouth(mouthRig,st.mouthOpen,st.mouthWide);
- // Cartoon quadrupedal gallop, blended from the upright rig.
- const gallop=st.gallop=smooth(st.gallop??0,mode==="run"?1:0,8);
- const g=gallop, gp=p, stretch=Math.cos(gp), bound=Math.sin(gp);
- const blendPose=(a,b)=>a+(b-a)*g;
- body.rotation.x=blendPose(body.rotation.x,1.12+.12*stretch);
+ // Fast cartoon gallop: paired forelimb reach, hindlimb recovery and airborne extension.
+ const g=st.gallop=smooth(st.gallop??0,mode==="run"?1:0,9);
+ const gp=st.gallopPhase=((st.gallopPhase??0)+dt*(2.8+Math.min(speed,1.6)*1.5)*2*Math.PI*g)%(2*Math.PI);
+ const stretch=Math.cos(gp), flight=Math.max(0,Math.sin(gp)), blendPose=(a,b)=>a+(b-a)*g;
+ body.rotation.x=blendPose(body.rotation.x,1.20+.13*stretch);
  body.rotation.y*=1-g;body.rotation.z*=1-g;
- body.position.y=blendPose(body.position.y,.24+.045*Math.max(0,bound));
- body.position.z=blendPose(body.position.z,-.12);
- body.scale.y=blendPose(body.scale.y,1+.12*stretch);
- head.rotation.x=blendPose(head.rotation.x,-1.04-.12*stretch);
+ body.position.y=blendPose(body.position.y,.22+.085*flight);
+ body.position.z=blendPose(body.position.z,-.13+.045*stretch);
+ body.scale.y=blendPose(body.scale.y,1+.16*stretch);
+ head.rotation.x=blendPose(head.rotation.x,-1.12-.13*stretch);
  head.rotation.z*=1-g;
  for(let i=0;i<2;i++){
- const side=i?1:-1,q=gp+i*.42;
- arms[i].rotation.x=blendPose(arms[i].rotation.x,-1.0+.68*Math.sin(q));
- arms[i].rotation.z=blendPose(arms[i].rotation.z,side*.12);
- elbows[i].rotation.x=blendPose(elbows[i].rotation.x,-.22-.72*Math.max(0,Math.cos(q)));
- legs[i].position.y=blendPose(legs[i].position.y,.24+.04*Math.max(0,bound));
- legs[i].position.z=blendPose(-.035,-.18);
- legs[i].rotation.x=blendPose(legs[i].rotation.x,.48+.85*Math.sin(q+Math.PI));
- knees[i].rotation.x=blendPose(knees[i].rotation.x,.65+.65*Math.max(0,Math.cos(q+Math.PI)));
- ankles[i].rotation.x=blendPose(ankles[i].rotation.x,-legs[i].rotation.x-knees[i].rotation.x);
- ears[i].rotation.x+=g*.14*Math.sin(q-.8);
+ const side=i?1:-1,q=gp+i*.28, fore=Math.sin(q), hind=Math.sin(q+Math.PI*.82);
+ arms[i].rotation.x=blendPose(arms[i].rotation.x,-.72+.85*fore);
+ arms[i].rotation.z=blendPose(arms[i].rotation.z,side*.10);
+ elbows[i].rotation.x=blendPose(elbows[i].rotation.x,-.15-.95*Math.max(0,Math.cos(q)));
+ legs[i].position.y=blendPose(legs[i].position.y,.23+.065*flight);
+ legs[i].position.z=blendPose(-.035,-.20+.04*stretch);
+ legs[i].rotation.x=blendPose(legs[i].rotation.x,.35+1.05*hind);
+ knees[i].rotation.x=blendPose(knees[i].rotation.x,.38+1.05*Math.max(0,Math.cos(q+Math.PI*.82)));
+ ankles[i].rotation.x=blendPose(ankles[i].rotation.x,-legs[i].rotation.x-knees[i].rotation.x+.18*hind);
+ ears[i].rotation.x+=g*.20*Math.sin(q-.9);
  }
- tailPivot.rotation.x=blendPose(tailPivot.rotation.x,-.65+.14*Math.sin(gp-.9));
- tailPivot.rotation.y*=1-.65*g;
+ tailPivot.rotation.x=blendPose(tailPivot.rotation.x,-.85+.16*Math.sin(gp-.9));
+ tailPivot.rotation.y*=1-.78*g;
  for(const deform of armSurfaces)deform();
  for(const deform of legSurfaces)deform();
  tailPivot.rotation.y+=pose[6]*w*Math.sin(t*4);
