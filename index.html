@@ -105,9 +105,9 @@ B('mouse rug',-6.6,.007,3.15,.35,.014,.24,red);
 // yellow eyes, whiskers, striped tail and articulated limbs (not a bean-shaped body).
 function makeTom(){
  const g=new THREE.Group();scene.add(g);
- const fur=mat(0x687b91,.78),furLight=mat(0x91a1b4,.78),furDark=mat(0x39485c,.82);
- const whiteFur=mat(0xe8e8e4,.86),innerEar=mat(0xc98291,.72);
- const eyeWhite=mat(0xfffdf0,.32),iris=mat(0xd5b34e,.32),black=mat(0x17191f,.22),noseMat=mat(0xc97986,.4);
+ const fur=mat(0x667fa4,.78),furLight=mat(0x667fa4,.78),furDark=mat(0x39485c,.82);
+ const whiteFur=mat(0xe8e8e4,.86),innerEar=mat(0xf2a3ad,.72);
+ const eyeWhite=mat(0xffe83b,.65),iris=mat(0x78b93c,.32),black=mat(0x17191f,.22),noseMat=mat(0x17191f,.4);
  const whiskerMat=mat(0x303946,.8);
  const spherePart=(parent,x,y,z,sx,sy,sz,material)=>sphere(parent,x,y,z,sx,sy,sz,material);
  // Anatomical torso: one continuous tapered cat silhouette instead of stacked bean spheres.
@@ -133,54 +133,32 @@ function makeTom(){
  const lowerBib=spherePart(torso,0,-.43,.17,.175,.22,.045,whiteFur);
  // Small throat tuft connects the chest cleanly to the head.
  spherePart(torso,0,.59,.14,.13,.15,.09,whiteFur);
- // Head, cheeks and muzzle are separate sculpted forms.
+ // Sculpted head with swept triangular ears and tapered cheek silhouette.
  const head=new THREE.Group();head.position.set(0,2.06,.04);g.add(head);
- spherePart(head,0,0,0,.57,.55,.45,fur);
- // Side cheek fur and small chin shape create Tom's tapered, expressive head silhouette.
- for(const side of [-1,1]){spherePart(head,side*.48,-.08,.12,.14,.22,.22,furLight);}
- spherePart(head,0,-.43,.34,.22,.105,.13,whiteFur);
- spherePart(head,-.29,-.17,.27,.29,.22,.23,whiteFur);
- spherePart(head,.29,-.17,.27,.29,.22,.23,whiteFur);
- spherePart(head,0,-.27,.405,.31,.18,.16,whiteFur);
- spherePart(head,0,-.16,.535,.095,.068,.065,noseMat);
- // Sculpted mouth, smile creases and tiny muzzle freckles.
- const mouthPts=[new THREE.Vector3(0,-.22,.56),new THREE.Vector3(0,-.31,.575),new THREE.Vector3(0,-.37,.55)];
- const mouth=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(mouthPts),12,.014,6,false),black);head.add(mouth);
- for(const side of [-1,1]){
-  const smilePts=[new THREE.Vector3(0,-.31,.55),new THREE.Vector3(side*.12,-.37,.55),new THREE.Vector3(side*.24,-.34,.51)];
-  head.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(smilePts),10,.012,5,false),black));
-  for(let i=0;i<3;i++)spherePart(head,side*(.31+i*.065),-.19-(i%2)*.045,.475,.018,.018,.012,furDark);
-  const lid=spherePart(head,side*.205,-.055,.43,.15,.025,.035,furLight);lid.rotation.z=side*.05;
-  for(let i=0;i<2;i++){const tuft=spherePart(head,side*(.48+i*.045),-.24-i*.055,.19,.085,.035,.06,furDark);tuft.rotation.z=side*.3;}
- }
- for(const side of [-1,1]){
-  const ear=new THREE.Mesh(new THREE.ConeGeometry(.205,.62,20),fur);
-  ear.position.set(side*.39,.53,-.015);ear.rotation.z=side*-.24;ear.castShadow=true;head.add(ear);
-  const inner=new THREE.Mesh(new THREE.ConeGeometry(.12,.39,16),innerEar);
-  inner.position.set(side*.39,.55,.12);inner.rotation.z=side*-.24;head.add(inner);
- }
+ const skullGeo=new THREE.SphereGeometry(1,48,32),v=skullGeo.attributes.position;
+ for(let i=0;i<v.count;i++){const x=v.getX(i),y=v.getY(i),z=v.getZ(i);v.setXYZ(i,x*(.52+.10*Math.exp(-((y+.25)**2)*8)),y*.48,z*.40+.035*(1-y));}
+ skullGeo.computeVertexNormals();const skull=new THREE.Mesh(skullGeo,fur);skull.castShadow=true;head.add(skull);
+ function patch(points,material,depth=.035){const sh=new THREE.Shape();sh.moveTo(...points[0]);for(const p of points.slice(1))sh.lineTo(...p);sh.closePath();const mesh=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth,bevelEnabled:true,bevelSize:.025,bevelThickness:.025,bevelSegments:3,steps:1}),material);head.add(mesh);return mesh;}
+ function line(points,r,material){const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p))),20,r,8,false),material);head.add(m);return m;}
  const eyes=[];
  for(const side of [-1,1]){
-  const eye=new THREE.Group();eye.position.set(side*.205,.105,.385);head.add(eye);
-  spherePart(eye,0,0,0,.145,.19,.075,eyeWhite);
-  spherePart(eye,side*-.018,-.012,.065,.07,.115,.035,iris);
-  spherePart(eye,side*-.018,-.012,.092,.035,.085,.02,black);
-  spherePart(eye,side*-.032,.035,.11,.018,.026,.012,eyeWhite);
-  eyes.push(eye);
-  // Three fine whiskers on each cheek.
-  for(let i=0;i<3;i++){
-   const y=-.18+i*.085;
-   const pts=[new THREE.Vector3(side*.34,y,.48),new THREE.Vector3(side*.56,y+(i-1)*.055,.51),new THREE.Vector3(side*.78,y+(i-1)*.11,.48)];
-   const line=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),10,.009,5,false),whiskerMat);head.add(line);
-  }
+ const ear=patch([[side*.26,.29],[side*.42,.52],[side*.85,.67],[side*.69,.33],[side*.65,.12],[side*.42,.13]],fur,.12);ear.position.z=-.12;
+ const inner=patch([[side*.43,.29],[side*.74,.58],[side*.60,.30],[side*.57,.18],[side*.46,.18]],innerEar,.018);inner.position.z=.025;
+ const cheek=patch([[side*.38,.06],[side*.65,-.09],[side*.53,-.16],[side*.67,-.24],[side*.45,-.30],[side*.48,-.39],[side*.25,-.32]],fur,.13);cheek.position.z=.12;
+ const eye=new THREE.Group();eye.position.set(side*.205,.09,.375);eye.rotation.z=side*.26;eye.rotation.y=side*.16;head.add(eye);eyes.push(eye);
+ spherePart(eye,0,0,0,.16,.205,.06,eyeWhite);
+ spherePart(eye,-side*.055,-.045,.055,.065,.12,.024,iris);
+ spherePart(eye,-side*.064,-.055,.076,.027,.085,.012,black);
+ line([[side*.055,.23,.43],[side*.19,.30,.43],[side*.35,.25,.36]],.036,black);
+ spherePart(head,side*.18,-.19,.36,.22,.13,.13,whiteFur);
+ for(let i=0;i<3;i++)line([[side*.25,-.18-i*.04,.46],[side*.49,-.17-i*.055,.43],[side*.76,-.12-i*.12,.33]],.005,whiskerMat);
  }
- // Brow tufts and forehead markings.
- for(const side of [-1,1]){
-  const brow=spherePart(head,side*.22,.31,.405,.2,.055,.035,furDark);brow.rotation.z=side*.12;
- }
- for(let i=-1;i<=1;i++){
-  const stripe=spherePart(head,i*.15,.48,.32,.045,.12,.035,furDark);stripe.rotation.z=i*.25;
- }
+ spherePart(head,0,-.32,.30,.26,.17,.14,whiteFur);
+ spherePart(head,0,-.29,.421,.19,.125,.028,black);
+ spherePart(head,0,-.35,.45,.12,.053,.018,mat(0xf15b39));
+ spherePart(head,0,-.13,.51,.086,.059,.052,noseMat);
+ spherePart(head,-.023,-.11,.55,.018,.009,.007,whiteFur);
+ for(let i=0;i<3;i++){const tuft=patch([[.02+i*.06,.43],[.12+i*.07,.59-i*.035],[.15+i*.07,.43]],fur,.035);tuft.position.z=-.04;}
  // Articulated arms with elbows and oversized white cartoon gloves/paws.
  const arms=[],legs=[];
  for(const side of [-1,1]){
@@ -223,14 +201,12 @@ function makeTom(){
  const tailPts=[new THREE.Vector3(0,0,0),new THREE.Vector3(.22,-.04,-.3),new THREE.Vector3(.52,.08,-.58),new THREE.Vector3(.82,.3,-.82),new THREE.Vector3(1.08,.52,-.9)];
  const tailCurve=new THREE.CatmullRomCurve3(tailPts);
  const tail=new THREE.Mesh(new THREE.TubeGeometry(tailCurve,40,.09,12,false),fur);tail.castShadow=true;tailRoot.add(tail);
- const tailTip=new THREE.Mesh(new THREE.ConeGeometry(.072,.22,12),furDark);
+ const tailTip=new THREE.Mesh(new THREE.ConeGeometry(.072,.22,12),whiteFur);
  const tailEnd=tailCurve.getPoint(1),tailDir=tailCurve.getTangent(1).normalize();
  tailTip.position.copy(tailEnd).addScaledVector(tailDir,-.075);
  tailTip.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),tailDir);
  tailTip.castShadow=true;tailRoot.add(tailTip);
- for(const [x,y,z] of [[.3,-.01,-.4],[.62,.15,-.67],[.92,.38,-.86]]){
-  const band=spherePart(tailRoot,x,y,z,.07,.07,.07,furDark);
- }
+
  g.userData={head,eyes,arms,legs,tailRoot,torso,blinkAt:2.1,blinkDuration:0,lastBlinkTime:0,step:0,walkBlend:0,walkPhase:0,lastAnimTime:0};
  return g;
 }
