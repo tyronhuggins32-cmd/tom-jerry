@@ -147,8 +147,13 @@ function makeTom(){
  const bellyShade=spherePart(torso,0,-.32,.207,.12,.18,.012,mat(0xd2d5d2,.95));
  // Small throat tuft connects the chest cleanly to the head.
  spherePart(torso,0,.59,.14,.13,.15,.09,whiteFur);
+ // A real tapered neck bridges the chest and skull, and follows the torso as one connected body.
+ const neck=new THREE.Group();neck.position.set(0,.56,.025);torso.add(neck);
+ const neckProfile=[new THREE.Vector2(.135,-.10),new THREE.Vector2(.155,-.035),new THREE.Vector2(.145,.12),new THREE.Vector2(.125,.29),new THREE.Vector2(.105,.34)];
+ const neckMesh=new THREE.Mesh(new THREE.LatheGeometry(neckProfile,28),fur);neckMesh.castShadow=true;neckMesh.receiveShadow=true;neck.add(neckMesh);
+ spherePart(neck,0,.105,.105,.105,.19,.035,whiteFur);
  // Sculpted head with swept triangular ears and tapered cheek silhouette.
- const head=new THREE.Group();head.position.set(0,2.06,.04);g.add(head);
+ const head=new THREE.Group();head.position.set(0,.34,.015);neck.add(head);
  const skullGeo=new THREE.SphereGeometry(1,48,32),v=skullGeo.attributes.position;
  for(let i=0;i<v.count;i++){const x=v.getX(i),y=v.getY(i),z=v.getZ(i);v.setXYZ(i,x*(.52+.10*Math.exp(-((y+.25)**2)*8)),y*.48,z*.40+.035*(1-y));}
  skullGeo.computeVertexNormals();const skull=new THREE.Mesh(skullGeo,fur);skull.castShadow=true;head.add(skull);
@@ -265,7 +270,7 @@ function makeTom(){
  const tailTuft=spherePart(tailRoot,tailEnd.x,tailEnd.y,tailEnd.z,.075,.085,.075,whiteFur);
  tailTuft.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),tailDir);
 
- g.userData={head,eyes,arms,legs,tailRoot,torso,blinkAt:2.1,blinkDuration:0,lastBlinkTime:0,step:0,walkBlend:0,walkPhase:0,lastAnimTime:0,limbLag:0};
+ g.userData={head,neck,eyes,arms,legs,tailRoot,torso,blinkAt:2.1,blinkDuration:0,lastBlinkTime:0,step:0,walkBlend:0,runBlend:0,walkPhase:0,lastAnimTime:0,limbLag:0};
  return g;
 }
 function animateTom(tom,time,speed,forceRun=false){
@@ -273,43 +278,46 @@ function animateTom(tom,time,speed,forceRun=false){
  d.lastAnimTime=time;
  const target=forceRun?1:(speed>.055?THREE.MathUtils.clamp(speed/1.65,0,1):0);
  d.walkBlend=THREE.MathUtils.damp(d.walkBlend,target,target>d.walkBlend?7.5:5.5,dt);
- const blend=d.walkBlend,pace=forceRun?1:THREE.MathUtils.clamp(speed/1.65,0,1),runPose=forceRun?1:0;
- const rate=forceRun?12.8:THREE.MathUtils.lerp(3.2,7.4,pace);
+ d.runBlend=THREE.MathUtils.damp(d.runBlend,forceRun?1:0,7.2,dt);
+ const blend=d.walkBlend,runPose=d.runBlend,pace=THREE.MathUtils.clamp(speed/1.65,0,1);
+ const walkRate=THREE.MathUtils.lerp(3.2,7.4,pace),rate=THREE.MathUtils.lerp(walkRate,11.2,runPose);
  d.walkPhase+=dt*rate*(.25+.75*blend);
-  d.limbLag=THREE.MathUtils.damp(d.limbLag,blend,9,dt);
- const phase=d.walkPhase,stride=Math.sin(phase),sway=Math.sin(phase)*.075*blend,runCycle=forceRun?phase*1.35:phase;
+ d.limbLag=THREE.MathUtils.damp(d.limbLag,blend,7,dt);
+ const phase=d.walkPhase,stride=Math.sin(phase),sway=Math.sin(phase)*.065*blend,runCycle=phase*(1+.22*runPose);
  d.head.rotation.z=sway*.24+Math.sin(time*1.2)*.012+Math.sin(runCycle-.9)*.055*runPose;
  d.head.rotation.x=Math.sin(phase+1.1)*.025*blend+Math.sin(time*.65)*.012-Math.sin(runCycle)*.075*runPose;
  d.head.rotation.y=Math.sin(time*.55)*.025; 
- d.torso.scale.set(1+Math.sin(runCycle*2)*.025*runPose,1+Math.sin(runCycle*2+.7)*.045*runPose+Math.sin(time*1.35)*.006,1-Math.sin(runCycle*2)*.018*runPose);
- d.head.position.y=2.06+Math.max(0,Math.sin(phase*2))*.014*blend;
+ d.torso.scale.set(1+Math.sin(runCycle*2)*.012*runPose,1+Math.sin(runCycle*2+.7)*.022*runPose+Math.sin(time*1.35)*.003,1-Math.sin(runCycle*2)*.01*runPose);
+ d.head.position.y=.34+Math.max(0,Math.sin(phase*2))*.008*blend;
+ d.neck.rotation.x=-.035*blend-Math.sin(runCycle)*.025*runPose;
+ d.neck.rotation.z=sway*.18;
  d.torso.rotation.z=sway*.48; 
  d.torso.rotation.y=Math.sin(phase*.5)*.025*blend;
- d.torso.rotation.x=-.045*blend-.20*runPose+Math.sin(runCycle*2)*.075*runPose+Math.sin(phase+Math.PI/2)*(.035+.025*runPose)*blend;
- d.torso.position.y=1.18+Math.max(0,Math.sin(runCycle*2))*.065*runPose+Math.max(0,Math.sin(phase*2))*.012*blend;
+ d.torso.rotation.x=-.035*blend-.115*runPose+Math.sin(runCycle*2)*.035*runPose+Math.sin(phase+Math.PI/2)*.025*blend;
+ d.torso.position.y=1.18+Math.max(0,Math.sin(runCycle*2))*.035*runPose+Math.max(0,Math.sin(phase*2))*.008*blend;
  for(const {arm,elbow,fore,side} of d.arms){
   const swing=-stride*side;
-  arm.rotation.x=THREE.MathUtils.lerp(0,swing*.72,blend)+runPose*(.34+Math.sin(runCycle+side)*.30);
-  arm.rotation.z=side*(THREE.MathUtils.lerp(-.015,-.075+Math.cos(phase)*.045,blend)+runPose*(.48+Math.sin(runCycle+side)*.14));
-  fore.rotation.x=THREE.MathUtils.lerp(-.045,-.08+Math.max(0,swing)*.42,blend)-runPose*(.62+Math.max(0,Math.sin(runCycle+side))*.20);
+  arm.rotation.x=THREE.MathUtils.lerp(0,swing*.58,blend)+runPose*(.22+Math.sin(runCycle+side)*.17);
+  arm.rotation.z=side*(THREE.MathUtils.lerp(-.015,-.065+Math.cos(phase)*.035,blend)+runPose*(.30+Math.sin(runCycle+side)*.075));
+  fore.rotation.x=THREE.MathUtils.lerp(-.035,-.07+Math.max(0,swing)*.32,blend)-runPose*(.40+Math.max(0,Math.sin(runCycle+side))*.12);
   fore.rotation.z=side*THREE.MathUtils.lerp(.01,.065+Math.sin(phase+side)*.045,blend)+side*runPose*.10;
    // Tiny delayed elbow and glove follow-through, not a squash/stretch body effect.
-   elbow.rotation.x=Math.max(0,swing)*.13*blend+runPose*(.22+Math.sin(runCycle+side)*.10);
+   elbow.rotation.x=Math.max(0,swing)*.11*blend+runPose*(.13+Math.sin(runCycle+side)*.055);
    elbow.rotation.z=side*(Math.sin(phase-0.35)*.065*blend+Math.sin(time*5+side)*.012+Math.sin(phase-1.0)*.025*d.limbLag);
    fore.rotation.y=Math.sin(time*8.5+side)*.02+Math.sin(phase-0.5)*.04*blend+Math.sin(phase-1.25)*.022*d.limbLag;
  }
  for(const {leg,knee,shin,foot,side} of d.legs){
-  const swing=(forceRun?Math.sin(runCycle+side*Math.PI):stride)*side,lift=Math.max(0,swing);
-  leg.rotation.x=THREE.MathUtils.lerp(0,swing*.50,blend)+runPose*(swing*.24);
+  const swing=Math.sin(runCycle+side*Math.PI)*side,lift=Math.max(0,swing);
+  leg.rotation.x=THREE.MathUtils.lerp(0,swing*.42,blend)+runPose*(swing*.12);
   // The hip sockets travel with each thigh: a small lateral roll and lift keep the pelvis joints connected.
   leg.position.x=side*.17+Math.sin(phase)*side*.014*blend;
   leg.position.y=-.40+lift*.045*blend;
   leg.rotation.z=side*(Math.sin(phase+.35)*.045*blend+Math.sin(runCycle+side)*.035*runPose);
-  shin.rotation.x=THREE.MathUtils.lerp(0,Math.max(0,-swing)*1.02,blend)+Math.sin(phase-1.35)*.028*d.limbLag+Math.max(0,-swing)*.38*runPose;
-   knee.rotation.x=Math.max(0,-swing)*.34*blend+Math.sin(phase-1.05)*.035*d.limbLag+Math.max(0,-swing)*.18*runPose;
+  shin.rotation.x=THREE.MathUtils.lerp(0,Math.max(0,-swing)*.88,blend)+Math.sin(phase-1.35)*.02*d.limbLag+Math.max(0,-swing)*.25*runPose;
+   knee.rotation.x=Math.max(0,-swing)*.28*blend+Math.sin(phase-1.05)*.022*d.limbLag+Math.max(0,-swing)*.12*runPose;
    knee.rotation.z=side*(Math.sin(phase-.45)*.035*blend);
   foot.rotation.x=THREE.MathUtils.lerp(0,-.08+lift*(.34+runPose*.28),blend);
-  foot.position.y=-.30+lift*(.10*runPose+.035*blend);
+  foot.position.y=-.30+lift*(.075*runPose+.025*blend);
    foot.rotation.z=side*(Math.sin(phase-.6)*.025*blend+Math.sin(time*7+side)*.006);
    foot.rotation.y=Math.sin(time*6.5+side)*.018+Math.sin(phase-1.7)*.025*d.limbLag;
    foot.rotation.z+=side*Math.sin(phase-.8)*.012*blend;
