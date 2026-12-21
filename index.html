@@ -166,7 +166,20 @@ upholstered('sofa back',-4.7,.83,4.60,2.05,.66,.24,green,.22);
 for(const x of [-5.72,-3.68]){upholstered('sofa arm',x,.56,4.24,.24,.43,.83,green,.12);const roll=sphere(room,x,.76,4.22,.17,.15,.44,green);roll.name='sofa rolled arm';}
 for(const x of [-5.32,-4.7,-4.08]){upholstered('sofa spring cushion',x,.58,4.17,.55,.14,.64,mat(0xadc2a0),.065);const back=upholstered('sofa back cushion',x,.88,4.43,.55,.45,.19,mat(0xadc2a0),.14);back.rotation.x=-.12;}
 
-legs(-4.5,2.7,1.05,.5,.43);upholstered('table top',-4.5,.46,2.7,1.25,.06,.7,wood);
+// Vintage oval coffee table: layered hardwood edge, sculpted cabriole legs.
+const coffeeGroup=new THREE.Group();coffeeGroup.name='coffee table';coffeeGroup.position.set(-4.5,0,2.7);room.add(coffeeGroup);
+function coffeeOval(name,y,rx,rz,h,material){const mesh=new THREE.Mesh(new THREE.CylinderGeometry(1,1,h,64),material);mesh.name=name;mesh.scale.set(rx,1,rz);mesh.position.y=y;mesh.castShadow=mesh.receiveShadow=true;coffeeGroup.add(mesh);return mesh;}
+coffeeOval('coffee table lower bevel',.415,.58,.31,.035,darkWood);
+coffeeOval('coffee table rounded rim',.445,.64,.36,.055,wood);
+coffeeOval('coffee table polished top',.478,.615,.335,.018,woodLight);
+const edge=new THREE.Mesh(new THREE.TorusGeometry(1,.018,12,80),darkWood);edge.rotation.x=Math.PI/2;edge.scale.set(.625,.345,.8);edge.position.y=.458;coffeeGroup.add(edge);
+for(const sx of [-1,1])for(const sz of [-1,1]){
+ const points=[new THREE.Vector3(sx*.43,.415,sz*.21),new THREE.Vector3(sx*.47,.33,sz*.23),new THREE.Vector3(sx*.39,.19,sz*.18),new THREE.Vector3(sx*.45,.065,sz*.23),new THREE.Vector3(sx*.49,.035,sz*.25)];
+ const curve=new THREE.CatmullRomCurve3(points),geo=new THREE.TubeGeometry(curve,24,.032,12,false),leg=new THREE.Mesh(geo,wood);leg.name='coffee table curved leg';leg.castShadow=leg.receiveShadow=true;coffeeGroup.add(leg);
+ sphere(coffeeGroup,sx*.49,.035,sz*.25,.052,.032,.043,darkWood);
+ sphere(coffeeGroup,sx*.43,.38,sz*.21,.057,.075,.05,wood);
+}
+
 legs(-6.35,1.1,.5,.3,.5);upholstered('radio cabinet',-6.35,.76,1.1,.7,.52,.45,darkWood);B('radio grille',-6.35,.76,1.35,.48,.3,.03,ivory);
 // Kitchen: checkerboard, period refrigerator, counters and stove.
 
@@ -213,7 +226,7 @@ B('mouse rug',-6.6,.007,3.15,.35,.014,.24,red);
  for(const x of [2.3,3.5])for(const z of [-3.45,-1.75]){upholstered('chair padded seat',x,.51,z,.38,.07,.38,red,.04);for(const dx of [-.13,.13])B('chair back spindle',x+dx,.76,z+(z<-2.6?-.23:.23),.035,.45,.035,darkWood);}
  for(const z of [4.03,4.57]){upholstered('wardrobe door',6.04,1.08,z,.055,1.83,.49,woodLight,.025);sphere(room,5.99,1.04,z,.025,.04,.04,gold);}
  for(const x of [-6.51,-6.19])sphere(room,x,.66,1.38,.055,.055,.035,gold);
- for(const x of [-4.95,-4.05])B('coffee table apron',x,.37,2.7,.055,.12,.55,darkWood);
+
 
 B('rug border',-3.7,.005,2.5,4.35,.002,2.95,mat(0xc77a55));
 B('rug center',-3.7,.007,2.5,4.12,.002,2.72,red);
