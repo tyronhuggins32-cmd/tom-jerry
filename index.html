@@ -164,7 +164,72 @@ function makeBean(kind){
  return g;
 }
 const tom=makeBean('tom');tom.scale.setScalar(5);tom.position.set(-1,0,3.2);
-const jerry=makeBean('jerry');jerry.position.set(1.4,0,-.2);jerry.scale.setScalar(1.56);
+// Detailed, game-ready Jerry model with independent limb pivots.
+function makeJerry(){
+ const root=new THREE.Group();root.name='Jerry | detailed cartoon mouse';scene.add(root);
+ const brown=mat(0x92512f,.82),mid=mat(0xad6538,.82),tan=mat(0xe8bd89,.9),earPink=mat(0xc97570,.85),innerPink=mat(0xe39996,.84);
+ const ink=mat(0x2b1a19,.66),eyeWhite=mat(0xfff7e5,.32),iris=mat(0x3c241d,.35),shine=new THREE.MeshBasicMaterial({color:0xffffff}),noseMat=mat(0x38242a,.36),tailMat=mat(0x965345,.76);
+ const part=(parent,name,x,y,z,sx,sy,sz,material)=>{const o=sphere(parent,x,y,z,sx,sy,sz,material);o.name=name;return o};
+ const tube=(parent,name,points,r,material)=>{const o=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p))),32,r,8,false),material);o.name=name;o.castShadow=true;parent.add(o);return o};
+ // Broad upper skull with a small narrowing chin; ears stay behind face.
+ part(root,'pear-shaped torso',0,.62,-.02,.31,.42,.245,brown);
+ part(root,'warm cream belly',0,.57,.217,.227,.312,.065,tan);
+ part(root,'neck and cheeks',0,1.12,.025,.365,.36,.306,brown);
+ part(root,'high rounded forehead',0,1.30,-.025,.345,.275,.293,mid);
+ part(root,'left cheek',-.245,1.035,.225,.19,.175,.16,mid);
+ part(root,'right cheek',.245,1.035,.225,.19,.175,.16,mid);
+ // Jerry's huge circular ears have brown rims and recessed rose-colored centers.
+ for(const side of [-1,1]){
+  const ear=new THREE.Group();ear.name=side<0?'left ear':'right ear';ear.position.set(side*.405,1.51,-.075);ear.rotation.z=-side*.15;root.add(ear);
+  part(ear,'ear outer',side*.105,.09,0,.295,.332,.085,brown);
+  part(ear,'ear inner',side*.11,.09,.075,.225,.262,.035,earPink);
+  part(ear,'ear center',side*.115,.073,.102,.175,.205,.012,innerPink);
+ }
+ // Warm tapered muzzle, raised nose and characteristic mouth.
+ part(root,'left cream muzzle',-.12,1.065,.29,.17,.115,.135,tan);
+ part(root,'right cream muzzle',.12,1.065,.29,.17,.115,.135,tan);
+ part(root,'lower jaw',0,.97,.28,.16,.10,.105,tan);
+ part(root,'nose bridge',0,1.12,.367,.06,.08,.062,mid);
+ part(root,'oval dark nose',0,1.115,.435,.078,.052,.052,noseMat);
+ tube(root,'mouth left',[[-.02,1.04,.41],[-.085,.982,.403],[-.155,1.00,.365]],.011,ink);
+ tube(root,'mouth right',[[.02,1.04,.41],[.085,.982,.403],[.155,1.00,.365]],.011,ink);
+ // Tall, slightly slanted cartoon eyes and tiny catchlights.
+ for(const side of [-1,1]){
+  const x=side*.148;
+  const eye=part(root,'white eye',x,1.255,.277,.118,.163,.073,eyeWhite);eye.rotation.z=-side*.09;
+  part(root,'iris',x-side*.015,1.237,.339,.052,.094,.024,iris);
+  part(root,'pupil',x-side*.016,1.238,.36,.027,.07,.012,ink);
+  part(root,'eye sparkle',x-side*.029,1.284,.376,.019,.024,.01,shine);
+  // Distinct whiskers fan sideways instead of forming a black beard.
+  for(let i=0;i<3;i++){
+   const dy=(i-1)*.044;
+   tube(root,'whisker '+side+' '+i,[[side*.245,1.05+dy,.33],[side*.40,1.05+dy*1.4,.39],[side*(.56+.025*(2-i)),1.05+dy*2,.38]],.0048,ink);
+  }
+ }
+ // Articulated shoulders, elbows and four-fingered paws.
+ const arms=[];
+ for(const side of [-1,1]){
+  const shoulder=new THREE.Group();shoulder.name=side<0?'Jerry left arm pivot':'Jerry right arm pivot';shoulder.position.set(side*.283,.88,.005);shoulder.rotation.z=-side*.23;root.add(shoulder);arms.push(shoulder);
+  part(shoulder,'upper arm',side*.095,-.105,.025,.095,.19,.095,brown);
+  part(shoulder,'lower arm',side*.17,-.285,.07,.083,.17,.076,brown);
+  part(shoulder,'wrist',side*.21,-.42,.09,.09,.09,.083,mid);
+  part(shoulder,'palm',side*.23,-.48,.105,.108,.098,.069,tan);
+  for(let i=0;i<3;i++)part(shoulder,'finger '+i,side*(.165+i*.066),-.565+(i===1?-.016:0),.12,.034,.083,.036,tan);
+ }
+ const legs=[];
+ for(const side of [-1,1]){
+  const hip=new THREE.Group();hip.name=side<0?'Jerry left leg pivot':'Jerry right leg pivot';hip.position.set(side*.15,.35,.015);root.add(hip);legs.push(hip);
+  part(hip,'thigh',0,-.085,0,.113,.17,.114,brown);
+  part(hip,'shin',0,-.20,.016,.079,.10,.08,mid);
+  part(hip,'bare mouse foot',side*.022,-.273,.115,.135,.069,.215,tan);
+  for(let i=0;i<3;i++)part(hip,'toe '+i,side*.02+(i-1)*.068,-.286,.285,.048,.045,.075,tan);
+ }
+ const tailPoints=[[0,.44,-.21],[.08,.36,-.42],[.23,.27,-.66],[.39,.28,-.87],[.57,.43,-1.01]];
+ const tail=tube(root,'long expressive curved tail',tailPoints,.027,tailMat);
+ root.userData={arms,legs,tail,rigged:true};
+ return root;
+}
+const jerry=makeJerry();jerry.position.set(1.4,0,-.2);jerry.scale.setScalar(1.56);
 // A soft shadow contact plane under the characters.
 const shadowMat=new THREE.MeshBasicMaterial({color:0x1c2025,transparent:true,opacity:.16,depthWrite:false});
 const tomShadow=new THREE.Mesh(new THREE.CircleGeometry(.58,32),shadowMat);tomShadow.scale.setScalar(5);tomShadow.rotation.x=-Math.PI/2;tomShadow.position.y=.012;scene.add(tomShadow);
