@@ -78,7 +78,38 @@ wallX(0,-5,14,plaster);wallX(0,5,14,plaster);wallZ(-7,0,10,green);wallZ(7,0,10,g
 for(const [x,w] of [[-5.75,2.5],[-1.8,3.4],[2.2,2.6],[6.65,.7]])wallX(x,0,w,plaster);
 wallZ(0,-3.7,2.6,green);wallZ(0,-.55,1.1,green);
 wallZ(2.5,3.5,3,plaster);
-for(const x of [-4.5,.35,4.4,5.85]){B('doorway header',x,2.45,0,1.05,.7,.18,plaster);for(const side of [-1,1])B('door casing',x+side*.53,1.05,0,.07,2.1,.2,ivory);}
+// Frame the actual gaps, not the wall centres. Clear opening stays at least .90 m.
+const jambWood=mat(0xf6e5c7),casingWood=mat(0xfff3dc),revealWood=mat(0xc8a987);
+function doorFrame(axis,x,z,floor,width,wallHeight,wallMaterial){
+ const clearH=2.12, casing=.085, thickness=.14, jamb=.026;
+ const piece=(name,u,y,v,w,h,d,material)=>axis==='x'
+  ?B(name,x+u,floor+y,z+v,w,h,d,material)
+  :B(name,x+v,floor+y,z+u,d,h,w,material);
+ // Continuous structural header, a liner inside the opening, and layered trim on both faces.
+ piece('doorway header',0,(wallHeight+clearH)/2,0,width,wallHeight-clearH,thickness,wallMaterial);
+ for(const side of [-1,1]){
+  piece('door jamb',side*(width/2-jamb/2),clearH/2,0,jamb,clearH,.17,jambWood);
+  piece('door stop',side*(width/2-jamb-.009),clearH/2,0,.018,clearH,.035,revealWood);
+  for(const face of [-1,1]){
+   piece('door casing',side*(width/2+.020),clearH/2,face*.089,casing,clearH,.038,casingWood);
+   piece('door casing bead',side*(width/2+.053),clearH/2,face*.113,.018,clearH,.016,jambWood);
+   piece('door plinth',side*(width/2+.020),.075,face*.097,.105,.15,.05,casingWood);
+  }
+ }
+ piece('door head jamb',0,clearH-.013,0,width,.026,.17,jambWood);
+ for(const face of [-1,1]){
+  piece('door lintel trim',0,clearH+.033,face*.089,width+2*casing,.094,.038,casingWood);
+  piece('door lintel cap',0,clearH+.09,face*.095,width+2*casing+.025,.022,.05,jambWood);
+ }
+ // Flush transition strip, no raised obstacle for the mouse.
+ piece('door threshold',0,.002,0,width,.004,.19,wood);
+}
+doorFrame('x',-4,0,0,1.0,2.8,plaster);
+doorFrame('x',.40,0,0,1.0,2.8,plaster);
+// Keep the staircase aperture completely open. Close only the short wall wings.
+wallX(4.65,0,.30,plaster);wallX(6.1,0,.40,plaster);
+doorFrame('x',4.0,0,0,1.0,2.8,plaster);
+doorFrame('z',0,-1.75,0,1.30,2.8,green);
 function windowAt(x,z){B('window glass',x,1.65,z,1.65,1.25,.035,mat(0x9acde1));for(const dx of [-.84,0,.84])B('window trim',x+dx,1.65,z+.04,.055,1.34,.06,ivory);for(const y of [1.0,1.65,2.3])B('window trim',x,y,z+.04,1.75,.055,.06,ivory);for(const side of [-1,1])for(let i=0;i<5;i++)B('curtain',x+side*(.67+i*.055),1.65,z+.11,.07,1.48,.09,red);}
 windowAt(-4,-4.91);windowAt(3.8,-4.91);
 // Living room: upholstered sofa with clearance, coffee table, radio, rug.
@@ -130,6 +161,8 @@ for(const side of [-1,1]){const rail=B('stair handrail',stairX+side*.53,upperY/2
 for(const z of [-5,5])B('upper wall',0,4.4,z,14,2.92,.14,plaster);
 for(const x of [-7,7])B('upper wall',x,4.4,0,.14,2.92,10,green);
 for(const [x,w] of [[-5,4],[-.7,2.4],[3.1,2.8]])B('upper partition',x,4.4,0,w,2.92,.14,plaster);
+doorFrame('x',-2.45,0,upperY,1.10,2.92,plaster);
+doorFrame('x',1.10,0,upperY,1.20,2.92,plaster);
 B('upper bedroom rug',-3.7,2.945,-2.5,3,.01,2.4,red);
 B('upper bed frame',-4.8,3.24,-3.5,1.5,.25,2.1,wood);
 B('upper mattress',-4.8,3.45,-3.5,1.5,.2,2.1,ivory);
@@ -386,7 +419,7 @@ const tom=makeTom();tom.scale.setScalar(.205);
  const TOM_FOOT_CLEARANCE=.058;
  tom.position.set(-1,-.006,2);
 // Detailed, game-ready Jerry model with independent limb pivots.
-const {createJerryModel,animateJerry}=await import("./models/jerry-model.js?v=jolly11");
+const {createJerryModel,animateJerry}=await import("./models/jerry-model.js?v=rig13");
 function makeJerry(){const model=createJerryModel(THREE);scene.add(model);return model;}
 const jerry=makeJerry();jerry.position.set(-6.1,0,3.15);jerry.scale.setScalar(.075);
 // A soft shadow contact plane under the characters.
@@ -403,7 +436,7 @@ const velocity=new THREE.Vector3(),previousPosition=new THREE.Vector3(),collider
 // architecture remains rigid. Their meshes spring and wobble when bumped.
 room.updateMatrixWorld(true);
 const softObstaclePattern=/soft prop|sofa|cushion|pillow|arm|table|bookcase|book|media console|console|television|screen|lamp|shade|plant|leaf|window sill|side table|floor lamp|kitchen|dining|bed|wardrobe|bath|sink|shower|toilet|chair|fridge|oven/i;
-room.traverse(o=>{if(!o.isMesh||!o.geometry)return;const b=new THREE.Box3().setFromObject(o);if(!Number.isFinite(b.min.x)||b.max.y<.025||b.max.y-b.min.y<.012)return;if(/^(wood floor|upstairs floor.*|living room rug|rug inset|floor plank seam|window glass|bathroom floor tile|stair tread|stair riser|stair ramp|entry porch slab|bedroom rug|upstairs hallway runner|doorway header|door casing|KITCHEN|DINING|LIVING|HALL)$/i.test(o.name))return;const soft=softObstaclePattern.test(o.name);const n=o.name.toLowerCase();
+room.traverse(o=>{if(!o.isMesh||!o.geometry)return;const b=new THREE.Box3().setFromObject(o);if(!Number.isFinite(b.min.x)||b.max.y<.025||b.max.y-b.min.y<.012)return;if(/^(wood floor|upstairs floor.*|living room rug|rug inset|floor plank seam|window glass|bathroom floor tile|stair tread|stair riser|stair ramp|entry porch slab|bedroom rug|upstairs hallway runner|door threshold|KITCHEN|DINING|LIVING|HALL)$/i.test(o.name))return;const soft=softObstaclePattern.test(o.name);const n=o.name.toLowerCase();
  const reaction=/sofa|cushion|pillow|arm/.test(n)?'cushion':/lamp/.test(n)?'lamp':/plant|leaf|stem/.test(n)?'plant':/book/.test(n)?'books':/table/.test(n)?'table':/media console|console|television|screen|bookcase|shelf/.test(n)?'solid': 'bounce';
  colliders.push({minX:b.min.x,maxX:b.max.x,minZ:b.min.z,maxZ:b.max.z,minY:b.min.y,maxY:b.max.y,mesh:o,soft,reaction,baseScale:o.scale.clone(),baseRotation:o.rotation.clone(),basePosition:o.position.clone(),squish:0,phase:Math.random()*Math.PI*2});});
 function resetStick(){active=false;pointerId=null;inputX=inputY=0;stick.style.left='50%';stick.style.top='50%'}
