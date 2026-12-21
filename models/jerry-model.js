@@ -47,7 +47,7 @@ export function createJerryModel(THREE) {
   // Continuous tapered arm silhouette, with a flexible elbow and flat cartoon hands.
   const arms=[], elbows=[], armSurfaces=[];
   for(const side of [-1,1]){
-    const pivot=new THREE.Group();pivot.position.set(side*.155,1.015,.005);root.add(pivot);arms.push(pivot);
+    const pivot=new THREE.Group();pivot.name=side<0?"left shoulder":"right shoulder";pivot.position.set(side*.174,1.005,-.020);pivot.rotation.z=side*.23;root.add(pivot);arms.push(pivot);
     const elbow=new THREE.Group();elbow.position.set(0,-.285,0);pivot.add(elbow);elbows.push(elbow);
     const hand=new THREE.Group();hand.position.set(0,-.245,.012);elbow.add(hand);
     ellipsoid(hand,"flattened palm",0,-.045,0,.105,.075,.035,brown);
@@ -58,10 +58,27 @@ export function createJerryModel(THREE) {
     const thumb=ellipsoid(hand,"splayed thumb",-side*.092,-.045,.014,.038,.065,.028,brown);thumb.rotation.z=-side*.68;
     // One deformable surface from shoulder to wrist, no separate ball joints.
     const rings=24,segments=16,positions=new Float32Array((rings+1)*(segments+1)*3),indices=[];
-    for(let j=0;j<rings;j++)for(let k=0;k<segments;k++){const n=j*(segments+1)+k;indices.push(n,n+segments+1,n+1,n+1,n+segments+1,n+segments+2);}
+    for(let j=0;j<rings;j++)for(let k=0;k<segments;k++){const n=j*(segments+1)+k;indices.push(n,n+1,n+segments+1,n+1,n+segments+2,n+segments+1);}
     const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.BufferAttribute(positions,3));geometry.setIndex(indices);
     const mesh=new THREE.Mesh(geometry,brown);mesh.castShadow=true;mesh.frustumCulled=false;pivot.add(mesh);
-    const deform=()=>{const angle=elbow.rotation.x;for(let j=0;j<=rings;j++){const t=j/rings,y=.07-.60*t;const f=Math.max(0,Math.min(1,(-y-.285)/.245));const blend=f*f*(3-2*f);const cy=y+blend*(.245*(1-Math.cos(angle))),cz=-blend*.245*Math.sin(angle);const radius=(.153*(1-t)+.063*t)*Math.min(1,.35+t*9);for(let k=0;k<=segments;k++){const q=k/segments*Math.PI*2;geometry.attributes.position.setXYZ(j*(segments+1)+k,Math.cos(q)*radius,cy+Math.sin(q)*radius*Math.sin(angle)*blend,cz+Math.sin(q)*radius*.78);}}geometry.attributes.position.needsUpdate=true;geometry.computeVertexNormals();};
+    // Follow the actual elbow pivot and wrist, with a rounded shoulder buried in the torso.
+    const deform=()=>{
+      const angle=elbow.rotation.x, sin=Math.sin(angle),cos=Math.cos(angle);
+      const profiles=[[0,.025],[.12,.092],[.30,.086],[.52,.069],[.67,.074],[.83,.067],[1,.046]];
+      for(let j=0;j<=rings;j++){
+        const t=j/rings, y=.075-.605*t;
+        const lower=Math.max(0,-y-.285),blend=Math.min(1,lower/.095);
+        const eased=blend*blend*(3-2*blend), bend=angle*eased;
+        const cy=y+lower*(1-cos),cz=-lower*sin;
+        let radius=.046;
+        for(let n=1;n<profiles.length;n++){if(t<=profiles[n][0]){const [a,ra]=profiles[n-1],[b,rb]=profiles[n];const f=(t-a)/(b-a);radius=ra+(rb-ra)*f;break;}}
+        for(let k=0;k<=segments;k++){
+          const q=k/segments*Math.PI*2, depth=Math.sin(q)*radius*.84;
+          geometry.attributes.position.setXYZ(j*(segments+1)+k,Math.cos(q)*radius,cy-depth*Math.sin(bend),cz+depth*Math.cos(bend));
+        }
+      }
+      geometry.attributes.position.needsUpdate=true;geometry.computeVertexNormals();
+    };
     deform();armSurfaces.push(deform);
   }
   // Wedge-like legs and large flat three-toed feet.
@@ -130,8 +147,8 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  knees[i].rotation.x=bend+.23;
  ankles[i].rotation.x=-hip-knees[i].rotation.x;
  arms[i].rotation.x=Math.cos(q)*(arm+.28*r)*b;
- arms[i].rotation.z=side*(.30-.13*b+.06*r);
- elbows[i].rotation.x=-.18-.48*r-.18*Math.max(0,Math.cos(q))*b;
+ arms[i].rotation.z=side*(.23-.07*b+.045*r);
+ elbows[i].rotation.x=-.12-.40*r-.24*Math.max(0,Math.cos(q))*b;
  ears[i].rotation.x=Math.sin(q-.6)*.018*b-lean*.8; ears[i].rotation.y=lag*.18;
  eyes[i].scale.y=1-.94*Math.pow(Math.max(0,Math.cos(time*1.6)),110);
  }
@@ -151,9 +168,10 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  head.rotation.x+=pose[0]*w;head.rotation.y+=pose[1]*w;head.rotation.z+=pose[2]*w;
  body.scale.y=1+.012*Math.sin(time*2)*(1-b);
  body.rotation.z+=(k===18?.10:0)*w;body.rotation.x+=(k===19?.22:k===17?.12:0)*w;
- for(let i=0;i<2;i++){arms[i].rotation.x+=pose[3+i]*w;elbows[i].rotation.x-=(k>=10&&k<=15?.65:0)*w*(pose[3+i]!==0?1:0);ears[i].rotation.x+=pose[5]*w*Math.sin(t*9+i);if(k===6)eyes[i].scale.y*=1-.9*Math.pow(Math.max(0,Math.cos(t*7)),24)*w;armSurfaces[i]();}
+ for(let i=0;i<2;i++){arms[i].rotation.x+=pose[3+i]*w;elbows[i].rotation.x-=(k>=10&&k<=15?.65:0)*w*(pose[3+i]!==0?1:0);ears[i].rotation.x+=pose[5]*w*Math.sin(t*9+i);if(k===6)eyes[i].scale.y*=1-.9*Math.pow(Math.max(0,Math.cos(t*7)),24)*w;}
  if(k===14)arms[0].rotation.z+=Math.sin(t*9)*.25*w;
  if(k===12||k===13)elbows[k===12?0:1].rotation.x-=.22*Math.sin(t*8)*w;
+ for(const deform of armSurfaces)deform();
  tailPivot.rotation.y+=pose[6]*w*Math.sin(t*4);
  root.userData.idleAnimation=jerryIdleNames[k];
  root.position.y=jumpHeight;
