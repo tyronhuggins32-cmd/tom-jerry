@@ -329,7 +329,8 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  }
  tailPivot.rotation.x=blendPose(tailPivot.rotation.x,-.85+.16*Math.sin(gp-.9));
  tailPivot.rotation.y*=1-.78*g;
- // Six distinct climbing cycles, with planted grips and a separate ledge pull-up.
+ {
+// Six distinct climbing cycles, with planted grips and a separate ledge pull-up.
  const climb=st.climbBlend=smooth(st.climbBlend??0,mode==="climb"||mode==="mantle"?1:0,14);
  const style=root.userData.climbStyle||0;
  st.climbPhase=(st.climbPhase??0)+dt*Math.min(1.5,Math.max(0,speed))*[13,10,9,12,8,15][style];
@@ -363,7 +364,8 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  }
  tailPivot.rotation.x=mix(tailPivot.rotation.x,.32+.20*Math.sin(cp-.8));
  tailPivot.rotation.y=mix(tailPivot.rotation.y,.25*Math.sin(cp-.9));
- for(const deform of armSurfaces)deform();
+ }
+for(const deform of armSurfaces)deform();
  for(const deform of legSurfaces)deform();
  tailPivot.rotation.y+=pose[6]*w*Math.sin(t*4);
  // Traveling wave bends the tail progressively from root to tip.
