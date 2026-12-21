@@ -70,7 +70,33 @@ const plaster=mat(0xf5dfaa),green=mat(0x9fb99a),red=mat(0xa34c38),ivory=mat(0xff
 const B=(n,x,y,z,w,h,d,m)=>box(room,n,x,y,z,w,h,d,m);
 B('wood floor',0,-.09,0,14,.18,10,woodLight);
 B('upstairs floor west',-1.1,2.87,0,11.8,.14,10,woodLight); B('upstairs floor east',6.45,2.87,0,1.1,.14,10,woodLight); B('upstairs floor landing',5.35,2.87,-3.65,1.1,.14,2.7,woodLight); B('upstairs floor south',5.35,2.87,3.65,1.1,.14,2.7,woodLight); B('upper ceiling',0,5.87,0,14,.14,10,ivory);
-for(let x=-6.9;x<7;x+=.19)B('floor plank seam',x,.0003,0,.0015,.0006,10,wood);
+// Room-specific procedural floor finishes, baked into textures for mobile performance.
+function floorFinish(name,x,z,w,d,y,kind,colors){
+ const canvas=document.createElement('canvas');canvas.width=2048;canvas.height=2048;
+ const ctx=canvas.getContext('2d'),W=2048,H=2048;let seed=137;
+ const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+ ctx.fillStyle=colors[0];ctx.fillRect(0,0,W,H);
+ const nx=Math.ceil(w/(kind==='tile'?.42:.19)),nz=Math.ceil(d/(kind==='tile'?.42:1.35)),cw=W/nx,ch=H/nz;
+ if(kind==='tile'){
+ for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const xx=i*cw,yy=j*ch;ctx.fillStyle=colors[1+(i+j)%2];ctx.fillRect(xx+2,yy+2,cw-4,ch-4);ctx.fillStyle='#ffffff30';ctx.fillRect(xx+3,yy+3,cw-6,2);ctx.fillStyle='#00000018';ctx.fillRect(xx+3,yy+ch-5,cw-6,2);}
+ }else{
+ for(let i=0;i<nx;i++){const offset=(i%3)*ch/3;for(let j=-1;j<nz;j++){const xx=i*cw,yy=j*ch+offset;ctx.fillStyle=colors[1+Math.floor(rand()*(colors.length-1))];ctx.fillRect(xx+1,yy+1,cw-2,ch-2);ctx.save();ctx.beginPath();ctx.rect(xx+2,yy+2,cw-4,ch-4);ctx.clip();for(let k=0;k<18;k++){const gx=xx+rand()*cw;ctx.strokeStyle=k%3?'#542b1519':'#fff2cf22';ctx.lineWidth=.7+rand()*1.7;ctx.beginPath();ctx.moveTo(gx,yy);ctx.bezierCurveTo(gx+rand()*8-4,yy+ch*.3,gx+rand()*8-4,yy+ch*.7,gx,yy+ch);ctx.stroke();}if(rand()<.23){ctx.strokeStyle='#542b1538';for(let k=1;k<4;k++){ctx.beginPath();ctx.ellipse(xx+cw*.5,yy+ch*.55,k*2,k*9,0,0,Math.PI*2);ctx.stroke();}}ctx.restore();}}
+ }
+ const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+ const material=new THREE.MeshStandardMaterial({map:tex,roughness:kind==='tile'?.48:.73});
+ const mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,d),material);mesh.name='floor finish '+name;mesh.rotation.x=-Math.PI/2;mesh.position.set(x,y,z);mesh.receiveShadow=true;room.add(mesh);
+}
+const oak=['#795239','#b58a60','#bd936b','#aa8056','#c39a70'];
+const walnut=['#65442f','#9b704b','#a77c55','#916641','#b18359'];
+floorFinish('living',-3.5,2.5,7,5,.001,'wood',oak);
+floorFinish('kitchen',-3.5,-2.5,7,5,.001,'tile',['#8e9683','#e4d9b8','#8fa78c']);
+floorFinish('dining',3.5,-2.5,7,5,.001,'wood',walnut);
+floorFinish('hall',1.25,2.5,2.5,5,.001,'wood',oak);
+floorFinish('bedroom',4.75,2.5,4.5,5,.001,'wood',['#795239','#c8a17d','#b9906d','#c09a75']);
+floorFinish('upper west',-1.1,0,11.8,10,2.941,'wood',oak);
+floorFinish('upper east',6.45,0,1.1,10,2.941,'wood',walnut);
+floorFinish('upper landing',5.35,-3.65,1.1,2.7,2.941,'wood',oak);
+floorFinish('upper south',5.35,3.65,1.1,2.7,2.941,'wood',oak);
 function wallX(x,z,w,m){B('wall',x,1.4,z,w,2.8,.14,m);B('baseboard',x,.065,z+.08,w,.13,.035,ivory);}
 function wallZ(x,z,d,m){B('wall',x,1.4,z,.14,2.8,d,m);B('baseboard',x+.08,.065,z,.035,.13,d,ivory);}
 wallX(0,-5,14,plaster);wallX(0,5,14,plaster);wallZ(-7,0,10,green);wallZ(7,0,10,green);
@@ -119,7 +145,7 @@ legs(-4.7,4.25,1.8,.6,.18);B('sofa base',-4.7,.32,4.25,2.2,.28,.85,green);B('sof
 legs(-4.5,2.7,1.05,.5,.43);B('table top',-4.5,.46,2.7,1.25,.06,.7,wood);
 legs(-6.35,1.1,.5,.3,.5);B('radio cabinet',-6.35,.76,1.1,.7,.52,.45,darkWood);B('radio grille',-6.35,.76,1.35,.48,.3,.03,ivory);
 // Kitchen: checkerboard, period refrigerator, counters and stove.
-for(let x=-6.75;x<0;x+=.5)for(let z=-4.75;z<0;z+=.5)B('bathroom floor tile',x,.008,z,.495,.016,.495,((Math.round((x+6.75)*2)+Math.round((z+4.75)*2))%2)?ivory:green);
+
 for(const x of [-5.7,-4.7,-3.7]){B('kitchen cabinet',x,.44,-4.55,.98,.88,.65,ivory);B('countertop',x,.92,-4.55,1,.08,.72,wood);B('cabinet handle',x+.3,.62,-4.19,.15,.035,.035,gold);}
 B('sink basin',-4.7,.97,-4.55,.55,.025,.4,mat(0x829da3));B('fridge',-1.0,.9,-4.45,.78,1.8,.85,ivory);B('fridge handle',-1.25,1.05,-3.99,.045,.35,.05,gold);
 B('oven',-2.6,.46,-4.55,.7,.92,.65,ivory);B('oven glass',-2.6,.45,-4.2,.52,.38,.03,darkWood);
@@ -533,7 +559,7 @@ function updateFollowCamera(dt,now,speed){
  boom.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).normalize();
  // Cast against actual room geometry; pull in immediately and recover smoothly.
  ray.set(focus,boom);ray.near=.005;ray.far=zoom+.05;
- const hits=ray.intersectObjects(room.children,true).filter(h=>h.object.isMesh&&!/floor plank seam|rug inset|window glass/.test(h.object.name));
+ const hits=ray.intersectObjects(room.children,true).filter(h=>h.object.isMesh&&!/floor finish|floor plank seam|rug inset|window glass/.test(h.object.name));
  const allowed=hits.length?Math.max(.04,hits[0].distance-.035):zoom;
  boomLength=allowed<boomLength?allowed:THREE.MathUtils.damp(boomLength,allowed,5,dt);
  desiredCam.copy(focus).addScaledVector(boom,boomLength);desiredCam.y=Math.max(.035,desiredCam.y);
