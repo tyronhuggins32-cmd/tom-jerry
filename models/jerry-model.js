@@ -209,40 +209,33 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  body.rotation.set((posture+.12*r)*b+lean,Math.sin(p)*(twist*b+.055*joy),-Math.sin(p)*(.025*b+.065*joy)+bank);
  tailPivot.rotation.y=Math.sin(p-.8)*(.08+.06*r)*b+.15*Math.sin(p-1.2)*joy+lag;
  tailPivot.rotation.x=Math.cos(p-.65)*(.025*b+.12*joy);
- // Reference-derived pose cycle: contact, recoil, passing, high point, reach.
- // Each row: ankle forward, ankle lift, arm pitch, elbow pitch, torso pitch, body height.
- const strutKeys=[
- [.225,0,.83,-.48,-.12,-.025],
- [.125,0,.56,-.65,-.04,-.045],
- [-.035,0,.05,-.88,-.10,.035],
- [-.20,0,-.58,-.45,-.20,.055],
- [-.15,.085,-.72,-.25,-.10,.015],
- [.015,.155,-.12,-.60,-.04,-.015],
- [.19,.065,.65,-.62,-.13,.005],
- [.225,0,.83,-.48,-.12,-.025]
- ];
- const sample=(u,j)=>{const x=((u%1+1)%1)*7,i=Math.floor(x),f=x-i,t=f*f*(3-2*f);return strutKeys[i][j]*(1-t)+strutKeys[i+1][j]*t;};
- const strut=joy;
- const baseY=.49+sample(p/(2*Math.PI)*2,5);
+ // Carefree shrug walk: sustained raised shoulders, bent elbows and open outward palms.
+ const shrug=joy, sway=Math.sin(p), rise=.012*(1-Math.cos(2*p));
+ const mix=(a,b)=>a+(b-a)*shrug;
  for(let i=0;i<2;i++){
-  const u=p/(2*Math.PI)+i*.5,side=i?1:-1;
-  const z=sample(u,0),y=.057+sample(u,1)-baseY;
+  const side=i?1:-1,q=p+i*Math.PI,u=((q/(2*Math.PI))%1+1)%1;
+  const stance=.62, swing=u>=stance,f=swing?(u-stance)/(1-stance):u/stance;
+  const ease=f*f*(3-2*f), z=.115*(swing?-1+2*ease:1-2*f);
+  const baseY=.49+rise,y=.057+(swing?.065*Math.sin(Math.PI*f):0)-baseY;
   const d=Math.min(LEG_UPPER+LEG_LOWER-.001,Math.hypot(y,z));
   const knee=Math.acos(Math.max(-1,Math.min(1,(d*d-LEG_UPPER**2-LEG_LOWER**2)/(2*LEG_UPPER*LEG_LOWER))));
   const hip=-Math.atan2(z,-y)-Math.atan2(LEG_LOWER*Math.sin(knee),LEG_UPPER+LEG_LOWER*Math.cos(knee));
-  const mix=(a,b)=>a+(b-a)*strut;
   legs[i].position.y=mix(legs[i].position.y,baseY);
   legs[i].rotation.x=mix(legs[i].rotation.x,hip);
   knees[i].rotation.x=mix(knees[i].rotation.x,knee);
-  ankles[i].rotation.x=mix(ankles[i].rotation.x,-hip-knee+.22*Math.sin(u*2*Math.PI));
-  arms[i].rotation.x=mix(arms[i].rotation.x,sample(u,2));
-  arms[i].rotation.z=mix(arms[i].rotation.z,side*.16);
-  elbows[i].rotation.x=mix(elbows[i].rotation.x,sample(u,3));
+  ankles[i].rotation.x=mix(ankles[i].rotation.x,-hip-knee);
+  arms[i].position.y=1.005+shrug*(.055+.014*Math.sin(q));
+  arms[i].rotation.x=mix(arms[i].rotation.x,-.18+.13*Math.sin(q));
+  arms[i].rotation.z=mix(arms[i].rotation.z,side*(.65+.09*Math.cos(q)));
+  arms[i].rotation.y=side*.35*shrug;
+  elbows[i].rotation.x=mix(elbows[i].rotation.x,-1.10+.12*Math.cos(q));
+  elbows[i].rotation.z=side*.38*shrug;
  }
- body.position.y=body.position.y*(1-strut)+(.39+baseY-.52)*strut;
- body.rotation.x=body.rotation.x*(1-strut)+sample(p/(2*Math.PI)*2,4)*strut;
- body.rotation.z*=1-.65*strut;
- head.rotation.x-=.06*strut;
+ body.position.y=mix(body.position.y,.39+rise);
+ body.rotation.x=mix(body.rotation.x,-.065);
+ body.rotation.z=mix(body.rotation.z,.045*sway);
+ body.rotation.y=mix(body.rotation.y,.07*sway);
+ head.rotation.x=mix(head.rotation.x,-.13);
  // Shuffle-bag idle gestures: no repeats until all twenty have played.
  if(!st.idleBag)st.idleBag=[];
  if(moving){st.idleTime=0;st.idleWeight=smooth(st.idleWeight??0,0,12);}
@@ -254,7 +247,7 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  const t=st.idleTime??0,k=st.idleIndex,pose=idlePoses[k],w=Math.sin(Math.PI*Math.min(1,t/3.8))**2*(st.idleWeight??0)*(1-b);
  head.rotation.x+=pose[0]*w;head.rotation.y+=pose[1]*w;head.rotation.z+=pose[2]*w;
  body.scale.y=1+.012*Math.sin(time*2)*(1-b)+.018*Math.sin(2*p-.4)*joy;
- head.rotation.x-=.19*joy+.065*Math.sin(2*p-.8)*joy;
+ head.rotation.x-=.035*joy;
  head.rotation.z+=.065*Math.sin(p-.55)*joy;
  body.rotation.z+=(k===18?.10:0)*w;body.rotation.x+=(k===19?.22:k===17?.12:0)*w;
  for(let i=0;i<2;i++){arms[i].rotation.x+=pose[3+i]*w;elbows[i].rotation.x-=(k>=10&&k<=15?.65:0)*w*(pose[3+i]!==0?1:0);ears[i].rotation.x+=pose[5]*w*Math.sin(t*9+i);if(k===6)eyes[i].scale.y*=1-.9*Math.pow(Math.max(0,Math.cos(t*7)),24)*w;}
