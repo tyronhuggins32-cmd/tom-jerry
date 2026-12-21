@@ -94,7 +94,7 @@ box(room,'upstairs right wall',18,8,-1,.28,5.2,24,wallMat);
 // Upstairs partitions create two bedrooms and one bathroom, with generous door gaps.
 box(room,'upstairs bedroom divider',0,7.8,-7,.22,4.8,8,blueWall);
 box(room,'upstairs bedroom divider lower',0,7.8,-13,.22,4.8,2,blueWall);
-box(room,'upstairs bathroom divider',9,7.8,5,14,4.8,.22,blueWall);
+// Bathroom entry remains open between the two divider wings.
 box(room,'upstairs bathroom divider opening left',2,7.8,5,4,4.8,.22,blueWall);
 box(room,'upstairs bathroom divider opening right',16,7.8,5,4,4.8,.22,blueWall);
 // Staircase rises through the open front-right stairwell. A sloped walkable ramp sits under visible treads.
@@ -123,9 +123,9 @@ for(const x of [-17.7,17.7])box(room,'inside corner trim',x,2.6,0,.16,5.2,27.5,c
 // No decorative freestanding signs or bars inside the walkable floor plan.
 // Window, frame, sill and cross bars.
 // Window, frame, sill and cross bars.
-box(room,'window glass',-4.9,3.35,-6.82,3.2,2.1,.06,mat(0x8bc4d9,.22));
-for(const [x,y,sx,sy] of [[-6.55,3.35,.14,2.3],[-3.25,3.35,.14,2.3],[-4.9,4.48,3.4,.14],[-4.9,2.22,3.4,.14],[-4.9,3.35,.1,2.1],[-4.9,3.35,3.2,.1]])box(room,'window trim',x,y,-6.72,sx,sy,.14,cream);
-box(room,'window sill',-4.9,2.12,-6.55,3.65,.18,.5,woodLight);
+box(room,'window glass',-4.9,3.35,-13.82,3.2,2.1,.06,mat(0x8bc4d9,.22));
+for(const [x,y,sx,sy] of [[-6.55,3.35,.14,2.3],[-3.25,3.35,.14,2.3],[-4.9,4.48,3.4,.14],[-4.9,2.22,3.4,.14],[-4.9,3.35,.1,2.1],[-4.9,3.35,3.2,.1]])box(room,'window trim',x,y,-13.72,sx,sy,.14,cream);
+box(room,'window sill',-4.9,2.12,-13.55,3.65,.18,.5,woodLight);
 // Rug with stitched border.
 box(room,'living room rug',0,.025,-.1,6.4,.05,4.3,rugMat);
 box(room,'rug inset',0,.055,-.1,5.95,.018,3.85,mat(0xb86b59));
@@ -219,6 +219,28 @@ box(bath,'bath tub',-5,.72,-.8,4.5,1.3,2.5,mat(0xf0f0e9,.25));box(bath,'bath tub
 box(bath,'shower tray',4,.18,-.8,3.1,.3,3.4,cream);for(const x of [2.45,5.55])cylinder(bath,x,2.1,-.8,.045,.045,4,mat(0x9aabb0,.3,.45));box(bath,'shower glass',4,2.05,-.8,.06,3.8,3.3,mat(0xa8d3df,.18,.1),false);
 box(bath,'bathroom vanity',0,1,2.2,3.4,1.8,1.5,woodLight);box(bath,'bathroom sink',0,1.98,2.2,1.6,.16,1.2,mat(0xf4f1e9,.22));box(bath,'bathroom mirror',0,3.1,1.35,2.5,1.9,.08,mat(0x9eb8c0,.12,.55));
 cylinder(bath,6,.65,2.1,.55,.55,1.2,mat(0xf3f0e8));box(bath,'toilet tank',6,1.45,1.45,1.05,1.2,.45,cream);box(bath,'toilet seat',6,.9,2.1,1.2,.16,cream);
+
+
+// Architectural detail pass: wall-mounted frames, curtains, cabinet handles and stair rails.
+const decor=new THREE.Group();decor.name="house detail pass";room.add(decor);
+const frameMat=mat(0x795237),paperMat=mat(0xf4dfad),artMat=mat(0x7a9c91);
+for(const [x,y,z] of [[-12,3.2,-13.78],[5,3.25,-13.78],[10,8.4,-12.78],[-9,8.4,-12.78]]){
+ box(decor,'wall picture frame',x,y,z,1.7,1.25,.12,frameMat);
+ box(decor,'wall picture mat',x,y,z+.07,1.48,1.03,.025,paperMat);
+ box(decor,'wall picture art',x,y,z+.09,1.05,.65,.018,artMat);
+}
+for(const x of [-6.65,-3.15])for(let j=0;j<5;j++)box(decor,'window curtain fold',x+(j-2)*.11,3.34,-13.48,.14,2.45,.12,mat(j%2?0xc8a16d:0xe0bc87));
+box(decor,'curtain rod',-4.9,4.64,-13.5,4.1,.08,.08,darkWood);
+for(const x of [-5.5,-2.8,0])box(kitchen,'cabinet brass pull',x+.36,.8,.72,.28,.045,.065,gold);
+for(const x of [-2.3,0,2.3])for(const z of [-.95,.95]){
+ cylinder(dining,x,1.49,z,.29,.29,.045,cream,20);
+ cylinder(dining,x+.43,1.53,z,.09,.075,.13,mat(0x9abac3,.25),16);
+}
+for(let i=0;i<12;i++){
+ const z=12.2-i*.92,y=.35+i*.445;
+ box(decor,'stair baluster',15.27,y+.65,z,.075,1.1,.075,woodLight);
+}
+const detailRail=box(decor,'stair handrail',15.27,3.65,7.14,.15,.15,11.6,darkWood);detailRail.rotation.x=Math.atan2(5.35,11.2);
 
 // Bean character made from distinct 3D body, face, arms, feet and tail.
 function makeBean(kind){
@@ -389,7 +411,7 @@ function animate(now){
  // Keep both beans rigid. The ramp lets Tom climb to the upper landing.
  const onStairs=player.position.x>11.5&&player.position.x<15.5&&player.position.z>1.8&&player.position.z<12.8;
  if(onStairs){player.position.y=THREE.MathUtils.clamp((12.2-player.position.z)/10.12,0,1)*5.35;if(player.position.z<2.5)upstairs=true;if(player.position.z>11.8)upstairs=false;}
- else player.position.y=upstairs?29.4:0;
+ else player.position.y=upstairs?5.525:0;
  // Only furniture and movable props deform on contact, then spring back with a soft wobble.
  for(const c of colliders){
   if(!c.soft)continue;
