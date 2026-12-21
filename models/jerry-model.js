@@ -166,7 +166,7 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  const names=["Classic strut","Breezy stroll","Shoulder swagger","Quick little steps","Carefree saunter","Tiptoe stroll","Proud parade","Playful bounce","Lazy shuffle","Curious stroll","Sly sneak","Happy skip-step","Hip sway","Brisk walk","Relaxed swing"];
  const styles=[[.92,.065,.38,-.045,.09,1,1],[1,.045,.30,-.06,.07,.8,.8],[.89,.065,.34,-.035,.14,1.35,1.1],[.68,.05,.29,.025,.05,.65,1.3],[1.05,.04,.26,-.07,.08,1.1,.75],[.65,.10,.20,.07,.04,.55,.85],[1.08,.075,.44,-.09,.10,1.1,.95],[.90,.10,.43,-.04,.09,1.05,1.2],[.75,.025,.18,.045,.05,.7,.65],[.82,.06,.25,.04,.10,.9,.9],[.70,.085,.19,.10,.06,.65,.8],[.95,.12,.46,-.03,.12,1.2,1.15],[.86,.055,.32,-.04,.13,1.5,1],[1.12,.065,.48,.025,.08,.75,1.3],[1,.045,.42,-.055,.07,.95,.85]];
  if(st.walkIndex===undefined){st.walkIndex=0;st.walkElapsed=0;st.walkBag=[];}
- if(moving&&r<.3){st.walkElapsed+=dt;if(st.walkElapsed>4.5){if(!st.walkBag.length){st.walkBag=names.map((_,i)=>i).filter(i=>i!==st.walkIndex);for(let i=st.walkBag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[st.walkBag[i],st.walkBag[j]]=[st.walkBag[j],st.walkBag[i]];}}st.walkIndex=st.walkBag.pop();st.walkElapsed=0;}}
+ if(moving&&r<.3){st.walkElapsed+=dt;if(st.walkElapsed>3.5){if(!st.walkBag.length){st.walkBag=names.map((_,i)=>i).filter(i=>i!==st.walkIndex);for(let i=st.walkBag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[st.walkBag[i],st.walkBag[j]]=[st.walkBag[j],st.walkBag[i]];}}st.walkIndex=st.walkBag.pop();st.walkElapsed=0;}}
  const style=speed<.10?styles[5]:styles[st.walkIndex];
  st.gait??=styles[0].slice();for(let j=0;j<7;j++)st.gait[j]=smooth(st.gait[j],style[j]*(1-r)+styles[0][j]*r,3);
  const [stride,lift,arm,posture,twist,swayGain,tailGain]=st.gait;
@@ -230,6 +230,40 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
   legs[i].rotation.z=side*.035*strut;
   ankles[i].rotation.z=-legs[i].rotation.z;
  }
+ // Distinct choreographed poses, not just gait parameter changes.
+ const choreo=[
+ [0,0,0,0,0,0],[.15,-.15,.12,0,.08,0],[-.45,.45,.35,.12,.15,0],
+ [-.65,-.65,.12,.05,.05,.15],[.55,.55,-.18,-.08,.12,0],
+ [-.30,-.30,.45,.16,.12,.20],[-.72,.25,.25,-.14,.12,0],
+ [-.55,-.55,.30,-.10,.18,.25],[.15,.15,-.10,.15,.08,-.10],
+ [-.85,.10,.20,.10,.25,0],[-.50,-.50,.25,.22,.12,.12],
+ [-.85,.65,.38,-.08,.22,.35],[.25,-.25,.15,-.04,.35,0],
+ [-.30,.30,.05,.12,.05,.05],[.45,.45,.10,-.08,.10,0]];
+ st.choreo??=choreo[0].slice();
+ for(let j=0;j<6;j++)st.choreo[j]=smooth(st.choreo[j],choreo[st.walkIndex][j],4);
+ const [left,right,spread,tilt,rock,hop]=st.choreo, v=joy;
+ for(let i=0;i<2;i++){
+ const side=i?1:-1,q=p+i*Math.PI;
+ arms[i].rotation.x+=(i?right:left)*v;
+ arms[i].rotation.z+=side*spread*v;
+ elbows[i].rotation.x-=Math.abs(i?right:left)*.75*v;
+ const u=((q/(2*Math.PI))%1+1)%1;
+ const swing=u>.58, f=swing?(u-.58)/.42:u/.58;
+ const z=(swing?-1+2*f*f*(3-2*f):1-2*f)*(.10+.055*stride);
+ const h=swing?Math.sin(Math.PI*f)*Math.max(.018,lift+hop*.24):0;
+ const y=.057+h-legs[i].position.y;
+ const d=Math.min(LEG_UPPER+LEG_LOWER-.001,Math.hypot(y,z));
+ const knee=Math.acos(Math.max(-1,Math.min(1,(d*d-LEG_UPPER**2-LEG_LOWER**2)/(2*LEG_UPPER*LEG_LOWER))));
+ const hip=-Math.atan2(z,-y)-Math.atan2(LEG_LOWER*Math.sin(knee),LEG_UPPER+LEG_LOWER*Math.cos(knee));
+ legs[i].rotation.x+=(hip-legs[i].rotation.x)*v;
+ knees[i].rotation.x+=(knee-knees[i].rotation.x)*v;
+ ankles[i].rotation.x+=(-hip-knee+(swing?hop*Math.sin(Math.PI*f):0)-ankles[i].rotation.x)*v;
+ }
+ body.rotation.x+=tilt*v;
+ body.rotation.z+=rock*Math.sin(p)*v;
+ head.rotation.y+=.22*Math.sin(p*.5)*v*(st.walkIndex===9?1:0);
+ head.rotation.x-=tilt*.7*v;
+ body.position.y+=Math.max(0,hop)*.08*(1-Math.cos(2*p))*v;
  // Shuffle-bag idle gestures: no repeats until all twenty have played.
  if(!st.idleBag)st.idleBag=[];
  if(moving){st.idleTime=0;st.idleWeight=smooth(st.idleWeight??0,0,12);}
