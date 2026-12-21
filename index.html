@@ -181,12 +181,12 @@ function makeTom(){
   spherePart(fore,0,-.415,.18,.065,.045,.012,mat(0xc8cbd0,.8));
   const cuff=new THREE.Mesh(new THREE.TorusGeometry(.073,.018,8,18),furDark);cuff.position.set(0,-.015,0);cuff.rotation.x=Math.PI/2;fore.add(cuff);
   arms.push({arm,fore,side});
-  const leg=new THREE.Group();leg.position.set(side*.17,.62,0);g.add(leg);
-  const thigh=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.38,5,10),fur);thigh.position.y=-.21;thigh.castShadow=true;leg.add(thigh);
-  const shin=new THREE.Group();shin.position.set(0,-.39,.015);leg.add(shin);
-  const calf=new THREE.Mesh(new THREE.CapsuleGeometry(.078,.37,5,10),furLight);calf.position.y=-.20;calf.castShadow=true;shin.add(calf);
+  const leg=new THREE.Group();leg.position.set(side*.17,.72,0);g.add(leg);
+  const thigh=new THREE.Mesh(new THREE.CapsuleGeometry(.095,.28,5,10),fur);thigh.position.y=-.15;thigh.castShadow=true;leg.add(thigh);
+  const shin=new THREE.Group();shin.position.set(0,-.30,.015);leg.add(shin);
+  const calf=new THREE.Mesh(new THREE.CapsuleGeometry(.072,.25,5,10),furLight);calf.position.y=-.135;calf.castShadow=true;shin.add(calf);
   // Broad soft paws with individual toes, pads and small claws.
-  const foot=new THREE.Group();foot.position.set(0,-.39,.08);shin.add(foot);
+  const foot=new THREE.Group();foot.position.set(0,-.27,.08);shin.add(foot);
   spherePart(foot,0,0,.08,.17,.105,.29,whiteFur);
   for(let k=-1;k<=1;k++){
    spherePart(foot,k*.095,-.012,.285,.065,.07,.105,whiteFur);
@@ -198,42 +198,51 @@ function makeTom(){
  // Long flexible tail with darker bands; the base pivots and the tip sways.
  const tailRoot=new THREE.Group();tailRoot.position.set(0,.82,-.20);g.add(tailRoot);
  const tailPts=[new THREE.Vector3(0,0,0),new THREE.Vector3(.22,-.04,-.3),new THREE.Vector3(.52,.08,-.58),new THREE.Vector3(.82,.3,-.82),new THREE.Vector3(1.08,.52,-.9)];
- const tail=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(tailPts),32,.095,10,false),fur);tail.castShadow=true;tailRoot.add(tail);
+ const tailCurve=new THREE.CatmullRomCurve3(tailPts);
+ const tail=new THREE.Mesh(new THREE.TubeGeometry(tailCurve,40,.09,12,false),fur);tail.castShadow=true;tailRoot.add(tail);
+ const tailTip=new THREE.Mesh(new THREE.ConeGeometry(.072,.22,12),furDark);
+ const tailEnd=tailCurve.getPoint(1),tailDir=tailCurve.getTangent(1).normalize();
+ tailTip.position.copy(tailEnd).addScaledVector(tailDir,-.075);
+ tailTip.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),tailDir);
+ tailTip.castShadow=true;tailRoot.add(tailTip);
  for(const [x,y,z] of [[.3,-.01,-.4],[.62,.15,-.67],[.92,.38,-.86]]){
   const band=spherePart(tailRoot,x,y,z,.07,.07,.07,furDark);
  }
- g.userData={head,eyes,arms,legs,tailRoot,torso:g.children.find(o=>o.isMesh&&o.position.y===1.03),blinkAt:2.1,blinkDuration:0,lastBlinkTime:0,step:0};
+ g.userData={head,eyes,arms,legs,tailRoot,torso:g.children.find(o=>o.isMesh&&o.position.y===1.03),blinkAt:2.1,blinkDuration:0,lastBlinkTime:0,step:0,walkBlend:0,walkPhase:0,lastAnimTime:0};
  return g;
 }
 function animateTom(tom,time,speed){
- const d=tom.userData,moving=speed>.055,pace=THREE.MathUtils.clamp(speed/1.65,0,1);
- const rate=THREE.MathUtils.lerp(3.8,8.8,pace),phase=time*rate;
- const stride=moving?Math.sin(phase):0;
- const bounce=moving?Math.max(0,Math.sin(phase*2))*(.012+.026*pace):0;
- const sway=moving?Math.sin(phase)*.035:Math.sin(time*.9)*.012;
- d.head.rotation.z=sway*.55+Math.sin(time*1.4)*.012;
- d.head.rotation.x=moving?Math.sin(phase+1.1)*.035:Math.sin(time*.65)*.012;
+ const d=tom.userData,dt=d.lastAnimTime?THREE.MathUtils.clamp(time-d.lastAnimTime,0,.05):.016;
+ d.lastAnimTime=time;
+ const target=speed>.055?THREE.MathUtils.clamp(speed/1.65,0,1):0;
+ d.walkBlend=THREE.MathUtils.damp(d.walkBlend,target,target>d.walkBlend?7.5:5.5,dt);
+ const blend=d.walkBlend,pace=THREE.MathUtils.clamp(speed/1.65,0,1);
+ const rate=THREE.MathUtils.lerp(3.2,7.4,pace);
+ d.walkPhase+=dt*rate*(.25+.75*blend);
+ const phase=d.walkPhase,stride=Math.sin(phase),sway=Math.sin(phase)*.075*blend;
+ d.head.rotation.z=sway*.24+Math.sin(time*1.2)*.012;
+ d.head.rotation.x=Math.sin(phase+1.1)*.025*blend+Math.sin(time*.65)*.012;
  d.head.rotation.y=Math.sin(time*.55)*.025;
- d.head.position.y=1.92+bounce*.25;
- d.torso.rotation.z=sway;
- d.torso.rotation.x=moving?Math.sin(phase+Math.PI/2)*.025:Math.sin(time*.8)*.01;
+ d.head.position.y=1.92+Math.max(0,Math.sin(phase*2))*.018*blend;
+ d.torso.rotation.z=sway*.55;
+ d.torso.rotation.x=-.035*blend+Math.sin(phase+Math.PI/2)*.018*blend;
+ d.torso.position.y=1.03+Math.max(0,Math.sin(phase*2))*.012*blend;
  for(const {arm,fore,side} of d.arms){
   const swing=-stride*side;
-  arm.rotation.x=moving?swing*(.48+.20*pace):Math.sin(time*1.05+side)*.025;
-  arm.rotation.z=side*(moving?-.055+Math.cos(phase)*.025:-.035+Math.sin(time*.8+side)*.015);
-  fore.rotation.x=moving?-.12+Math.max(0,swing)*.42:-.08+Math.sin(time*.9+side)*.025;
-  fore.rotation.z=moving?side*(.08+Math.sin(phase+side)*.035):side*.035;
+  arm.rotation.x=THREE.MathUtils.lerp(0,swing*.62,blend);
+  arm.rotation.z=side*THREE.MathUtils.lerp(-.025,-.12+Math.cos(phase)*.035,blend);
+  fore.rotation.x=THREE.MathUtils.lerp(-.08,-.12+Math.max(0,swing)*.36,blend);
+  fore.rotation.z=side*THREE.MathUtils.lerp(.015,.10+Math.sin(phase+side)*.035,blend);
  }
  for(const {leg,shin,foot,side} of d.legs){
-  const swing=stride*side;
-  leg.rotation.x=moving?swing*(.48+.18*pace):Math.sin(time*1.2+side)*.015;
-  // Lift the advancing paw at the hip as well as bending the knee to prevent floor clipping.
-  leg.position.y=.62+(moving?Math.max(0,swing)*.12:0);
-  shin.rotation.x=moving?Math.max(0,-swing)*(.48+.22*pace):0;
-  foot.rotation.x=moving?-.10+Math.max(0,swing)*.22:Math.sin(time*.8+side)*.012;
+  const swing=stride*side,lift=Math.max(0,swing);
+  leg.rotation.x=THREE.MathUtils.lerp(0,swing*.58,blend);
+  leg.position.y=.72+lift*.055*blend;
+  shin.rotation.x=THREE.MathUtils.lerp(0,Math.max(0,-swing)*.82,blend);
+  foot.rotation.x=THREE.MathUtils.lerp(0,-.12+lift*.28,blend);
  }
- d.tailRoot.rotation.y=Math.sin(time*1.9)*.2+(moving?Math.sin(phase*.5)*.16:0);
- d.tailRoot.rotation.x=Math.sin(time*1.4)*.08+(moving?Math.cos(phase)*.035:0);
+ d.tailRoot.rotation.y=Math.sin(time*1.7)*.16+Math.sin(phase*.5)*.13*blend;
+ d.tailRoot.rotation.x=Math.sin(time*1.25)*.07+Math.cos(phase)*.045*blend;
  if(time>d.blinkAt){d.blinkDuration=.15;d.blinkAt=time+2.3+((Math.sin(time*7.13)+1)*.5)*3.2;}
  const blinkDt=d.lastBlinkTime?Math.max(0,time-d.lastBlinkTime):.016;d.lastBlinkTime=time;
  if(d.blinkDuration>0)d.blinkDuration=Math.max(0,d.blinkDuration-blinkDt);
@@ -243,7 +252,7 @@ function animateTom(tom,time,speed){
 const tom=makeTom();tom.scale.setScalar(.19);
  // Raise Tom's model origin by the paw depth so his toes meet the floor plane.
  const TOM_FOOT_CLEARANCE=.052;
- tom.position.set(-1,TOM_FOOT_CLEARANCE,2);
+ tom.position.set(-1,.045,2);
 // Detailed, game-ready Jerry model with independent limb pivots.
 const {createJerryModel,animateJerry}=await import("./models/jerry-model.js?v=eyes-20261221-2");
 function makeJerry(){const model=createJerryModel(THREE);scene.add(model);return model;}
@@ -412,7 +421,7 @@ function animate(now){
  // Keep Tom's lowest paw geometry on the floor; gait bounce is upward only.
  const tomMoving=player===tom&&speed>.055;
  const tomPace=THREE.MathUtils.clamp(speed/1.65,0,1);
- tom.position.y=.052+(tomMoving?Math.max(0,Math.sin(now*.001*THREE.MathUtils.lerp(3.8,8.8,tomPace)*2))*.014:0);
+ tom.position.y=.045+(tomMoving?Math.max(0,Math.sin(tom.userData.walkPhase*2))*.009*tom.userData.walkBlend:0);
  updateFollowCamera(dt,now,speed);
  tomShadow.position.set(tom.position.x,.003,tom.position.z);jerryShadow.position.set(jerry.position.x,.003,jerry.position.z);
  renderer.render(scene,camera);
