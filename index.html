@@ -23,7 +23,7 @@
 @media(max-width:600px){#tomRun{right:14px;bottom:22px;min-width:102px;padding:14px 18px}} #healthHUD{position:fixed;z-index:7;left:18px;top:64px;width:154px;color:white;pointer-events:none;text-shadow:0 1px 3px #000;font-size:11px;font-weight:800}#healthTrack{height:12px;background:#251b1b;border:1px solid #ffffff80;border-radius:8px;overflow:hidden;margin-top:4px}#healthFill{height:100%;width:100%;background:#62cf65;transition:width .22s,background .22s}#healthText{display:flex;justify-content:space-between}</style>
 </head>
 <body>
-<div id="game"></div><button id="switchCharacter" aria-label="Switch playable character">Switch to Jerry</button><button id="tomRun" aria-label="Hold to make Tom run" aria-pressed="false">HOLD TO RUN</button>
+<div id="game"></div><button id="switchCharacter" aria-label="Switch playable character">Switch to Jerry</button><button id="tomRun" aria-label="Hold to make Tom run" aria-pressed="false">HOLD RUN · TAP LUNGE</button>
 
 <header class="hud"><div><div class="logo">TOM <span>&</span> JERRY</div><div class="sub">A LITTLE WORLD IN 3D</div></div><div class="pill">THIRD-PERSON CAMERA · JERRY</div></header>
 <div id="healthHUD"><div id="healthText"><span id="healthName">JERRY</span><span id="healthValue">100 / 100</span></div><div id="healthTrack" role="progressbar" aria-label="Health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><div id="healthFill"></div></div></div><div class="label">MOVE JERRY</div><div id="joystick" aria-label="Movement joystick"><div id="stick"></div></div>
@@ -462,6 +462,21 @@ function animateTom(tom,time,speed,forceRun=false){
  }
  d.tailRoot.rotation.y=Math.sin(time*1.7)*.16+Math.sin(runCycle-.8)*.24*runPose+Math.sin(phase*.5)*.13*blend;
  d.tailRoot.rotation.x=Math.sin(time*1.25)*.07+Math.cos(runCycle-1.2)*.16*runPose+Math.cos(phase)*.045*blend;
+ // Ten varied lunge/catch silhouettes with anticipation, stretch, paw-first contact and follow-through.
+ if(lungeState&&lungeState.actor===tom){
+  const elapsed=(performance.now()-lungeState.start)/1000,t=THREE.MathUtils.clamp(elapsed/.78,0,1),v=lungeState.variant;
+  const pulse=Math.sin(t*Math.PI),snap=Math.exp(-Math.max(0,t-.28)*8),armPose=[.9,1.15,.72,1.3,.98,.82,1.22,.68,1.08,.88][v];
+  for(const a of d.arms){a.arm.rotation.x-=pulse*(.45+armPose*.25);a.arm.rotation.z+=a.side*pulse*.62;a.fore.rotation.x-=pulse*(.48+armPose*.24);a.fore.rotation.z+=a.side*pulse*.22;a.elbow.rotation.x+=pulse*.18;}
+  for(let i=0;i<d.legs.length;i++){const l=d.legs[i];l.leg.rotation.x+=pulse*(i===0?-.55:.34);l.shin.rotation.x+=pulse*(i===0?.38:.72);l.knee.rotation.x+=pulse*.22;}
+  d.torso.rotation.x-=pulse*(.24+(v%3)*.035);d.torso.rotation.z+=Math.sin(t*Math.PI*2)*.06;d.head.rotation.x-=pulse*.12;d.neck.rotation.x-=pulse*.10;
+  d.tailRoot.rotation.x+=Math.sin(t*Math.PI*2-v*.3)*.24*snap;d.torso.scale.set(1+.10*pulse,1-.055*pulse,1+.035*pulse);
+  if(t>=1)lungeState=null;
+ }
+ if(time*1000<missLookUntil){
+  const lookT=(missLookUntil-time*1000)/1450;
+  d.head.rotation.y+=Math.sin(time*5.5+missLookVariant)*.22*lookT;d.head.rotation.x-=.09*lookT;d.neck.rotation.y=Math.sin(time*5.5+missLookVariant)*.09*lookT;
+  d.arms.forEach((a,i)=>{a.arm.rotation.z+=a.side*(.12+.06*Math.sin(time*7+i))*lookT;a.fore.rotation.x-=.12*lookT;});d.tailRoot.rotation.y+=Math.sin(time*4)*.12*lookT;
+ }
  if(time>d.blinkAt){d.blinkDuration=.15;d.blinkAt=time+2.3+((Math.sin(time*7.13)+1)*.5)*3.2;}
  const blinkDt=d.lastBlinkTime?Math.max(0,time-d.lastBlinkTime):.016;d.lastBlinkTime=time;
  if(d.blinkDuration>0)d.blinkDuration=Math.max(0,d.blinkDuration-blinkDt);
@@ -527,19 +542,30 @@ joy.addEventListener('pointercancel',resetStick);
 let upstairs=false;
 const clock=new THREE.Clock();
 const runButton=document.getElementById('tomRun');
-let runHeld=false;
+let runHeld=false,runPointerAt=0,lungeReadyAt=0,lungeState=null,lungeSerial=0,missLookUntil=0,missLookVariant=0;
 function setRunHeld(value){
  runHeld=!!value;
  runButton.classList.toggle('running',runHeld);
  runButton.setAttribute('aria-pressed',String(runHeld));
 }
-runButton.addEventListener('pointerdown',e=>{e.preventDefault();runButton.setPointerCapture(e.pointerId);setRunHeld(true);});
-runButton.addEventListener('pointerup',e=>{if(runButton.hasPointerCapture(e.pointerId))runButton.releasePointerCapture(e.pointerId);setRunHeld(false);});
+runButton.addEventListener('pointerdown',e=>{e.preventDefault();runPointerAt=performance.now();runButton.setPointerCapture(e.pointerId);setRunHeld(true);});
+runButton.addEventListener('pointerup',e=>{if(runButton.hasPointerCapture(e.pointerId))runButton.releasePointerCapture(e.pointerId);const held=performance.now()-runPointerAt;setRunHeld(false);if(held<230)startTomLunge(performance.now());});
 runButton.addEventListener('pointercancel',()=>setRunHeld(false));
 runButton.addEventListener('lostpointercapture',()=>setRunHeld(false));
 runButton.addEventListener('contextmenu',e=>e.preventDefault());
 let player=jerry,other=tom,moveCap=.65, switchHeld=false;
 for(const c of [jerry,tom]){c.userData.health=100;c.userData.lastDamage=-10000;}
+function startTomLunge(now){
+ if(player!==tom||now<lungeReadyAt||lungeState)return;
+ lungeReadyAt=now+30000;
+ const delta=new THREE.Vector3(jerry.position.x-tom.position.x,0,jerry.position.z-tom.position.z),distance=delta.length();
+ const facing=new THREE.Vector3(Math.sin(tom.rotation.y),0,Math.cos(tom.rotation.y)),success=distance<1.18&&Math.abs(jerry.position.y-tom.position.y)<.55;
+ const direction=distance>.08?delta.normalize():facing,variant=lungeSerial++%10;
+ lungeState={actor:tom,start:now,variant,success};velocity.copy(direction).multiplyScalar(success?2.65:2.2);
+ if(success){jerry.position.add(direction.clone().multiplyScalar(.25));jerry.userData.caughtUntil=now+720;}
+ else{missLookVariant=variant*.73;missLookUntil=now+2500;}
+}
+function updateLungeButton(now){if(player!==tom)return;const left=Math.max(0,lungeReadyAt-now);runButton.textContent=left>0?'LUNGE '+Math.ceil(left/1000)+'s':'HOLD RUN · TAP LUNGE';}
 function updateHealth(){const h=player.userData.health;document.getElementById('healthName').textContent=player===tom?'TOM':'JERRY';document.getElementById('healthValue').textContent=Math.ceil(h)+' / 100';const f=document.getElementById('healthFill');f.style.width=h+'%';f.style.background=h>50?'#62cf65':h>25?'#efbd48':'#e34d4d';document.getElementById('healthTrack').setAttribute('aria-valuenow',String(Math.ceil(h)));}
 function damageCharacter(c,amount,now){if(now-c.userData.lastDamage<1200)return;c.userData.lastDamage=now;c.userData.health=Math.max(0,c.userData.health-amount);c.userData.hurtUntil=now*.001+.55;if(c.userData.health===0){c.position.set(c===jerry?-6.1:-1,0,c===jerry?3.15:2);c.userData.health=100;c.userData.upstairs=false;if(c===player){upstairs=false;velocity.set(0,0,0);}}}
 
@@ -742,7 +768,7 @@ function animate(now){
  const pressed=!!pad?.buttons[3]?.pressed;if(pressed&&!switchHeld)switchCharacter();switchHeld=pressed;
  const px=pad&&Math.abs(pad.axes[0])>.15?pad.axes[0]:inputX,py=pad&&Math.abs(pad.axes[1])>.15?pad.axes[1]:inputY;
  const move=new THREE.Vector3().addScaledVector(right,px).addScaledVector(forward,-py);
- mobilityUpdate(now,pad);const activeMoveCap=(runHeld?(player===tom?2.35:2.61):moveCap)*(player===jerry&&cheesePower?3:1);
+ updateLungeButton(now);mobilityUpdate(now,pad);const activeMoveCap=(runHeld?(player===tom?2.35:2.61):moveCap)*(player===jerry&&cheesePower?3:1);
 
  const magnitude=player===staggerActor&&now<staggerUntil?0:Math.min(1,move.length()); if(magnitude>.12){move.normalize().multiplyScalar(activeMoveCap*magnitude);velocity.lerp(move,1-Math.exp(-12*dt));}
  if(velocity.length()>activeMoveCap)velocity.setLength(activeMoveCap);
@@ -774,6 +800,7 @@ function animate(now){
  // Jerry cannot pass through Tom; the controlled mouse is pushed back softly.
  const dx=player.position.x-other.position.x,dz=player.position.z-other.position.z,dist=Math.hypot(dx,dz),minDist=.15;
  if(other.visible&&dist<minDist&&Math.abs(player.position.y-other.position.y)<.5){const nx=dx/(dist||1),nz=dz/(dist||1),push=minDist-dist;player.position.x+=nx*push;player.position.z+=nz*push;velocity.x+=nx*.15;velocity.z+=nz*.15;}
+ if(player===jerry&&now<(jerry.userData.caughtUntil||0)){velocity.multiplyScalar(.80);jerry.rotation.y=tom.rotation.y;}
  if(speed>.025){const target=Math.atan2(velocity.x,velocity.z);player.rotation.y+=Math.atan2(Math.sin(target-player.rotation.y),Math.cos(target-player.rotation.y))*(1-Math.exp(-18*dt));}
  // Keep both beans rigid. The ramp lets Tom climb to the upper landing.
  const onStair=Math.abs(player.position.x-stairX)<.49&&player.position.z<=stairStart+.14&&player.position.z>=stairEnd-.14;
