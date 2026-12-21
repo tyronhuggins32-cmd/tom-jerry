@@ -307,7 +307,7 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  poseMouseMouth(mouthRig,st.mouthOpen,st.mouthWide);
  // Fast cartoon gallop: paired forelimb reach, hindlimb recovery and airborne extension.
  const g=st.gallop=smooth(st.gallop??0,mode==="run"?1:0,9);
- const gp=st.gallopPhase=((st.gallopPhase??0)+dt*(3.4+Math.min(speed,2.61)*1.15)*2*Math.PI*g)%(2*Math.PI);
+ const gp=st.gallopPhase=((st.gallopPhase??0)+dt*(3.1+Math.min(speed,3.6)*.85)*2*Math.PI*g)%(2*Math.PI);
  const stretch=Math.cos(gp), flight=Math.max(0,Math.sin(gp)), blendPose=(a,b)=>a+(b-a)*g;
  body.rotation.x=blendPose(body.rotation.x,1.08+.08*stretch);
  body.rotation.y*=1-g;body.rotation.z*=1-g;
@@ -332,11 +332,12 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  // Dedicated wall crawl: alternating diagonal grips, with hips kept attached.
  const climb=st.climbBlend=smooth(st.climbBlend??0,mode==="climb"?1:0,12);
  st.climbPhase=(st.climbPhase??0)+dt*Math.min(1.5,Math.max(0,speed))*22;
+ const cs=[[2.35,.40,.48,.65,.48,.06],[2.65,.24,.22,.95,.30,.12],[1.95,.55,.65,.85,.65,.30],[2.15,.46,.70,.80,.45,.18],[2.75,.30,.38,.55,.40,.10],[1.75,.65,.50,.90,.70,.38]][root.userData.climbStyle||0];
  const cp=st.climbPhase, mix=(a,b)=>a+(b-a)*climb;
  body.position.x=mix(body.position.x,.018*Math.sin(cp));
  body.position.y=mix(body.position.y,.39);
  body.position.z=mix(body.position.z,0);
- body.rotation.x=mix(body.rotation.x,.06);
+ body.rotation.x=mix(body.rotation.x,cs[5]);
  body.rotation.y=mix(body.rotation.y,.045*Math.sin(cp));
  body.rotation.z=mix(body.rotation.z,.045*Math.sin(cp));
  body.scale.y=mix(body.scale.y,1);
@@ -345,12 +346,12 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  body.updateMatrix();
  for(let i=0;i<2;i++){
  const side=i?1:-1,q=cp+i*Math.PI,reach=Math.sin(q),grip=Math.max(0,Math.cos(q));
- arms[i].rotation.x=mix(arms[i].rotation.x,-2.35-.40*reach);
- arms[i].rotation.z=mix(arms[i].rotation.z,side*(.48+.09*grip));
+ arms[i].rotation.x=mix(arms[i].rotation.x,-cs[0]-cs[1]*reach);
+ arms[i].rotation.z=mix(arms[i].rotation.z,side*(cs[2]+.09*grip));
  elbows[i].rotation.x=mix(elbows[i].rotation.x,-.38-.35*grip);
  const hip=legs[i].position.clone().set(side*.136,.13,-.035).applyMatrix4(body.matrix);
  legs[i].position.lerp(hip,climb);
- legs[i].rotation.x=mix(legs[i].rotation.x,-.65+.48*reach);
+ legs[i].rotation.x=mix(legs[i].rotation.x,-cs[3]+cs[4]*reach);
  legs[i].rotation.z=mix(legs[i].rotation.z,side*.32);
  knees[i].rotation.x=mix(knees[i].rotation.x,.75+.30*grip);
  ankles[i].rotation.x=mix(ankles[i].rotation.x,-.15);
