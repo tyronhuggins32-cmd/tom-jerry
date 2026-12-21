@@ -443,7 +443,7 @@ const tom=makeTom();tom.scale.setScalar(.205);
  const TOM_FOOT_CLEARANCE=.058;
  tom.position.set(-1,-.006,2);
 // Detailed, game-ready Jerry model with independent limb pivots.
-const {createJerryModel,animateJerry}=await import("./models/jerry-model.js?v=shrug19");
+const {createJerryModel,animateJerry}=await import("./models/jerry-model.js?v=sway20");
 function makeJerry(){const model=createJerryModel(THREE);scene.add(model);return model;}
 const jerry=makeJerry();jerry.position.set(-6.1,0,3.15);jerry.scale.setScalar(.075);
 // A soft shadow contact plane under the characters.
@@ -488,7 +488,7 @@ for(const c of [jerry,tom]){c.userData.health=100;c.userData.lastDamage=-10000;}
 function updateHealth(){const h=player.userData.health;document.getElementById('healthName').textContent=player===tom?'TOM':'JERRY';document.getElementById('healthValue').textContent=Math.ceil(h)+' / 100';const f=document.getElementById('healthFill');f.style.width=h+'%';f.style.background=h>50?'#62cf65':h>25?'#efbd48':'#e34d4d';document.getElementById('healthTrack').setAttribute('aria-valuenow',String(Math.ceil(h)));}
 function damageCharacter(c,amount,now){if(now-c.userData.lastDamage<1200)return;c.userData.lastDamage=now;c.userData.health=Math.max(0,c.userData.health-amount);c.userData.hurtUntil=now*.001+.55;if(c.userData.health===0){c.position.set(c===jerry?-6.1:-1,0,c===jerry?3.15:2);c.userData.health=100;c.userData.upstairs=false;if(c===player){upstairs=false;velocity.set(0,0,0);}}}
 
-let yaw=Math.PI,pitch=.22,zoom=.48,manualAt=-10000;
+let yaw=Math.PI,pitch=.34,zoom=.48,manualAt=-10000;
 function switchCharacter(){
  player.userData.upstairs=upstairs;player=player===tom?jerry:tom;upstairs=!!player.userData.upstairs;other=player===tom?jerry:tom;
  moveCap=player===tom?moveSpeed:.65;velocity.set(0,0,0);resetStick();runButton.style.display=player===tom?'block':'none';if(player!==tom)setRunHeld(false);
@@ -497,7 +497,7 @@ function switchCharacter(){
  document.querySelector('.pill').textContent='THIRD-PERSON CAMERA · '+name.toUpperCase();
  document.querySelector('.label').textContent='MOVE '+name.toUpperCase();
  document.getElementById('switchCharacter').textContent='Switch to '+(player===tom?'Jerry':'Tom');
- yaw=player.rotation.y+Math.PI;pitch=.22;zoom=player===tom?1.35:.48;
+ yaw=player.rotation.y+Math.PI;pitch=.34;zoom=player===tom?1.35:.48;
  focus.copy(player.position);focus.y+=player===tom?.36:.10;boomLength=zoom;manualAt=performance.now();
 }
 document.getElementById("switchCharacter").textContent="Switch to Tom";
@@ -526,9 +526,9 @@ let resetHeld=false;
 function updateFollowCamera(dt,now,speed){
  const pad=Array.from(navigator.getGamepads?.()||[]).find(Boolean);
  if(pad){const x=pad.axes[2]||0,y=pad.axes[3]||0;if(Math.abs(x)>.15||Math.abs(y)>.15){yaw-=x*2.5*dt;pitch=THREE.MathUtils.clamp(pitch+y*1.7*dt,-.12,.85);manualAt=now;}
- const reset=!!pad.buttons[11]?.pressed;if(reset&&!resetHeld){yaw=player.rotation.y+Math.PI;pitch=.22;manualAt=now;}resetHeld=reset;}
+ const reset=!!pad.buttons[11]?.pressed;if(reset&&!resetHeld){yaw=player.rotation.y+Math.PI;pitch=.34;manualAt=now;}resetHeld=reset;}
  if(speed>.15&&now-manualAt>1800){const target=player.rotation.y+Math.PI;const delta=Math.atan2(Math.sin(target-yaw),Math.cos(target-yaw));yaw+=delta*(1-Math.exp(-1.8*dt));}
- const targetFocus=new THREE.Vector3(player.position.x,player.position.y+(player===tom?.36:.10),player.position.z);
+ const targetFocus=new THREE.Vector3(player.position.x,player.position.y+(player===tom?.40:.125),player.position.z);
  focus.lerp(targetFocus,1-Math.exp(-10*dt));
  boom.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).normalize();
  // Cast against actual room geometry; pull in immediately and recover smoothly.
