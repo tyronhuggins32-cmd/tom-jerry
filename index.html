@@ -213,7 +213,7 @@ function makeTom(){
  for(const [x,y,z] of [[.3,-.01,-.4],[.62,.15,-.67],[.92,.38,-.86]]){
   const band=spherePart(tailRoot,x,y,z,.07,.07,.07,furDark);
  }
- g.userData={head,eyes,arms,legs,tailRoot,torso:g.children.find(o=>o.isMesh&&o.position.y===1.03),blinkAt:2.1,blinkDuration:0,lastBlinkTime:0,step:0,walkBlend:0,walkPhase:0,lastAnimTime:0};
+ g.userData={head,eyes,arms,legs,tailRoot,torso:g.children.find(o=>o.isMesh&&o.position.y===1.08),blinkAt:2.1,blinkDuration:0,lastBlinkTime:0,step:0,walkBlend:0,walkPhase:0,lastAnimTime:0};
  return g;
 }
 function animateTom(tom,time,speed){
