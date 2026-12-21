@@ -426,7 +426,7 @@ function animate(now){
    c.mesh.rotation.x=c.baseRotation.x+Math.cos(now*.02+c.phase)*amount*.07;
   }
  }
- if(player===jerry){const ground=player.position.y;animateJerry(jerry,now*.001,speed>6?"run":speed>.3?"walk":"idle");jerry.position.y+=ground;}else{const ground=jerry.position.y;animateJerry(jerry,now*.001,"idle");jerry.position.y=ground;}
+ if(player===jerry){const ground=player.position.y;animateJerry(jerry,now*.001,speed>6?"run":speed>.3?"walk":"idle",0,speed);jerry.position.y+=ground;}else{const ground=jerry.position.y;animateJerry(jerry,now*.001,"idle");jerry.position.y=ground;}
  updateFollowCamera(dt,now,speed);
  tomShadow.position.set(tom.position.x,tom.position.y+.014,tom.position.z);jerryShadow.position.set(jerry.position.x,jerry.position.y+.014,jerry.position.z);
  renderer.render(scene,camera);
