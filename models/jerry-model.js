@@ -81,40 +81,40 @@ export function createJerryModel(THREE) {
   return root;
 }
 
-// stride, lift, arm swing, lean, sway, stance, elbow, tail
-const walkStyles={
- casual:[1,1,1,.035,1,.64,.25,1],
- stroll:[.82,.72,.65,-.025,.8,.70,.12,.7],
- brisk:[1.12,1.15,1.2,.10,.85,.60,.35,1.1],
- curious:[.88,1.25,.75,.07,1.25,.68,.42,1.2],
- jaunty:[1.06,1.35,1.15,-.035,1.45,.62,.32,1.4],
- cautious:[.68,.85,.45,.12,.55,.74,.50,.55],
- turning:[.75,1.05,.65,.06,1.1,.69,.38,.85]
-};
 export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  const {body,arms,elbows,legs,knees,ankles,ears,eyes,tailPivot}=root.userData;
  const st=root.userData.motion??={time,phase:0,blend:0,run:0};
- const dt=Math.min(.05,Math.max(0,time-st.time));st.time=time;
- const damp=(a,b,k)=>a+(b-a)*(1-Math.exp(-k*dt));
- st.blend=damp(st.blend,mode==="idle"?0:1,12);st.run=damp(st.run,mode==="run"?1:0,7);
- const b=st.blend,r=st.run;
- const stride=.32+.16*r;
- st.phase+=dt*Math.min(45,speed/(stride*2*root.scale.x)*Math.PI*2);
- const p=st.phase;
+ const dt=Math.max(0,Math.min(.05,time-st.time));st.time=time;
+ const smooth=(a,b,k)=>a+(b-a)*(1-Math.exp(-k*dt));
+ const moving=mode==="walk"||mode==="run";
+ st.blend=smooth(st.blend,moving?1:0,7);
+ st.run=smooth(st.run,mode==="run"?1:0,4);
+ st.hz=smooth(st.hz??0,moving?(1.15+Math.min(1,Math.max(0,speed)/.65)*.65+st.run*.65):0,5);
+ st.phase=(st.phase+dt*st.hz*2*Math.PI)%(2*Math.PI);
+ const p=st.phase,b=st.blend,r=st.run;
  for(let i=0;i<2;i++){
- const side=i?1:-1,q=p+i*Math.PI, swing=Math.sin(q),lift=Math.max(0,Math.cos(q));
- legs[i].rotation.set(-swing*(.58+.32*r)*b,0,side*.045);
- knees[i].rotation.x=(.12+lift*(.65+.45*r))*b;
- ankles[i].rotation.x=-legs[i].rotation.x-knees[i].rotation.x+lift*.18*b;
- arms[i].rotation.x=swing*(.62+.45*r)*b;
- arms[i].rotation.z=-side*(.22+.10*r);
- elbows[i].rotation.x=-.32-.55*r-.22*Math.max(0,swing)*b;
- ears[i].rotation.x=Math.sin(q-.8)*.12*b;
+ const side=i?1:-1,q=p+i*Math.PI;
+ const u=((q/(2*Math.PI))%1+1)%1,stance=.65-.10*r;
+ const swing=u>=stance, f=swing?(u-stance)/(1-stance):u/stance;
+ const ease=f*f*(3-2*f);
+ const z=(swing?-.10+.20*ease:.10-.20*f)*(1+.35*r)*b;
+ const y=-.292+(swing?Math.sin(Math.PI*f)*(.055+.035*r)*b:0);
+ const l1=Math.hypot(.18,.015),l2=Math.hypot(.123,.04);
+ const d=Math.min(l1+l2-.001,Math.max(.07,Math.hypot(y,z)));
+ const bend=Math.acos(Math.max(-1,Math.min(1,(d*d-l1*l1-l2*l2)/(2*l1*l2))));
+ const hip=-Math.atan2(z,-y)-Math.atan2(l2*Math.sin(bend),l1+l2*Math.cos(bend))+.083;
+ legs[i].rotation.set(hip,0,side*.025);
+ knees[i].rotation.x=bend+.23;
+ ankles[i].rotation.x=-hip-knees[i].rotation.x;
+ arms[i].rotation.x=Math.cos(q)*(.24+.28*r)*b;
+ arms[i].rotation.z=-side*(.16+.07*r);
+ elbows[i].rotation.x=-.20-.48*r;
+ ears[i].rotation.x=Math.sin(q-.6)*.018*b;
  eyes[i].scale.y=1-.94*Math.pow(Math.max(0,Math.cos(time*1.6)),110);
  }
- body.position.set(Math.sin(p)*.035*b,.39+Math.abs(Math.sin(p))*.045*b,0);
- body.rotation.set((.06+.20*r)*b,Math.sin(p)*.09*b,-Math.sin(p)*.075*b);
- tailPivot.rotation.y=Math.sin(p*.5-.8)*.32*b+Math.sin(time*2)*.06;
- tailPivot.rotation.x=Math.cos(p)*.10*b;
+ body.position.set(Math.sin(p)*.009*b,.39+(.008+.008*r)*(1-Math.cos(2*p))*b,0);
+ body.rotation.set((.025+.12*r)*b,Math.sin(p)*.025*b,-Math.sin(p)*.018*b);
+ tailPivot.rotation.y=Math.sin(p-.8)*(.08+.06*r)*b;
+ tailPivot.rotation.x=Math.cos(p)*.025*b;
  root.position.y=jumpHeight;
 }
