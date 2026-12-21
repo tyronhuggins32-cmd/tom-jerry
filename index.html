@@ -114,6 +114,15 @@ B('bedside cabinet',5.8,.28,2.7,.45,.56,.45,wood);
 B('bedside lamp stem',5.8,.70,2.7,.035,.28,.035,gold);
 cylinder(room,5.8,.89,2.7,.12,.22,.23,ivory);
 for(const x of [-6.5,6.5])B('crown molding',x,2.72,0,.10,.10,9.8,ivory);
+// Classic living-room architectural detail.
+for(let x=-6.8;x<7;x+=.55){B('wall panel trim',x,.43,4.90,.025,.64,.025,ivory);}
+B('chair rail',0,.79,4.90,13.8,.045,.055,ivory);
+B('fireplace surround',-1.8,.55,4.72,1.35,1.10,.32,mat(0xd4b79a));
+B('fireplace opening',-1.8,.38,4.54,.83,.65,.035,darkWood);
+B('mantel',-1.8,1.13,4.66,1.55,.12,.48,wood);
+B('hearth',-1.8,.035,4.35,1.45,.07,.65,mat(0xb89579));
+for(let i=0;i<8;i++)B('mantel clock tick',-1.8+Math.cos(i*Math.PI/4)*.11,1.36+Math.sin(i*Math.PI/4)*.11,4.46,.012,.012,.012,darkWood);
+B('mantel clock',-1.8,1.36,4.50,.31,.31,.13,ivory);
 // Tom is rebuilt as a classic gray-blue cartoon cat: pointed ears, white muzzle and paws,
 // yellow eyes, whiskers, striped tail and articulated limbs (not a bean-shaped body).
 function makeTom(){
@@ -345,7 +354,7 @@ const tom=makeTom();tom.scale.setScalar(.205);
  const TOM_FOOT_CLEARANCE=.058;
  tom.position.set(-1,-.006,2);
 // Detailed, game-ready Jerry model with independent limb pivots.
-const {createJerryModel,animateJerry}=await import("./models/jerry-model.js?v=reference8");
+const {createJerryModel,animateJerry}=await import("./models/jerry-model.js?v=silhouette9");
 function makeJerry(){const model=createJerryModel(THREE);scene.add(model);return model;}
 const jerry=makeJerry();jerry.position.set(-6.1,0,3.15);jerry.scale.setScalar(.075);
 // A soft shadow contact plane under the characters.
