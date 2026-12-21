@@ -18,7 +18,7 @@
 .hint strong{color:#ffdc97}
 @media(max-width:600px){.hud{top:12px;left:13px;right:13px}.logo{font-size:15px}.pill{font-size:9px;padding:8px 10px}#joystick{width:126px;height:126px;left:16px;bottom:17px}#stick{width:52px;height:52px}.label{left:18px;bottom:150px}.hint{right:12px;bottom:22px;font-size:10px}}
 #switchCharacter{position:fixed;z-index:9;right:18px;top:65px;padding:12px 18px;border:1px solid #fff8;border-radius:24px;background:#182235e8;color:#fff;font-weight:800;touch-action:manipulation}#switchCharacter:active{background:#98672e}
-#tomRun{position:fixed;z-index:10;right:18px;bottom:30px;min-width:112px;padding:15px 22px;border:2px solid #fff9;border-radius:28px;background:linear-gradient(145deg,#f6cf82,#a86b2d);color:#24180e;font-weight:1000;letter-spacing:.12em;font-size:14px;box-shadow:0 7px 22px #0008;touch-action:none;user-select:none;-webkit-user-select:none}
+#tomRun{display:none;position:fixed;z-index:10;right:18px;bottom:30px;min-width:112px;padding:15px 22px;border:2px solid #fff9;border-radius:28px;background:linear-gradient(145deg,#f6cf82,#a86b2d);color:#24180e;font-weight:1000;letter-spacing:.12em;font-size:14px;box-shadow:0 7px 22px #0008;touch-action:none;user-select:none;-webkit-user-select:none}
 #tomRun:active,#tomRun.running{background:linear-gradient(145deg,#fff0bd,#d18a36);transform:translateY(2px);box-shadow:0 3px 12px #0008}
 @media(max-width:600px){#tomRun{right:14px;bottom:22px;min-width:102px;padding:14px 18px}} </style>
 </head>
@@ -274,48 +274,48 @@ function animateTom(tom,time,speed,forceRun=false){
  const target=forceRun?1:(speed>.055?THREE.MathUtils.clamp(speed/1.65,0,1):0);
  d.walkBlend=THREE.MathUtils.damp(d.walkBlend,target,target>d.walkBlend?7.5:5.5,dt);
  const blend=d.walkBlend,pace=forceRun?1:THREE.MathUtils.clamp(speed/1.65,0,1),runPose=forceRun?1:0;
- const rate=THREE.MathUtils.lerp(3.2,7.4,pace);
+ const rate=forceRun?12.8:THREE.MathUtils.lerp(3.2,7.4,pace);
  d.walkPhase+=dt*rate*(.25+.75*blend);
   d.limbLag=THREE.MathUtils.damp(d.limbLag,blend,9,dt);
- const phase=d.walkPhase,stride=Math.sin(phase),sway=Math.sin(phase)*.075*blend;
- d.head.rotation.z=sway*.24+Math.sin(time*1.2)*.012;
- d.head.rotation.x=Math.sin(phase+1.1)*.025*blend+Math.sin(time*.65)*.012;
+ const phase=d.walkPhase,stride=Math.sin(phase),sway=Math.sin(phase)*.075*blend,runCycle=forceRun?phase*1.35:phase;
+ d.head.rotation.z=sway*.24+Math.sin(time*1.2)*.012+Math.sin(runCycle-.9)*.055*runPose;
+ d.head.rotation.x=Math.sin(phase+1.1)*.025*blend+Math.sin(time*.65)*.012-Math.sin(runCycle)*.075*runPose;
  d.head.rotation.y=Math.sin(time*.55)*.025; 
- d.torso.scale.set(1,1+Math.sin(time*1.35)*.006,1);
+ d.torso.scale.set(1+Math.sin(runCycle*2)*.025*runPose,1+Math.sin(runCycle*2+.7)*.045*runPose+Math.sin(time*1.35)*.006,1-Math.sin(runCycle*2)*.018*runPose);
  d.head.position.y=2.06+Math.max(0,Math.sin(phase*2))*.014*blend;
  d.torso.rotation.z=sway*.48; 
  d.torso.rotation.y=Math.sin(phase*.5)*.025*blend;
- d.torso.rotation.x=-.045*blend-.115*runPose+Math.sin(phase+Math.PI/2)*(.035+.025*runPose)*blend;
- d.torso.position.y=1.18+Math.max(0,Math.sin(phase*2))*.012*blend;
+ d.torso.rotation.x=-.045*blend-.20*runPose+Math.sin(runCycle*2)*.075*runPose+Math.sin(phase+Math.PI/2)*(.035+.025*runPose)*blend;
+ d.torso.position.y=1.18+Math.max(0,Math.sin(runCycle*2))*.065*runPose+Math.max(0,Math.sin(phase*2))*.012*blend;
  for(const {arm,elbow,fore,side} of d.arms){
   const swing=-stride*side;
-  arm.rotation.x=THREE.MathUtils.lerp(0,swing*.72,blend);
-  arm.rotation.z=side*(THREE.MathUtils.lerp(-.015,-.075+Math.cos(phase)*.045,blend)+runPose*(.88+Math.sin(phase)*.045));
-  fore.rotation.x=THREE.MathUtils.lerp(-.045,-.08+Math.max(0,swing)*.42,blend)-runPose*(.42+Math.max(0,Math.sin(phase+side))*.12);
+  arm.rotation.x=THREE.MathUtils.lerp(0,swing*.72,blend)+runPose*(.34+Math.sin(runCycle+side)*.30);
+  arm.rotation.z=side*(THREE.MathUtils.lerp(-.015,-.075+Math.cos(phase)*.045,blend)+runPose*(.48+Math.sin(runCycle+side)*.14));
+  fore.rotation.x=THREE.MathUtils.lerp(-.045,-.08+Math.max(0,swing)*.42,blend)-runPose*(.62+Math.max(0,Math.sin(runCycle+side))*.20);
   fore.rotation.z=side*THREE.MathUtils.lerp(.01,.065+Math.sin(phase+side)*.045,blend)+side*runPose*.10;
    // Tiny delayed elbow and glove follow-through, not a squash/stretch body effect.
-   elbow.rotation.x=Math.max(0,swing)*.13*blend+runPose*(.12+Math.sin(phase+side)*.035);
+   elbow.rotation.x=Math.max(0,swing)*.13*blend+runPose*(.22+Math.sin(runCycle+side)*.10);
    elbow.rotation.z=side*(Math.sin(phase-0.35)*.065*blend+Math.sin(time*5+side)*.012+Math.sin(phase-1.0)*.025*d.limbLag);
    fore.rotation.y=Math.sin(time*8.5+side)*.02+Math.sin(phase-0.5)*.04*blend+Math.sin(phase-1.25)*.022*d.limbLag;
  }
  for(const {leg,knee,shin,foot,side} of d.legs){
-  const swing=stride*side,lift=Math.max(0,swing);
-  leg.rotation.x=THREE.MathUtils.lerp(0,swing*.50,blend);
+  const swing=(forceRun?Math.sin(runCycle+side*Math.PI):stride)*side,lift=Math.max(0,swing);
+  leg.rotation.x=THREE.MathUtils.lerp(0,swing*.50,blend)+runPose*(swing*.24);
   // The hip sockets travel with each thigh: a small lateral roll and lift keep the pelvis joints connected.
   leg.position.x=side*.17+Math.sin(phase)*side*.014*blend;
   leg.position.y=-.40+lift*.045*blend;
-  leg.rotation.z=side*(Math.sin(phase+.35)*.045*blend);
-  shin.rotation.x=THREE.MathUtils.lerp(0,Math.max(0,-swing)*1.02,blend)+Math.sin(phase-1.35)*.028*d.limbLag;
-   knee.rotation.x=Math.max(0,-swing)*.34*blend+Math.sin(phase-1.05)*.035*d.limbLag;
+  leg.rotation.z=side*(Math.sin(phase+.35)*.045*blend+Math.sin(runCycle+side)*.035*runPose);
+  shin.rotation.x=THREE.MathUtils.lerp(0,Math.max(0,-swing)*1.02,blend)+Math.sin(phase-1.35)*.028*d.limbLag+Math.max(0,-swing)*.38*runPose;
+   knee.rotation.x=Math.max(0,-swing)*.34*blend+Math.sin(phase-1.05)*.035*d.limbLag+Math.max(0,-swing)*.18*runPose;
    knee.rotation.z=side*(Math.sin(phase-.45)*.035*blend);
   foot.rotation.x=THREE.MathUtils.lerp(0,-.08+lift*(.34+runPose*.28),blend);
-  foot.position.y=-.30+lift*.035*blend;
+  foot.position.y=-.30+lift*(.10*runPose+.035*blend);
    foot.rotation.z=side*(Math.sin(phase-.6)*.025*blend+Math.sin(time*7+side)*.006);
    foot.rotation.y=Math.sin(time*6.5+side)*.018+Math.sin(phase-1.7)*.025*d.limbLag;
    foot.rotation.z+=side*Math.sin(phase-.8)*.012*blend;
  }
- d.tailRoot.rotation.y=Math.sin(time*1.7)*.16+Math.sin(phase*.5)*.13*blend;
- d.tailRoot.rotation.x=Math.sin(time*1.25)*.07+Math.cos(phase)*(.045+.08*runPose)*blend;
+ d.tailRoot.rotation.y=Math.sin(time*1.7)*.16+Math.sin(runCycle-.8)*.24*runPose+Math.sin(phase*.5)*.13*blend;
+ d.tailRoot.rotation.x=Math.sin(time*1.25)*.07+Math.cos(runCycle-1.2)*.16*runPose+Math.cos(phase)*.045*blend;
  if(time>d.blinkAt){d.blinkDuration=.15;d.blinkAt=time+2.3+((Math.sin(time*7.13)+1)*.5)*3.2;}
  const blinkDt=d.lastBlinkTime?Math.max(0,time-d.lastBlinkTime):.016;d.lastBlinkTime=time;
  if(d.blinkDuration>0)d.blinkDuration=Math.max(0,d.blinkDuration-blinkDt);
@@ -371,7 +371,7 @@ let player=jerry,other=tom,moveCap=.65, switchHeld=false;
 let yaw=Math.PI,pitch=.22,zoom=.48,manualAt=-10000;
 function switchCharacter(){
  player.userData.upstairs=upstairs;player=player===tom?jerry:tom;upstairs=!!player.userData.upstairs;other=player===tom?jerry:tom;
- moveCap=player===tom?moveSpeed:.65;velocity.set(0,0,0);resetStick();
+ moveCap=player===tom?moveSpeed:.65;velocity.set(0,0,0);resetStick();runButton.style.display=player===tom?'block':'none';if(player!==tom)setRunHeld(false);
  const name=player===tom?'Tom':'Jerry';
  document.querySelector('.pill').textContent='THIRD-PERSON CAMERA · '+name.toUpperCase();
  document.querySelector('.label').textContent='MOVE '+name.toUpperCase();
@@ -507,7 +507,7 @@ function animate(now){
  // Keep Tom's lowest paw geometry on the floor; gait bounce is upward only.
  const tomMoving=player===tom&&speed>.055;
  const tomPace=THREE.MathUtils.clamp(speed/1.65,0,1);
- tom.position.y=-.006+(tomMoving?Math.max(0,Math.sin(tom.userData.walkPhase*2))*.004*tom.userData.walkBlend:0);
+ tom.position.y=-.006+(tomMoving?Math.max(0,Math.sin(tom.userData.walkPhase*2))*.004*tom.userData.walkBlend:0)+(player===tom&&runHeld?Math.max(0,Math.sin(tom.userData.walkPhase*2.7))*.018:0);
  updateFollowCamera(dt,now,speed);
  tomShadow.position.set(tom.position.x,.003,tom.position.z);jerryShadow.position.set(jerry.position.x,.003,jerry.position.z);
  renderer.render(scene,camera);
