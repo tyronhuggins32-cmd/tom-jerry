@@ -321,7 +321,7 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  arms[i].rotation.x=blendPose(arms[i].rotation.x,-.72+.85*fore);
  arms[i].rotation.z=blendPose(arms[i].rotation.z,side*.10);
  elbows[i].rotation.x=blendPose(elbows[i].rotation.x,-.15-.95*Math.max(0,Math.cos(q)));
- const hipLocal=new THREE.Vector3(side*.136,.13,-.035);body.updateMatrix();hipLocal.applyMatrix4(body.matrix);legs[i].position.lerp(hipLocal,g);
+ const hipLocal=legs[i].position.clone().set(side*.136,.13,-.035);body.updateMatrix();hipLocal.applyMatrix4(body.matrix);legs[i].position.lerp(hipLocal,g);
  legs[i].rotation.x=blendPose(legs[i].rotation.x,.35+1.05*hind);
  knees[i].rotation.x=blendPose(knees[i].rotation.x,.38+1.05*Math.max(0,Math.cos(q+Math.PI*.82)));
  ankles[i].rotation.x=blendPose(ankles[i].rotation.x,-legs[i].rotation.x-knees[i].rotation.x+.18*hind);
