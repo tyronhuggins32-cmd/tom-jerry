@@ -40,7 +40,7 @@ scene.fog=new THREE.Fog(0x9bb3c4,150,290);
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.008,60);
 let renderer;
 try { renderer=new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'}); } catch (webglError) { document.getElementById('game').innerHTML='<div style="position:absolute;inset:0;display:grid;place-items:center;color:white;text-align:center;padding:28px;font:16px system-ui"><div><h2>3D graphics unavailable</h2><p>Your browser could not start WebGL. Try opening this game in Chrome and enable hardware acceleration.</p></div></div>'; throw webglError; }
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setPixelRatio(Math.min(devicePixelRatio,3));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -52,7 +52,7 @@ host.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xe8f3ff,0x80634c,2.0));
 const sun=new THREE.DirectionalLight(0xffe4bd,3.0);
 sun.position.set(-6,12,7);sun.castShadow=true;
-sun.shadow.mapSize.set(2048,2048);
+sun.shadow.mapSize.set(4096,4096);
 sun.shadow.camera.left=-14;sun.shadow.camera.right=14;sun.shadow.camera.top=14;sun.shadow.camera.bottom=-14;
 sun.shadow.bias=-.0002;scene.add(sun);
 const fill=new THREE.PointLight(0xffd18a,22,14);fill.position.set(5,4,2);scene.add(fill);
@@ -60,7 +60,7 @@ const fill=new THREE.PointLight(0xffd18a,22,14);fill.position.set(5,4,2);scene.a
 const mat=(color,roughness=.8,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 const wood=mat(0x9b6843),woodLight=mat(0xc08a5a),darkWood=mat(0x5b3928),cream=mat(0xe9d9bd),wallMat=mat(0xe2d3b9),blueWall=mat(0xc6d5d9),rugMat=mat(0x9e4e43),gold=mat(0xd8a84f,.38,.25);
 function box(parent,name,x,y,z,sx,sy,sz,material,cast=true,receive=true){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);m.name=name;m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=receive;parent.add(m);return m}
-function sphere(parent,x,y,z,sx,sy,sz,material){const m=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),material);m.name='soft prop';m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+function sphere(parent,x,y,z,sx,sy,sz,material){const m=new THREE.Mesh(new THREE.SphereGeometry(1,40,28),material);m.name='soft prop';m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 function cylinder(parent,x,y,z,rt,rb,h,material,segments=16){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,segments),material);m.name='soft prop';m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 
 // New house: one world unit = one metre. Classic mid-century cartoon bungalow.
@@ -486,6 +486,31 @@ const velocity=new THREE.Vector3(),previousPosition=new THREE.Vector3(),collider
 // architecture remains rigid. Their meshes spring and wobble when bumped.
 room.updateMatrixWorld(true);
 const softObstaclePattern=/soft prop|sofa|cushion|pillow|arm|table|bookcase|book|media console|console|television|screen|lamp|shade|plant|leaf|window sill|side table|floor lamp|kitchen|dining|bed|wardrobe|bath|sink|shower|toilet|chair|fridge|oven/i;
+// Shared high-resolution surface maps, preserving original cartoon material colors.
+const surfaceMaps=new Map(), surfaceMaterials=new Map();
+function surfaceMap(kind){
+ if(surfaceMaps.has(kind))return surfaceMaps.get(kind);
+ const c=document.createElement('canvas');c.width=c.height=1024;const ctx=c.getContext('2d');let seed=7919;
+ const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+ const im=ctx.createImageData(1024,1024);
+ for(let y=0;y<1024;y++)for(let x=0;x<1024;x++){let n=rand(),v=244;
+ if(kind==='wood')v=232+12*Math.sin(x*.075+4*Math.sin(y*.008))+8*Math.sin(x*.31+y*.004)+n*8;
+ else if(kind==='fabric')v=230+8*Math.sin(x*Math.PI/2)+8*Math.sin(y*Math.PI/2)+n*9;
+ else if(kind==='brick')v=226+n*25+5*Math.sin(x*.1)*Math.sin(y*.12);
+ else if(kind==='metal')v=239+8*Math.sin(y*.4)+n*7;
+ else if(kind==='plaster')v=238+n*15+3*Math.sin(x*.09)*Math.sin(y*.11);
+ else v=242+n*12;
+ const i=(y*1024+x)*4;im.data[i]=im.data[i+1]=im.data[i+2]=Math.max(0,Math.min(255,v));im.data[i+3]=255;}
+ ctx.putImageData(im,0,0);const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.anisotropy=Math.min(16,renderer.capabilities.getMaxAnisotropy());surfaceMaps.set(kind,tex);return tex;
+}
+room.traverse(o=>{
+ if(!o.isMesh||!o.material||Array.isArray(o.material)||o.material.map||/window glass|screen/i.test(o.name))return;
+ const n=o.name.toLowerCase(),m=o.material;
+ const kind=/sofa|cushion|pillow|rug|curtain|mattress|blanket|runner|upholster|shade/.test(n)?'fabric':/brick|fireplace|hearth/.test(n)?'brick':/handle|grate|metal|faucet|sink|oven|hinge/.test(n)?'metal':/wall|ceiling|plaster|casing|jamb|baseboard/.test(n)?'plaster':/wood|floor|table|chair|cabinet|shelf|bookcase|wardrobe|bed frame|stair|mantel|radio|door/.test(n)?'wood':'paint';
+ const key=m.uuid+kind;
+ if(!surfaceMaterials.has(key)){const clone=m.clone();clone.map=surfaceMap(kind);clone.roughness=kind==='metal'?.38:kind==='fabric'?.92:kind==='wood'?.65:.78;surfaceMaterials.set(key,clone);}
+ o.material=surfaceMaterials.get(key);
+});
 room.traverse(o=>{if(!o.isMesh||!o.geometry)return;const b=new THREE.Box3().setFromObject(o);if(!Number.isFinite(b.min.x)||b.max.y<.025||b.max.y-b.min.y<.012)return;if(/^(wood floor|upstairs floor.*|living room rug|rug inset|floor plank seam|window glass|bathroom floor tile|stair tread|stair riser|stair ramp|entry porch slab|bedroom rug|upstairs hallway runner|door threshold|KITCHEN|DINING|LIVING|HALL)$/i.test(o.name))return;const soft=softObstaclePattern.test(o.name);const n=o.name.toLowerCase();
  const reaction=/sofa|cushion|pillow|arm/.test(n)?'cushion':/lamp/.test(n)?'lamp':/plant|leaf|stem/.test(n)?'plant':/book/.test(n)?'books':/table/.test(n)?'table':/media console|console|television|screen|bookcase|shelf/.test(n)?'solid': 'bounce';
  colliders.push({minX:b.min.x,maxX:b.max.x,minZ:b.min.z,maxZ:b.max.z,minY:b.min.y,maxY:b.max.y,mesh:o,soft,reaction,baseScale:o.scale.clone(),baseRotation:o.rotation.clone(),basePosition:o.position.clone(),squish:0,phase:Math.random()*Math.PI*2});});
@@ -665,7 +690,7 @@ function animate(now){
  renderer.render(scene,camera);
 }
 requestAnimationFrame(animate);
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,3))});
 </script>
 </body>
 </html>
