@@ -715,32 +715,32 @@ function settleJerry(dt,floor){const p=jerry.position;if(climbSide||climbMantle|
 function mobilityClimb(dt,pad,px,py,speed){
  const held=player===jerry&&(xHeld||!!pad?.buttons[0]?.pressed);
  if(player!==jerry){parkourMove=null;climbSide=null;climbMantle=null;return;}
- if(parkourMove){const m=parkourMove;m.t=Math.min(1,m.t+dt/m.duration);const u=m.t*m.t*(3-2*m.t);jerry.position.lerpVectors(m.from,m.to,u);jerry.position.y+=Math.sin(Math.PI*m.t)*m.arc;jerry.userData.parkourPose=m.pose;jerry.userData.parkourProgress=m.t;velocity.set(0,0,0);if(m.t>=1){parkourMove=null;if(m.grab){climbSide=m.grab;climbBase=jerry.position.y;climbY=0;climbHeight=m.grab.c.maxY;}else{parkourLanding=.22;climbExhausted=true;}}return;}
+ if(parkourMove){const m=parkourMove;m.t=Math.min(1,m.t+dt/m.duration);const u=m.t*m.t*(3-2*m.t);jerry.position.lerpVectors(m.from,m.to,u);jerry.position.y+=Math.sin(Math.PI*m.t)*m.arc;jerry.userData.parkourPose=m.pose;jerry.userData.parkourProgress=m.t;velocity.set(0,0,0);if(m.t>=1){parkourMove=null;if(m.grab){cartoonSfx('grab');climbSide=m.grab;climbBase=jerry.position.y;climbY=0;climbHeight=m.grab.c.maxY;}else{cartoonSfx('land');parkourLanding=.22;climbExhausted=true;}}return;}
  parkourLanding=Math.max(0,parkourLanding-dt);
  if(climbMantle){const m=climbMantle;m.t=Math.min(1,m.t+dt*2.4);jerry.userData.mantleProgress=m.t;const u=m.t*m.t*(3-2*m.t);jerry.position.lerpVectors(m.from,m.to,u);jerry.position.y+=Math.sin(Math.PI*u)*.045;velocity.set(0,0,0);if(m.t>=1){climbMantle=null;climbSide=null;climbExhausted=true;}return;}
- if(!held){climbSide=null;climbTime=0;climbY=0;climbExhausted=false;jerry.rotation.x=0;return;}if(climbExhausted)return;
+ if(!held&&!climbSide){climbSide=null;climbTime=0;climbY=0;climbExhausted=false;jerry.rotation.x=0;return;}if(climbExhausted)return;
  const p=jerry.position;
  if(!climbSide&&climbTime<6){
  const candidates=[];
  for(const c of colliders){if(c.maxY-p.y<.09||c.minY>p.y+.15)continue;
- const x=THREE.MathUtils.clamp(p.x,c.minX,c.maxX),z=THREE.MathUtils.clamp(p.z,c.minZ,c.maxZ),d=Math.hypot(p.x-x,p.z-z);if(d>(speed>.9?.46:.32)||/stair|handle|trim|piping|knob/.test(c.mesh.name.toLowerCase()))continue;
+ const x=THREE.MathUtils.clamp(p.x,c.minX,c.maxX),z=THREE.MathUtils.clamp(p.z,c.minZ,c.maxZ),d=Math.hypot(p.x-x,p.z-z);if(d>.65||/stair|handle|trim|piping|knob/.test(c.mesh.name.toLowerCase()))continue;
  const faces=[['x',c.minX,-1],['x',c.maxX,1],['z',c.minZ,-1],['z',c.maxZ,1]].sort((a,b)=>Math.abs(p[a[0]]-a[1])-Math.abs(p[b[0]]-b[1]));
  const [axis,value,sign]=faces[0],name=c.mesh.name.toLowerCase(),width=Math.min(c.maxX-c.minX,c.maxZ-c.minZ);
  const style=/sofa|couch|cushion|bed/.test(name)?2:/leg|post/.test(name)||width<.16?1:/sphere|round|cylinder|soft prop/.test(name)?3:/shelf|cabinet|table|counter/.test(name)?4:/stair|rail/.test(name)?5:0;
- const toward=new THREE.Vector3(x-p.x,0,z-p.z);if(d>.10&&toward.normalize().dot(new THREE.Vector3(Math.sin(jerry.rotation.y),0,Math.cos(jerry.rotation.y)))<.05)continue;candidates.push({axis,value,sign,c,style,d});
+ const toward=new THREE.Vector3(x-p.x,0,z-p.z);candidates.push({axis,value,sign,c,style,d});
  }
  candidates.sort((a,b)=>a.d-b.d);climbSide=candidates[0]||null;
- if(climbSide){const q=climbSide,c=q.c,axis=q.axis,other=axis==='x'?'z':'x',height=c.maxY-p.y,depth=axis==='x'?c.maxX-c.minX:c.maxZ-c.minZ;const target=p.clone();target[axis]=q.value+q.sign*.045;target[other]=THREE.MathUtils.clamp(p[other],other==='x'?c.minX:c.minZ,other==='x'?c.maxX:c.maxZ);jerry.rotation.y=axis==='x'?-q.sign*Math.PI/2:q.sign>0?Math.PI:0;jerry.userData.climbStyle=q.style;let pose=0,grab=q,arc=.09,duration=.28;if(height<.24){pose=height<.12?1:speed>.9?3:2;target[axis]=q.value-q.sign*Math.min(depth*.5,.13);target.y=c.maxY+.006;grab=null;arc=.12;duration=.34;}else if(height<.42&&depth<.24&&speed>.7){pose=4;target[axis]=q.value-q.sign*(depth+.08);target.y=p.y;grab=null;arc=height+.10;duration=.48;}else{pose=q.style===1?5:q.style===2?6:q.style===4?7:q.style===3?8:0;target.y=p.y+Math.min(.12,height*.3);}parkourMove={from:p.clone(),to:target,t:0,duration,arc,pose,grab};climbSide=null;return;}
+ if(climbSide){const q=climbSide,c=q.c,axis=q.axis,other=axis==='x'?'z':'x',height=c.maxY-p.y,depth=axis==='x'?c.maxX-c.minX:c.maxZ-c.minZ;const target=p.clone();target[axis]=q.value+q.sign*.045;target[other]=THREE.MathUtils.clamp(p[other],other==='x'?c.minX:c.minZ,other==='x'?c.maxX:c.maxZ);jerry.rotation.y=axis==='x'?-q.sign*Math.PI/2:q.sign>0?Math.PI:0;jerry.userData.climbStyle=q.style;if(q.d<=.10){climbBase=p.y;climbY=0;climbHeight=c.maxY;cartoonSfx('grab');}else{let pose=0,grab=q,arc=.09,duration=.28;if(height<.24){pose=height<.12?1:speed>.9?3:2;target[axis]=q.value-q.sign*Math.min(depth*.5,.13);target.y=c.maxY+.006;grab=null;arc=.12;duration=.34;}else if(height<.42&&depth<.24&&speed>.7){pose=4;target[axis]=q.value-q.sign*(depth+.08);target.y=p.y;grab=null;arc=height+.10;duration=.48;}else{pose=q.style===1?5:q.style===2?6:q.style===4?7:q.style===3?8:0;target.y=p.y+Math.min(.12,height*.3);}parkourMove={from:p.clone(),to:target,t:0,duration,arc,pose,grab};climbSide=null;cartoonSfx('hop');return;}}
  }
  if(!climbSide)return;
  climbTime+=dt;if(!cheesePower&&climbTime>6){climbSide=null;climbExhausted=true;return;}
  const {axis,value,sign,c}=climbSide,otherAxis=axis==='x'?'z':'x';
- climbY=THREE.MathUtils.clamp(climbY-py*dt*(cheesePower?1.5:.85),0,Math.max(0,climbHeight-climbBase));
+ climbY=THREE.MathUtils.clamp(climbY+(Math.abs(py)<.15?1:-py)*dt*(cheesePower?1.5:.85),0,Math.max(0,climbHeight-climbBase));
  p[axis]=value+sign*.045;p[otherAxis]=THREE.MathUtils.clamp(p[otherAxis]+px*dt*.35,otherAxis==='x'?c.minX:c.minZ,otherAxis==='x'?c.maxX:c.maxZ);
  p.y=climbBase+climbY;
- if(py<-.15&&p.y>=climbHeight-.025&&climbHeight< (upstairs?upperY:0)+2.65){
+ if(py<.15&&p.y>=climbHeight-.025&&climbHeight< (upstairs?upperY:0)+2.65){
  const target=p.clone();target[axis]=value-sign*Math.min(.14,(axis==='x'?c.maxX-c.minX:c.maxZ-c.minZ)*.5);target.y=climbHeight+.005;
- climbMantle={from:p.clone(),to:target,t:0};climbFall=0;
+ cartoonSfx('vault');climbMantle={from:p.clone(),to:target,t:0};climbFall=0;
  }
  jerry.rotation.set(0,axis==='x'?-sign*Math.PI/2:sign>0?Math.PI:0,0,'YXZ');velocity.set(0,0,0);
 }
@@ -892,20 +892,25 @@ let cartoonAudio=null,sfxNextStep=0,sfxNextBird=0,sfxMuted=false;
 function unlockCartoonAudio(){try{cartoonAudio??=new (window.AudioContext||window.webkitAudioContext)();if(cartoonAudio.state==='suspended')cartoonAudio.resume().catch(()=>{});}catch(e){}}
 addEventListener('pointerdown',unlockCartoonAudio);addEventListener('keydown',unlockCartoonAudio);
 function squeak(f0,f1,d=.12,vol=.07,type='triangle',delay=0){if(!cartoonAudio||cartoonAudio.state!=='running'||sfxMuted)return;const a=cartoonAudio,t=a.currentTime+delay,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.01);}
+function toonNoise(duration=.08,volume=.05,frequency=1200,delay=0){if(!cartoonAudio||cartoonAudio.state!=='running'||sfxMuted)return;const a=cartoonAudio,t=a.currentTime+delay,buf=a.createBuffer(1,Math.ceil(a.sampleRate*duration),a.sampleRate),data=buf.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*(1-i/data.length)**2;const src=a.createBufferSource(),filter=a.createBiquadFilter(),g=a.createGain();src.buffer=buf;filter.type='bandpass';filter.frequency.value=frequency;g.gain.value=volume;src.connect(filter).connect(g).connect(a.destination);src.start(t);}
 function cartoonSfx(kind){switch(kind){
-case 'spring':squeak(180,1100,.22,.10,'triangle');squeak(900,430,.16,.05,'sine',.15);break;
-case 'bonk':squeak(220,48,.19,.13,'triangle');squeak(1300,370,.14,.07,'square');squeak(440,95,.26,.08,'sine',.07);break;
-case 'mallet':squeak(950,180,.10,.07,'triangle');squeak(180,55,.19,.15,'triangle',.08);squeak(600,1500,.24,.07,'sine',.17);break;
-case 'pickup':squeak(660,880,.09,.07,'sine');squeak(990,1480,.17,.07,'triangle',.09);break;
-case 'cheese':squeak(380,150,.08,.08,'triangle');squeak(520,180,.09,.07,'triangle',.10);squeak(350,1300,.25,.06,'sine',.20);break;
-case 'door':squeak(230,780,.24,.05,'triangle');squeak(850,250,.15,.04,'sine',.22);break;
-case 'switch':squeak(850,180,.055,.07,'square');break;
-case 'bird':squeak(1700,2600,.055,.025,'sine');squeak(2400,1500,.065,.025,'sine',.07);break;
-case 'jerry':squeak(850+Math.random()*250,400,.055,.025,'triangle');break;
-case 'tom':squeak(150+Math.random()*40,65,.085,.05,'triangle');break;
-case 'climb':squeak(500,850,.065,.025,'triangle');break;
+case 'hop':squeak(180,1250,.19,.09,'triangle');squeak(460,950,.12,.04,'sine',.05);break;
+case 'grab':toonNoise(.06,.10,1800);squeak(700,380,.09,.05,'triangle');break;
+case 'land':toonNoise(.12,.12,380);squeak(230,85,.12,.08,'sine');break;
+case 'vault':toonNoise(.18,.08,2100);squeak(420,1100,.15,.06,'triangle');break;
+case 'spring':squeak(140,1400,.23,.10,'triangle');squeak(900,220,.28,.06,'sine',.13);break;
+case 'bonk':toonNoise(.12,.18,650);squeak(240,48,.22,.13,'triangle');squeak(1550,310,.16,.05,'square');break;
+case 'mallet':toonNoise(.13,.08,2300);squeak(1100,180,.10,.07,'triangle');toonNoise(.12,.20,500,.09);squeak(190,48,.22,.14,'triangle',.09);break;
+case 'pickup':for(let i=0;i<3;i++)squeak(520*1.25**i,780*1.25**i,.12,.06,'sine',i*.07);break;
+case 'cheese':for(let i=0;i<3;i++){toonNoise(.09,.10,1700,i*.11);squeak(460,170,.08,.05,'triangle',i*.11);}squeak(400,1400,.22,.06,'sine',.33);break;
+case 'door':squeak(190,850,.25,.06,'triangle');toonNoise(.10,.08,420,.23);break;
+case 'switch':toonNoise(.035,.10,2100);squeak(850,180,.06,.05,'triangle');break;
+case 'bird':squeak(1600,2800,.07,.035,'sine');squeak(2600,1450,.09,.03,'sine',.08);break;
+case 'jerry':squeak(700+Math.random()*400,280,.055,.025,'triangle');toonNoise(.035,.035,1800);break;
+case 'tom':toonNoise(.09,.07,340);squeak(150+Math.random()*50,55,.10,.05,'triangle');break;
+case 'climb':toonNoise(.07,.05,1200);squeak(480,750,.07,.025,'triangle');break;
 }}
-function cartoonAudioFrame(now,speed){if(speed>.045&&now>sfxNextStep){sfxNextStep=now+Math.max(65,260/(1+speed*1.8));cartoonSfx(climbSide?'climb':player===jerry?'jerry':'tom');}if(now<staggerUntil&&now>sfxNextBird){sfxNextBird=now+220;cartoonSfx('bird');}}
+function cartoonAudioFrame(now,speed){if((speed>.045||climbSide)&&now>sfxNextStep){sfxNextStep=now+Math.max(65,260/(1+speed*1.8));cartoonSfx(climbSide?'climb':player===jerry?'jerry':'tom');}if(now<staggerUntil&&now>sfxNextBird){sfxNextBird=now+220;cartoonSfx('bird');}}
 const soundToggle=document.createElement('button');soundToggle.textContent='Sound: ON';soundToggle.className='toonSound';Object.assign(soundToggle.style,{position:'fixed',top:'12px',right:'12px',zIndex:40,borderRadius:'14px',padding:'6px 10px',background:'#342a22dd',color:'#fff',border:'1px solid #fff5'});soundToggle.onclick=()=>{unlockCartoonAudio();sfxMuted=!sfxMuted;soundToggle.textContent=sfxMuted?'Sound: OFF':'Sound: ON';};document.body.appendChild(soundToggle);
 function animate(now){
  requestAnimationFrame(animate);
