@@ -474,43 +474,64 @@ function animateTom(tom,time,speed,forceRun=false){
  }
  d.tailRoot.rotation.y=Math.sin(time*1.7)*.16+Math.sin(runCycle-.8)*.24*runPose+Math.sin(phase*.5)*.13*blend;
  d.tailRoot.rotation.x=Math.sin(time*1.25)*.07+Math.cos(runCycle-1.2)*.16*runPose+Math.cos(phase)*.045*blend;
- // Four-paw feline pounce: belly low, hind legs loaded, explosive leap,
-   // both forepaws reach and strike, then Tom settles over the prey.
+ // Tom remains in a deliberate four-paw stalking crouch before the spring.
+   // After landing he stays on all fours and makes repeated two-paw catching swats.
    if(lungeState&&lungeState.actor===tom){
     const t=Math.max(0,(performance.now()-lungeState.start)/1000);
     const sm=x=>{x=THREE.MathUtils.clamp(x,0,1);return x*x*(3-2*x);};
-    const load=sm(t/.34),push=sm((t-.34)/.16),flight=sm((t-.50)/.42);
-    const strike=sm((t-.92)/.13),settle=sm((t-1.05)/.18),recover=sm((t-1.68)/.30);
-    const crouch=load*(1-push),air=push*(1-strike),landing=strike*(1-settle),hold=settle*(1-recover);
-    d.torso.position.y=1.18-crouch*.43+air*.10-landing*.30-hold*.34+recover*.34;
-    d.torso.rotation.x=-.04-crouch*.34+air*.40+landing*.26+hold*.28;
-    d.torso.rotation.z=0;d.torso.scale.set(1+air*.08,1-crouch*.04,1-air*.05);
-    d.neck.rotation.x=-.05-crouch*.36+air*.30+landing*.28+hold*.16;
-    d.head.rotation.x=-.06-crouch*.30+air*.34+landing*.32+hold*.18;
-    d.head.rotation.z=Math.sin(t*13)*.035*(landing+hold);
-    d.arms.forEach(a=>{
-     const side=a.side;
-     a.arm.rotation.x=.05-crouch*.72+air*.22+landing*.50+hold*.42;
-     a.arm.rotation.z=side*(.12+crouch*.10+air*.08);
-     a.fore.rotation.x=-.04+crouch*.84-air*1.02-landing*.48-hold*.30;
-     a.fore.rotation.z=side*(.08+air*.12+landing*.18+hold*.14);
-     a.elbow.rotation.x=.04+crouch*.18+air*.28+landing*.36+hold*.20;
+    const load=sm(t/.62),push=sm((t-.62)/.16),flight=sm((t-.78)/.42);
+    const strike=sm((t-1.20)/.14),land=sm((t-1.34)/.20);
+    const swat=THREE.MathUtils.clamp((t-1.54)/.76,0,1);
+    const recover=sm((t-2.55)/.24);
+    const crouch=load*(1-push),air=push*(1-strike),impact=strike*(1-land);
+    const grounded=land*(1-recover),swatBeat=Math.sin((t-1.54)*10);
+    // Keep the belly low throughout the wind-up; four feet are planted and hips stay tucked.
+    d.torso.position.y=1.18-crouch*.48+air*.08-impact*.22-grounded*.39+recover*.39;
+    d.torso.rotation.x=-.06-crouch*.30+air*.42+impact*.22-grounded*.12;
+    d.torso.rotation.z=0;d.torso.scale.set(1+air*.08,1-crouch*.045,1-air*.05);
+    d.neck.rotation.x=-.08-crouch*.30+air*.28+impact*.18-grounded*.12;
+    d.head.rotation.x=-.08-crouch*.24+air*.32+impact*.22-grounded*.12;
+    d.head.rotation.z=Math.sin(t*7)*.025*(grounded+air);
+    d.arms.forEach((a,i)=>{
+     const side=a.side,phase=(t-1.54)*10+(i===0?0:Math.PI);
+     const pawSwat=swat*Math.max(0,Math.sin(phase));
+     // On landing elbows stay bent and paws touch down; then paws scoop inward together.
+     a.arm.rotation.x=.02-crouch*.66+air*.20+impact*.42-grounded*.48-pawSwat*.36;
+     a.arm.rotation.z=side*(.10+crouch*.08+air*.08-grounded*.05);
+     a.fore.rotation.x=-.02+crouch*.76-air*1.0-impact*.42+grounded*.72-pawSwat*.90;
+     a.fore.rotation.z=side*(.08+air*.10+grounded*.10-side*swat*.08);
+     a.elbow.rotation.x=.04+crouch*.20+air*.26+impact*.32+grounded*.30+swat*.22;
     });
-    d.legs.forEach(l=>{
+    d.legs.forEach((l,i)=>{
      const side=l.leg.position.x<0?-1:1;
-     l.leg.rotation.x=-crouch*.78+air*.92+landing*.18+hold*.08;
-     l.leg.rotation.z=side*.035;
-     l.shin.rotation.x=crouch*1.12-air*.70-landing*.46-hold*.28;
-     l.knee.rotation.x=crouch*.44+air*.24+landing*.32+hold*.18;
-     l.foot.rotation.x=-crouch*.32+air*.42-landing*.20-hold*.12;
+     l.leg.rotation.x=-crouch*.82+air*.92+impact*.16-grounded*.42;
+     l.leg.rotation.z=side*.025;
+     l.shin.rotation.x=crouch*1.12-air*.70-impact*.40+grounded*.88;
+     l.knee.rotation.x=crouch*.42+air*.22+grounded*.32;
+     l.foot.rotation.x=-crouch*.30+air*.40-grounded*.20;
     });
-    d.tailRoot.rotation.x=-.10+crouch*.62+air*1.02+landing*.46+hold*.34+Math.sin(t*17)*.06;
-    d.tailRoot.rotation.y=Math.sin(t*9)*(.08+air*.22+hold*.12);
-    if(lungeState.success&&!lungeState.caught&&t>=.98){
+    d.tailRoot.rotation.x=-.10+crouch*.62+air*1.02+impact*.40+grounded*.34+Math.sin(t*13)*(.035+swat*.045);
+    d.tailRoot.rotation.y=Math.sin(t*8)*(.08+air*.18+grounded*.12);
+    // Successful catch only when Jerry is close; otherwise finish with an alert searching reaction.
+    if(lungeState.success&&!lungeState.caught&&t>=1.36){
      lungeState.caught=true;jerry.position.copy(tom.position).addScaledVector(lungeState.direction,.30);
      jerry.position.y=0;jerry.userData.caughtUntil=performance.now()+900;
     }
-    if(t>1.98){tom.position.y=lungeState.origin.y;lungeState=null;}
+    if(!lungeState.success&&t>=2.28){
+     const searchT=t-2.28;
+     d.head.rotation.y=Math.sin(searchT*5.2)*.46;
+     d.neck.rotation.y=Math.sin(searchT*5.2)*.30;
+     d.head.rotation.z=Math.sin(searchT*7)*.05;
+     d.tailRoot.rotation.y=Math.sin(searchT*6)*.26;
+     d.tailRoot.rotation.x=.22+Math.sin(searchT*8)*.09;
+     d.arms.forEach((a,i)=>{
+      const side=a.side,searchSwat=Math.max(0,Math.sin(searchT*7+(i?Math.PI:0)));
+      a.arm.rotation.x=-.42+searchSwat*.20;
+      a.fore.rotation.x=.62-searchSwat*.72;
+      a.fore.rotation.z=side*(.16+searchSwat*.14);
+     });
+    }
+    if(t>3.45){tom.position.y=lungeState.origin.y;lungeState=null;}
    }
    if(time>d.blinkAt){d.blinkDuration=.15;d.blinkAt=time+2.3+((Math.sin(time*7.13)+1)*.5)*3.2;}
  const blinkDt=d.lastBlinkTime?Math.max(0,time-d.lastBlinkTime):.016;d.lastBlinkTime=time;
