@@ -86,12 +86,13 @@ export function createJerryModel(THREE) {
   }
   const tailPivot=new THREE.Group();tailPivot.name="tail pivot";tailPivot.position.set(0,.48,-.29);root.add(tailPivot);
   const tail=curve(tailPivot,"long sweeping golden tail",[[0,0,0],[-.12,-.11,-.23],[-.36,-.16,-.46],[-.62,-.10,-.68],[-.83,-.02,-.74]],.023,brown);
-  root.userData={arms,elbows,legs,knees,ankles,ears,eyes,tail,tailPivot,rigged:true,reference:"Jerry from supplied front-facing image"};
+  const body=new THREE.Group();body.position.y=.39;root.add(body);for(const child of [...root.children])if(child!==body&&!legs.includes(child))body.attach(child);
+  root.userData={body,arms,elbows,legs,knees,ankles,ears,eyes,tail,tailPivot,rigged:true,reference:"Jerry from supplied front-facing image"};
   return root;
 }
 
 export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
- const {arms,elbows,legs,knees,ankles,ears,eyes,tailPivot}=root.userData;
+ const {body,arms,elbows,legs,knees,ankles,ears,eyes,tailPivot}=root.userData;
  const state=root.userData.motion||(root.userData.motion={time,phase:0,blend:0,run:0});
  const dt=Math.max(0,Math.min(.05,time-state.time));state.time=time;
  const moving=mode==="walk"||mode==="run", running=mode==="run";
@@ -99,18 +100,25 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  state.blend=damp(state.blend,moving?1:0,10);
  state.run=damp(state.run,running?1:0,7);
  const b=state.blend,r=state.run;
- state.phase+=dt*(moving?Math.max(5,Math.min(19,speed*1.35)):6);
+ if(moving)state.phase+=dt*Math.min(32,speed/((.54+.22*r)*root.scale.x)*Math.PI*2);
  const phase=state.phase;
  for(let i=0;i<2;i++){
   const side=i===0?-1:1,p=phase+i*Math.PI,w=Math.sin(p),lift=Math.max(0,Math.cos(p));
-  const hip=w*(.40+.35*r)*b;
-  const knee=lift*(.65+.60*r)*b;
-  arms[i].rotation.x=-w*(.42+.48*r)*b;
+  const q=((p/(2*Math.PI))%1+1)%1, stance=.64-.13*r;
+  const u=q<stance?q/stance:(q-stance)/(1-stance);
+  const z=(q<stance?.15-.30*u:-.15+.30*u*u*(3-2*u))*b;
+  const y=-.27+(q<stance?0:Math.sin(Math.PI*u)*(.085+.075*r)*b);
+  const L1=Math.hypot(.18,.015),L2=Math.hypot(.123,.04);
+  const d=Math.min(L1+L2-.002,Math.max(Math.abs(L1-L2)+.002,Math.hypot(y,z+.035)));
+  const bend=Math.acos(Math.max(-1,Math.min(1,(d*d-L1*L1-L2*L2)/(2*L1*L2))));
+  const hip=-Math.atan2(z+.035,-y)-Math.atan2(L2*Math.sin(bend),L1+L2*Math.cos(bend))+.083;
+  const knee=bend+.23;
+  arms[i].rotation.x=Math.cos(p)*(.37+.32*r)*b;
   arms[i].rotation.z=-side*(.13+.08*b)+Math.sin(time*2+i)*.025;
   elbows[i].rotation.x=-(.18+b*(.25+.55*r)+Math.max(0,-w)*.25*b);
-  legs[i].rotation.x=hip;
+  legs[i].rotation.set(hip,0,side*.035);
   knees[i].rotation.x=knee;
-  ankles[i].rotation.x=-hip-knee+lift*.20*b;
+  ankles[i].rotation.x=-hip-knee+(q<stance?Math.max(0,u-.78)/.22*.22:-Math.sin(Math.PI*u)*.18)*b;
   ears[i].rotation.x=Math.sin(phase-.5+i)*(.035+.08*r)*b+Math.sin(time*2+i)*.015;
   if(mode==="jump"){arms[i].rotation.x=-.85;elbows[i].rotation.x=-.65;legs[i].rotation.x=-.35; knees[i].rotation.x=.85;ankles[i].rotation.x=-.25;}
   const blink=Math.pow(Math.max(0,Math.cos(time*1.6)),110);
@@ -118,5 +126,7 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  }
  tailPivot.rotation.y=Math.sin(phase*.5-.7)*(.12+.24*r)*b+Math.sin(time*2)*.08;
  tailPivot.rotation.x=Math.sin(phase-.8)*.08*b;
- root.position.y=jumpHeight+Math.abs(Math.sin(phase))*(.025+.035*r)*b;
+ body.position.set(Math.sin(phase)*.025*b,.39+(.012-.012*Math.cos(phase*2))*b,0);
+ body.rotation.set((.035+.10*r)*b,Math.sin(phase)*.045*b,-Math.sin(phase)*.035*b);
+ root.position.y=jumpHeight;
 }
