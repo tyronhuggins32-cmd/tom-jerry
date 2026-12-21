@@ -12,8 +12,8 @@ export function createJerryModel(THREE) {
   const curve=(p,name,points,r,mat)=>{const path=new THREE.CatmullRomCurve3(points.map(q=>new THREE.Vector3(...q)));const o=new THREE.Mesh(new THREE.TubeGeometry(path,36,r,8,false),mat);o.name=name;o.castShadow=true;p.add(o);return o};
   const ellipsoid=sphere;
   // Continuous pear-shaped skull, sculpted from a dense sphere.
-  ellipsoid(root,"golden torso",0,.60,-.055,.265,.38,.22,brown);
-  ellipsoid(root,"cream belly",0,.60,.126,.192,.29,.095,cream);
+  ellipsoid(root,"golden torso",0,.60,-.055,.275,.40,.22,brown);
+  ellipsoid(root,"cream belly",0,.60,.126,.185,.31,.095,cream);
   const head=new THREE.Group();head.position.set(0,1.20,.025);root.add(head);
   const geo=new THREE.SphereGeometry(1,64,48),pos=geo.attributes.position;
   for(let i=0;i<pos.count;i++){
@@ -47,20 +47,25 @@ export function createJerryModel(THREE) {
     for(let i=0;i<3;i++){const y=-.115+(i-1)*.033;curve(head,"whisker",[[side*.19,y,.34],[side*.33,y+(i-1)*.018,.32],[side*.48,y+(i-1)*.05,.27]],.0035,black);}
   }
   for(let i=0;i<3;i++)curve(head,"crown tuft",[[0,.365,-.035],[.045+i*.035,.423,-.04],[.075+i*.035,.437-i*.012,-.075]],.012,brown);
-  // Articulated outstretched arms, with individually visible fingers.
-  const arms=[], elbows=[];
+  // Continuous tapered arm silhouette, with a flexible elbow and flat cartoon hands.
+  const arms=[], elbows=[], armSurfaces=[];
   for(const side of [-1,1]){
-    const pivot=new THREE.Group();pivot.name=side<0?"left arm pivot":"right arm pivot";
-    pivot.position.set(side*.265,.878,.015);pivot.rotation.z=-side*.91;root.add(pivot);arms.push(pivot);
-    ellipsoid(pivot,"upper arm",side*.025,-.155,.015,.105,.231,.094,brown);
-    const elbow=new THREE.Group();elbow.position.set(side*.025,-.28,.015);pivot.add(elbow);elbows.push(elbow);
-    ellipsoid(elbow,"forearm",0,-.080,.016,.084,.16,.080,brown);
-    ellipsoid(elbow,"open palm",-side*.010,-.215,.030,.12,.092,.066,brown);
+    const pivot=new THREE.Group();pivot.position.set(side*.205,.865,.015);root.add(pivot);arms.push(pivot);
+    const elbow=new THREE.Group();elbow.position.set(0,-.285,0);pivot.add(elbow);elbows.push(elbow);
+    const hand=new THREE.Group();hand.position.set(0,-.245,.012);elbow.add(hand);
+    ellipsoid(hand,"flattened palm",0,-.055,0,.112,.105,.048,brown);
     for(let k=0;k<3;k++){
-      const finger=ellipsoid(elbow,"finger "+k,side*((k-1)*.070-.025),-.291+(k===1?-.035:0),.065,.033,.084,.037,brown);
-      finger.rotation.z=side*(k-1)*.18;
+      const finger=ellipsoid(hand,"rounded cartoon digit",side*(k-1)*.061,-.139+(k===1?-.018:0),.006,.039,.082,.034,brown);
+      finger.rotation.z=side*(k-1)*.28;
     }
-    ellipsoid(elbow,"thumb",side*.105,-.235,.079,.043,.075,.042,brown);
+    const thumb=ellipsoid(hand,"splayed thumb",-side*.092,-.065,.014,.046,.082,.038,brown);thumb.rotation.z=-side*.68;
+    // One deformable surface from shoulder to wrist, no separate ball joints.
+    const rings=24,segments=16,positions=new Float32Array((rings+1)*(segments+1)*3),indices=[];
+    for(let j=0;j<rings;j++)for(let k=0;k<segments;k++){const n=j*(segments+1)+k;indices.push(n,n+1,n+segments+1,n+1,n+segments+2,n+segments+1);}
+    const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.BufferAttribute(positions,3));geometry.setIndex(indices);
+    const mesh=new THREE.Mesh(geometry,brown);mesh.castShadow=true;mesh.frustumCulled=false;pivot.add(mesh);
+    const deform=()=>{const angle=elbow.rotation.x;for(let j=0;j<=rings;j++){const t=j/rings,y=.07-.60*t;const f=Math.max(0,Math.min(1,(-y-.285)/.245));const blend=f*f*(3-2*f);const cy=y+blend*(.245*(1-Math.cos(angle))),cz=-blend*.245*Math.sin(angle);const radius=(.135*(1-t)+.055*t)*Math.min(1,.35+t*9);for(let k=0;k<=segments;k++){const q=k/segments*Math.PI*2;geometry.attributes.position.setXYZ(j*(segments+1)+k,Math.cos(q)*radius,cy+Math.sin(q)*radius*Math.sin(angle)*blend,cz+Math.sin(q)*radius*.78);}}geometry.attributes.position.needsUpdate=true;geometry.computeVertexNormals();};
+    deform();armSurfaces.push(deform);
   }
   // Wedge-like legs and large flat three-toed feet.
   const legs=[], knees=[], ankles=[];
@@ -77,12 +82,12 @@ export function createJerryModel(THREE) {
   const tailPivot=new THREE.Group();tailPivot.name="tail pivot";tailPivot.position.set(0,.48,-.29);root.add(tailPivot);
   const tail=curve(tailPivot,"long sweeping golden tail",[[0,0,0],[-.12,-.11,-.23],[-.36,-.16,-.46],[-.62,-.10,-.68],[-.83,-.02,-.74]],.023,brown);
   const body=new THREE.Group();body.position.y=.39;root.add(body);for(const child of [...root.children])if(child!==body&&!legs.includes(child))body.attach(child);
-  root.userData={head,body,arms,elbows,legs,knees,ankles,ears,eyes,tail,tailPivot,rigged:true,reference:"Jerry from supplied front-facing image"};
+  root.userData={armSurfaces,head,body,arms,elbows,legs,knees,ankles,ears,eyes,tail,tailPivot,rigged:true,reference:"Jerry from supplied front-facing image"};
   return root;
 }
 
 export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
- const {head,body,arms,elbows,legs,knees,ankles,ears,eyes,tailPivot}=root.userData;
+ const {armSurfaces,head,body,arms,elbows,legs,knees,ankles,ears,eyes,tailPivot}=root.userData;
  const st=root.userData.motion??={time,phase:0,blend:0,run:0};
  const dt=Math.max(0,Math.min(.05,time-st.time));st.time=time;
  const smooth=(a,b,k)=>a+(b-a)*(1-Math.exp(-k*dt));
@@ -119,8 +124,8 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  knees[i].rotation.x=bend+.23;
  ankles[i].rotation.x=-hip-knees[i].rotation.x;
  arms[i].rotation.x=Math.cos(q)*(.24+.28*r)*b;
- arms[i].rotation.z=-side*(.16+.07*r);
- elbows[i].rotation.x=-.20-.48*r;
+ arms[i].rotation.z=side*(.43-.23*b+.04*r);
+ elbows[i].rotation.x=-.12-.48*r; armSurfaces[i]();
  ears[i].rotation.x=Math.sin(q-.6)*.018*b-lean*.8; ears[i].rotation.y=lag*.18;
  eyes[i].scale.y=1-.94*Math.pow(Math.max(0,Math.cos(time*1.6)),110);
  }
