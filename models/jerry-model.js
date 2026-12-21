@@ -3,9 +3,9 @@
 // The model's independent shoulder, hip, tail and jaw pivots are animation-ready.
 export function createJerryModel(THREE) {
   const root=new THREE.Group(); root.name="Jerry | reference 3D character";
-  const material=(hex,roughness=.78)=>new THREE.MeshToonMaterial({color:hex});
-  const brown=material(0xd18b08), lightBrown=material(0xc68b49), cream=material(0xffedbb);
-  const pink=material(0xffabc1), rose=material(0xf36e9e), black=material(0x17110f,.46);
+  const material=(hex,roughness=.78)=>new THREE.MeshToonMaterial({color:hex,emissive:hex,emissiveIntensity:.28});
+  const brown=material(0xc17b09), lightBrown=material(0xc68b49), cream=material(0xffedbd);
+  const pink=material(0xffa8bf), rose=material(0xf36e9e), black=material(0x17110f,.46);
   const white=material(0xffffff,.4), tongue=material(0xe86c65), mouth=material(0x211019);
   const highlight=new THREE.MeshBasicMaterial({color:0xffffff});
   const sphere=(p,name,x,y,z,a,b,c,mat)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),mat);o.name=name;o.position.set(x,y,z);o.scale.set(a,b,c);o.castShadow=true;o.receiveShadow=true;p.add(o);return o};
@@ -23,15 +23,15 @@ export function createJerryModel(THREE) {
   const bib=root.children[root.children.length-1];bib.position.y=.15;
   const head=new THREE.Group();head.position.set(0,1.42,.02);root.add(head);
   const geo=new THREE.SphereGeometry(1,64,48),pos=geo.attributes.position;
-  for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);pos.setXYZ(i,x*(.39-.09*y+.06*Math.exp(-((y+.4)**2)*10)),y*.42,z*.30+.05*(1-y));}
+  for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);pos.setXYZ(i,x*(.39-.10*y+.095*Math.exp(-((y+.38)**2)*12)),y*.425,z*.32+.055*(1-y));}
   geo.computeVertexNormals();head.add(new THREE.Mesh(geo,brown));
   const ears=[],eyes=[];
   for(const side of [-1,1]){
-    const e=new THREE.Group();e.position.set(side*.31,.21,-.07);e.rotation.z=-side*.40;head.add(e);ears.push(e);
-    ellipsoid(e,"large swept ear",side*.15,.07,0,.255,.365,.075,brown);
+    const e=new THREE.Group();e.position.set(side*.30,.20,-.09);e.rotation.z=-side*.40;head.add(e);ears.push(e);
+    ellipsoid(e,"large swept ear",side*.15,.07,0,.263,.365,.075,brown);
     ellipsoid(e,"pink ear interior",side*.15,.07,.059,.218,.325,.032,pink);
-    const eye=new THREE.Group();eye.position.set(side*.125,.075,.328);eye.rotation.z=side*.13;eye.rotation.y=side*.10;head.add(eye);eyes.push(eye);
-    ellipsoid(eye,"tall cartoon eye",0,0,0,.104,.205,.045,white);
+    const eye=new THREE.Group();eye.position.set(side*.133,.085,.35);eye.rotation.z=side*.13;eye.rotation.y=side*.10;head.add(eye);eyes.push(eye);
+    ellipsoid(eye,"tall cartoon eye",0,0,0,.093,.213,.045,white);
     ellipsoid(eye,"low black pupil",-side*.012,-.112,.043,.039,.087,.014,black);
     curve(head,"arched brow",[[side*.045,.29,.29],[side*.10,.35,.27],[side*.20,.31,.25]],.009,black);
     curve(head,"lash",[[side*.15,.26,.35],[side*.19,.32,.33],[side*.18,.37,.30]],.007,black);
@@ -47,7 +47,7 @@ export function createJerryModel(THREE) {
   // Continuous tapered arm silhouette, with a flexible elbow and flat cartoon hands.
   const arms=[], elbows=[], armSurfaces=[];
   for(const side of [-1,1]){
-    const pivot=new THREE.Group();pivot.position.set(side*.215,1.035,.015);root.add(pivot);arms.push(pivot);
+    const pivot=new THREE.Group();pivot.position.set(side*.20,1.04,.015);root.add(pivot);arms.push(pivot);
     const elbow=new THREE.Group();elbow.position.set(0,-.285,0);pivot.add(elbow);elbows.push(elbow);
     const hand=new THREE.Group();hand.position.set(0,-.245,.012);elbow.add(hand);
     ellipsoid(hand,"flattened palm",0,-.045,0,.105,.075,.035,brown);
@@ -61,7 +61,7 @@ export function createJerryModel(THREE) {
     for(let j=0;j<rings;j++)for(let k=0;k<segments;k++){const n=j*(segments+1)+k;indices.push(n,n+segments+1,n+1,n+1,n+segments+1,n+segments+2);}
     const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.BufferAttribute(positions,3));geometry.setIndex(indices);
     const mesh=new THREE.Mesh(geometry,brown);mesh.castShadow=true;mesh.frustumCulled=false;pivot.add(mesh);
-    const deform=()=>{const angle=elbow.rotation.x;for(let j=0;j<=rings;j++){const t=j/rings,y=.07-.60*t;const f=Math.max(0,Math.min(1,(-y-.285)/.245));const blend=f*f*(3-2*f);const cy=y+blend*(.245*(1-Math.cos(angle))),cz=-blend*.245*Math.sin(angle);const radius=(.135*(1-t)+.055*t)*Math.min(1,.35+t*9);for(let k=0;k<=segments;k++){const q=k/segments*Math.PI*2;geometry.attributes.position.setXYZ(j*(segments+1)+k,Math.cos(q)*radius,cy+Math.sin(q)*radius*Math.sin(angle)*blend,cz+Math.sin(q)*radius*.78);}}geometry.attributes.position.needsUpdate=true;geometry.computeVertexNormals();};
+    const deform=()=>{const angle=elbow.rotation.x;for(let j=0;j<=rings;j++){const t=j/rings,y=.07-.60*t;const f=Math.max(0,Math.min(1,(-y-.285)/.245));const blend=f*f*(3-2*f);const cy=y+blend*(.245*(1-Math.cos(angle))),cz=-blend*.245*Math.sin(angle);const radius=(.153*(1-t)+.063*t)*Math.min(1,.35+t*9);for(let k=0;k<=segments;k++){const q=k/segments*Math.PI*2;geometry.attributes.position.setXYZ(j*(segments+1)+k,Math.cos(q)*radius,cy+Math.sin(q)*radius*Math.sin(angle)*blend,cz+Math.sin(q)*radius*.78);}}geometry.attributes.position.needsUpdate=true;geometry.computeVertexNormals();};
     deform();armSurfaces.push(deform);
   }
   // Wedge-like legs and large flat three-toed feet.
@@ -85,6 +85,8 @@ export function createJerryModel(THREE) {
   return root;
 }
 
+export const jerryIdleNames=["breathe","look left","look right","look up","look down","ear twitch","double blink","tail flick","head tilt","shoulder shrug","stretch","yawn gesture","scratch cheek","rub nose","wave","hands on hips","listen","curious lean","weight shift","little bow"];
+const idlePoses=[[0,0,0,0,0,0,0],[0,-0.55,0,0,0,0,0],[0,0.55,0,0,0,0,0],[-0.25,0,0,0,0,0,0],[0.25,0,0,0,0,0,0],[0,0,0,0,0,0.35,0],[0,0,0,0,0,0,0],[0,0,0,0,0,0,0.65],[0,0,0.22,0,0,0,0],[0,0,0,-0.35,-0.35,0,0],[-0.15,0,0,-1.4,-1.4,0,0],[-0.18,0,0,-0.7,-0.7,0,0],[0,0.15,0.12,-1.25,0,0,0],[0.12,0,0,0,-1.3,0,0],[0,0,-0.08,-1.5,0,0,0],[0,0,0,-0.45,-0.45,0,0],[0,0.35,-0.15,0,0,0.22,0],[0.18,0,0,-0.2,-0.2,0,0],[0,0,-0.12,0,0,0,0.12],[0.3,0,0,0.2,0.2,0,0]];
 export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  const {armSurfaces,head,body,arms,elbows,legs,knees,ankles,ears,eyes,tailPivot}=root.userData;
  const st=root.userData.motion??={time,phase:0,blend:0,run:0};
@@ -119,11 +121,11 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  const d=Math.min(l1+l2-.001,Math.max(.07,Math.hypot(y,z)));
  const bend=Math.acos(Math.max(-1,Math.min(1,(d*d-l1*l1-l2*l2)/(2*l1*l2))));
  const hip=-Math.atan2(z,-y)-Math.atan2(l2*Math.sin(bend),l1+l2*Math.cos(bend))+.083;
- legs[i].rotation.set(hip,0,side*(.23-.16*b));
+ legs[i].rotation.set(hip,0,-side*(.20-.13*b));
  knees[i].rotation.x=bend+.23;
  ankles[i].rotation.x=-hip-knees[i].rotation.x;
  arms[i].rotation.x=Math.cos(q)*(.24+.28*r)*b;
- arms[i].rotation.z=side*(.85-.63*b+.04*r);
+ arms[i].rotation.z=side*(.68-.46*b+.04*r);
  elbows[i].rotation.x=-.12-.48*r; armSurfaces[i]();
  ears[i].rotation.x=Math.sin(q-.6)*.018*b-lean*.8; ears[i].rotation.y=lag*.18;
  eyes[i].scale.y=1-.94*Math.pow(Math.max(0,Math.cos(time*1.6)),110);
@@ -132,5 +134,22 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  body.rotation.set((.025+.12*r)*b+lean,Math.sin(p)*.025*b,-Math.sin(p)*.018*b+bank);
  tailPivot.rotation.y=Math.sin(p-.8)*(.08+.06*r)*b+lag;
  tailPivot.rotation.x=Math.cos(p)*.025*b;
+ // Shuffle-bag idle gestures: no repeats until all twenty have played.
+ if(!st.idleBag)st.idleBag=[];
+ if(moving){st.idleTime=0;st.idleWeight=smooth(st.idleWeight??0,0,12);}
+ else {st.idleTime=(st.idleTime??0)+dt;st.idleWeight=smooth(st.idleWeight??0,1,5);}
+ if(st.idleIndex===undefined||st.idleTime>3.8){
+ if(!st.idleBag.length){st.idleBag=idlePoses.map((_,i)=>i);for(let i=19;i>0;i--){const j=Math.floor(Math.random()*(i+1));[st.idleBag[i],st.idleBag[j]]=[st.idleBag[j],st.idleBag[i]];}}
+ st.idleIndex=st.idleBag.pop();st.idleTime=0;
+ }
+ const t=st.idleTime??0,k=st.idleIndex,pose=idlePoses[k],w=Math.sin(Math.PI*Math.min(1,t/3.8))**2*(st.idleWeight??0)*(1-b);
+ head.rotation.x+=pose[0]*w;head.rotation.y+=pose[1]*w;head.rotation.z+=pose[2]*w;
+ body.scale.y=1+.012*Math.sin(time*2)*(1-b);
+ body.rotation.z+=(k===18?.10:0)*w;body.rotation.x+=(k===19?.22:k===17?.12:0)*w;
+ for(let i=0;i<2;i++){arms[i].rotation.x+=pose[3+i]*w;elbows[i].rotation.x-=(k>=10&&k<=15?.65:0)*w*(pose[3+i]!==0?1:0);ears[i].rotation.x+=pose[5]*w*Math.sin(t*9+i);if(k===6)eyes[i].scale.y*=1-.9*Math.pow(Math.max(0,Math.cos(t*7)),24)*w;armSurfaces[i]();}
+ if(k===14)arms[0].rotation.z+=Math.sin(t*9)*.25*w;
+ if(k===12||k===13)elbows[k===12?0:1].rotation.x-=.22*Math.sin(t*8)*w;
+ tailPivot.rotation.y+=pose[6]*w*Math.sin(t*4);
+ root.userData.idleAnimation=jerryIdleNames[k];
  root.position.y=jumpHeight;
 }
