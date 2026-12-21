@@ -208,7 +208,7 @@ B('sink basin',-4.7,.97,-4.55,.55,.025,.4,mat(0x829da3));
  const panGrip=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.19,16),mat(0x493126,.65));panGrip.rotation.z=Math.PI/2;panGrip.position.set(.65,.015,0);pan.add(panGrip);
  const panRivet1=new THREE.Mesh(new THREE.SphereGeometry(.025,12,8),panHighlight);panRivet1.position.set(.12,.055,-.075);pan.add(panRivet1);
  const panRivet2=panRivet1.clone();panRivet2.position.z=.075;pan.add(panRivet2);
- pan.position.set(-5.7,.53,-4.00);pan.rotation.set(0,-Math.PI/2,0);pan.scale.setScalar(.43);
+ pan.position.set(-5.7,.53,-4.54);pan.rotation.set(0,Math.PI/2,0);pan.scale.setScalar(.43);
  let panState='counter',panVelocity=new THREE.Vector3(),panSpin=new THREE.Vector3(),panAttackUntil=0,panThrowAt=0;
  let panSwipeActive=false;
  upholstered('fridge',-1.0,.9,-4.45,.78,1.8,.85,ivory);B('fridge handle',-1.25,1.05,-3.99,.045,.35,.05,gold);
