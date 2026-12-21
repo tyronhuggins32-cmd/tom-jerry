@@ -25,14 +25,17 @@
 <div class="label">MOVE TOM</div><div id="joystick" aria-label="Movement joystick"><div id="stick"></div></div>
 <div class="hint"><strong>DRAG TO MOVE</strong><br>Camera follows Tom around<br>the furnished house</div>
 <script type="module">
-let THREE;\ntry { THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'); }\ncatch (firstError) { try { THREE = await import('https://unpkg.com/three@0.160.0/build/three.module.js'); } catch (secondError) { document.getElementById('game').innerHTML = '<div style="position:absolute;inset:0;display:grid;place-items:center;color:white;text-align:center;padding:28px;font:16px system-ui"><div><h2>3D engine could not load</h2><p>Check your internet connection, then refresh the game.</p><small style="color:#b9c5d5">The game needs to download its 3D graphics library.</small></div></div>'; throw secondError; } }
+let THREE;
+try { THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'); }
+catch (firstError) { try { THREE = await import('https://unpkg.com/three@0.160.0/build/three.module.js'); } catch (secondError) { document.getElementById('game').innerHTML = '<div style="position:absolute;inset:0;display:grid;place-items:center;color:white;text-align:center;padding:28px;font:16px system-ui"><div><h2>3D engine could not load</h2><p>Check your internet connection, then refresh the game.</p><small style="color:#b9c5d5">The game needs to download its 3D graphics library.</small></div></div>'; throw secondError; } }
 
 const host=document.getElementById('game');
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x9bb3c4);
 scene.fog=new THREE.Fog(0x9bb3c4,22,42);
 const camera=new THREE.PerspectiveCamera(52,innerWidth/innerHeight,.1,100);
-let renderer;\ntry { renderer=new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'}); } catch (webglError) { document.getElementById('game').innerHTML='<div style="position:absolute;inset:0;display:grid;place-items:center;color:white;text-align:center;padding:28px;font:16px system-ui"><div><h2>3D graphics unavailable</h2><p>Your browser could not start WebGL. Try opening this game in Chrome and enable hardware acceleration.</p></div></div>'; throw webglError; }
+let renderer;
+try { renderer=new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'}); } catch (webglError) { document.getElementById('game').innerHTML='<div style="position:absolute;inset:0;display:grid;place-items:center;color:white;text-align:center;padding:28px;font:16px system-ui"><div><h2>3D graphics unavailable</h2><p>Your browser could not start WebGL. Try opening this game in Chrome and enable hardware acceleration.</p></div></div>'; throw webglError; }
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;
@@ -188,7 +191,7 @@ function animate(now){
  // Movement is relative to the view direction, so the joystick always feels natural.
  camera.getWorldDirection(forward);forward.y=0;forward.normalize();
  right.crossVectors(forward,new THREE.Vector3(0,1,0)).normalize();
- const move=new THREE.Vector3().addScaledVector(right,inputX).addScaledVector(forward,inputY);
+ const move=new THREE.Vector3().addScaledVector(right,inputX).addScaledVector(forward,-inputY);
  if(move.lengthSq()>.025){
   move.normalize();tom.position.addScaledVector(move,velocity*dt);
   tom.position.x=THREE.MathUtils.clamp(tom.position.x,-8.1,8.1);
@@ -208,7 +211,6 @@ function animate(now){
 }
 requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))});
-})();
 </script>
 </body>
 </html>
