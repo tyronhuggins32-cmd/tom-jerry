@@ -264,7 +264,7 @@ function makeBean(kind){
 }
 const tom=makeBean('tom');tom.scale.setScalar(3.12);tom.position.set(-1,0,3.2);
 // Detailed, game-ready Jerry model with independent limb pivots.
-const {createJerryModel,animateJerry}=await import("./models/jerry-model.js");
+const {createJerryModel,animateJerry}=await import("./models/jerry-model.js?v=eyes-20261221-2");
 function makeJerry(){const model=createJerryModel(THREE);scene.add(model);return model;}
 const jerry=makeJerry();jerry.position.set(1.4,0,-.2);jerry.scale.setScalar(1.56);
 // A soft shadow contact plane under the characters.
