@@ -20,13 +20,13 @@
 #switchCharacter{position:fixed;z-index:9;right:18px;top:65px;padding:12px 18px;border:1px solid #fff8;border-radius:24px;background:#182235e8;color:#fff;font-weight:800;touch-action:manipulation}#switchCharacter:active{background:#98672e}
 #tomRun{display:none;position:fixed;z-index:10;right:18px;bottom:30px;min-width:112px;padding:15px 22px;border:2px solid #fff9;border-radius:28px;background:linear-gradient(145deg,#f6cf82,#a86b2d);color:#24180e;font-weight:1000;letter-spacing:.12em;font-size:14px;box-shadow:0 7px 22px #0008;touch-action:none;user-select:none;-webkit-user-select:none}
 #tomRun:active,#tomRun.running{background:linear-gradient(145deg,#fff0bd,#d18a36);transform:translateY(2px);box-shadow:0 3px 12px #0008}
-@media(max-width:600px){#tomRun{right:14px;bottom:22px;min-width:102px;padding:14px 18px}} </style>
+@media(max-width:600px){#tomRun{right:14px;bottom:22px;min-width:102px;padding:14px 18px}} #healthHUD{position:fixed;z-index:7;left:18px;top:64px;width:154px;color:white;pointer-events:none;text-shadow:0 1px 3px #000;font-size:11px;font-weight:800}#healthTrack{height:12px;background:#251b1b;border:1px solid #ffffff80;border-radius:8px;overflow:hidden;margin-top:4px}#healthFill{height:100%;width:100%;background:#62cf65;transition:width .22s,background .22s}#healthText{display:flex;justify-content:space-between}</style>
 </head>
 <body>
 <div id="game"></div><button id="switchCharacter" aria-label="Switch playable character">Switch to Jerry</button><button id="tomRun" aria-label="Hold to make Tom run" aria-pressed="false">HOLD TO RUN</button>
 
 <header class="hud"><div><div class="logo">TOM <span>&</span> JERRY</div><div class="sub">A LITTLE WORLD IN 3D</div></div><div class="pill">THIRD-PERSON CAMERA · JERRY</div></header>
-<div class="label">MOVE JERRY</div><div id="joystick" aria-label="Movement joystick"><div id="stick"></div></div>
+<div id="healthHUD"><div id="healthText"><span id="healthName">JERRY</span><span id="healthValue">100 / 100</span></div><div id="healthTrack" role="progressbar" aria-label="Health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><div id="healthFill"></div></div></div><div class="label">MOVE JERRY</div><div id="joystick" aria-label="Movement joystick"><div id="stick"></div></div>
 <div class="hint"><strong>DRAG LEFT TO MOVE</strong><br>Drag screen to orbit · R3 reset<br>Pinch to zoom</div>
 <script type="module">
 let THREE;
@@ -419,7 +419,7 @@ const tom=makeTom();tom.scale.setScalar(.205);
  const TOM_FOOT_CLEARANCE=.058;
  tom.position.set(-1,-.006,2);
 // Detailed, game-ready Jerry model with independent limb pivots.
-const {createJerryModel,animateJerry}=await import("./models/jerry-model.js?v=facelegs14");
+const {createJerryModel,animateJerry}=await import("./models/jerry-model.js?v=expressions15");
 function makeJerry(){const model=createJerryModel(THREE);scene.add(model);return model;}
 const jerry=makeJerry();jerry.position.set(-6.1,0,3.15);jerry.scale.setScalar(.075);
 // A soft shadow contact plane under the characters.
@@ -460,10 +460,15 @@ runButton.addEventListener('pointercancel',()=>setRunHeld(false));
 runButton.addEventListener('lostpointercapture',()=>setRunHeld(false));
 runButton.addEventListener('contextmenu',e=>e.preventDefault());
 let player=jerry,other=tom,moveCap=.65, switchHeld=false;
+for(const c of [jerry,tom]){c.userData.health=100;c.userData.lastDamage=-10000;}
+function updateHealth(){const h=player.userData.health;document.getElementById('healthName').textContent=player===tom?'TOM':'JERRY';document.getElementById('healthValue').textContent=Math.ceil(h)+' / 100';const f=document.getElementById('healthFill');f.style.width=h+'%';f.style.background=h>50?'#62cf65':h>25?'#efbd48':'#e34d4d';document.getElementById('healthTrack').setAttribute('aria-valuenow',String(Math.ceil(h)));}
+function damageCharacter(c,amount,now){if(now-c.userData.lastDamage<1200)return;c.userData.lastDamage=now;c.userData.health=Math.max(0,c.userData.health-amount);c.userData.hurtUntil=now*.001+.55;if(c.userData.health===0){c.position.set(c===jerry?-6.1:-1,0,c===jerry?3.15:2);c.userData.health=100;c.userData.upstairs=false;if(c===player){upstairs=false;velocity.set(0,0,0);}}}
+
 let yaw=Math.PI,pitch=.22,zoom=.48,manualAt=-10000;
 function switchCharacter(){
  player.userData.upstairs=upstairs;player=player===tom?jerry:tom;upstairs=!!player.userData.upstairs;other=player===tom?jerry:tom;
  moveCap=player===tom?moveSpeed:.65;velocity.set(0,0,0);resetStick();runButton.style.display=player===tom?'block':'none';if(player!==tom)setRunHeld(false);
+ updateHealth();
  const name=player===tom?'Tom':'Jerry';
  document.querySelector('.pill').textContent='THIRD-PERSON CAMERA · '+name.toUpperCase();
  document.querySelector('.label').textContent='MOVE '+name.toUpperCase();
@@ -542,6 +547,7 @@ function animate(now){
    const ox=radius-Math.abs(dx),oz=radius-Math.abs(dz);
    if(dx===0&&dz===0){const edges=[player.position.x-c.minX,c.maxX-player.position.x,player.position.z-c.minZ,c.maxZ-player.position.z];const edge=edges.indexOf(Math.min(...edges));if(edge===0)player.position.x=c.minX-radius;else if(edge===1)player.position.x=c.maxX+radius;else if(edge===2)player.position.z=c.minZ-radius;else player.position.z=c.maxZ+radius;velocity.multiplyScalar(.35);}else if(ox<oz){player.position.x+=Math.sign(dx||velocity.x||1)*ox;velocity.x*=-.22;}
    else{player.position.z+=Math.sign(dz||velocity.z||1)*oz;velocity.z*=-.22;}
+   if(!c.soft&&speed>activeMoveCap*.88)damageCharacter(player,5,now);
    if(c.soft&&c.squish<.12)c.squish=Math.min(1.25,.55+Math.min(speed/moveCap,.8)*.7);
   }
  }
@@ -605,6 +611,7 @@ function animate(now){
  tom.position.y=-.006+(tomMoving?Math.max(0,Math.sin(tom.userData.walkPhase*2))*.004*tom.userData.walkBlend:0)+(player===tom&&runHeld?Math.max(0,Math.sin(tom.userData.walkPhase*2.7))*.018:0);
  updateFollowCamera(dt,now,speed);
  tomShadow.position.set(tom.position.x,.003,tom.position.z);jerryShadow.position.set(jerry.position.x,.003,jerry.position.z);
+ updateHealth();
  renderer.render(scene,camera);
 }
 requestAnimationFrame(animate);
