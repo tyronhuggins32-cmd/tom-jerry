@@ -473,7 +473,7 @@ const tom=makeTom();tom.scale.setScalar(.205);
  const TOM_FOOT_CLEARANCE=.058;
  tom.position.set(-1,-.006,2);
 // Detailed, game-ready Jerry model with independent limb pivots.
-const {createJerryModel,animateJerry}=await import("./models/jerry-model.js?v=recovery29");
+const {createJerryModel,animateJerry}=await import("./models/jerry-model.js?v=mobility32");
 function makeJerry(){const model=createJerryModel(THREE);scene.add(model);return model;}
 const jerry=makeJerry();jerry.position.set(-6.1,0,3.15);jerry.scale.setScalar(.075);
 // A soft shadow contact plane under the characters.
@@ -618,6 +618,37 @@ function updateRoomTitle(now){
  roomTitle.style.top=((1-roomProjection.y)*innerHeight/2-8-Math.min(1,Math.max(0,age))*12)+'px';
  roomTitle.style.transform='translate(-50%,-100%) scale('+ (1+.12*Math.max(0,1-age/.22))+')';
 }
+// Mobility and room lighting, isolated from model animation.
+let cheeseStock=0,cheesePower=false,cheeseStart=null,cheeseNext=180000,climbTime=0,climbY=0,climbSide=null,xHeld=false,interactHeld=false;
+const cheeseItems=[],roomLights=[];
+const roomAreas=[[-3.5,0,2.5],[-3.5,0,-2.5],[3.5,0,-2.5],[1.25,0,2.5],[4.1,0,3.5],[-3.5,2.94,-2.5],[0,2.94,-2.5],[3.5,2.94,-2.5],[0,2.94,2.5]];
+for(const [x,y,z] of roomAreas){
+ const light=new THREE.PointLight(0xffe4b5,5,4);light.position.set(x,y+2.45,z);scene.add(light);
+ const plate=new THREE.Mesh(new THREE.BoxGeometry(.09,.14,.025),mat(0xffedce));plate.position.set(x,y+.95,z<0?-.085:.085);scene.add(plate);
+ const lever=new THREE.Mesh(new THREE.BoxGeometry(.025,.055,.025),mat(0x8b6949));lever.position.copy(plate.position);lever.position.z+=z<0?-.025:.025;scene.add(lever);
+ roomLights.push({x,y,z,light,plate,lever,on:true});
+}
+function useRoomSwitch(){const p=player.position;const candidates=roomLights.filter(l=>Math.abs(p.y-l.y)<.6);candidates.sort((a,b)=>Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(p.x-b.x,p.z-b.z));const l=candidates[0];if(l){l.on=!l.on;l.light.intensity=l.on?5:0;l.lever.rotation.x=l.on?0:.5;}}
+function eatMobilityCheese(){if(player===jerry&&cheeseStock){cheeseStock--;cheesePower=true;}}
+addEventListener('keydown',e=>{if(e.code==='KeyX')xHeld=true;if(!e.repeat&&e.code==='KeyE')eatMobilityCheese();if(!e.repeat&&e.code==='KeyF')useRoomSwitch();});
+addEventListener('keyup',e=>{if(e.code==='KeyX')xHeld=false;});addEventListener('blur',()=>xHeld=false);
+function mobilityUpdate(now,pad){
+ if(cheeseStart===null)cheeseStart=now;
+ if(now-cheeseStart>=cheeseNext){cheeseNext+=180000;const spots=[[-3,0,1],[-2,0,-2],[2,0,-1],[1,0,2],[-3,2.94,-1],[0,2.94,2]];const p=spots[Math.floor(Math.random()*spots.length)];const m=new THREE.Mesh(new THREE.BoxGeometry(.13,.10,.11),mat(0xffc83d));m.position.set(p[0],p[1]+.055,p[2]);scene.add(m);cheeseItems.push(m);}
+ for(let i=cheeseItems.length-1;i>=0;i--){const m=cheeseItems[i];if(player===jerry&&m.position.distanceTo(jerry.position)<.19){scene.remove(m);cheeseItems.splice(i,1);cheeseStock++;}}
+ const eat=!!pad?.buttons[2]?.pressed,sw=!!pad?.buttons[1]?.pressed;
+ if(eat&&!interactHeld)eatMobilityCheese();if(sw&&!mobilityUpdate.sw)useRoomSwitch();interactHeld=eat;mobilityUpdate.sw=sw;
+ const slot=document.querySelector('#jerryHotbar button');if(slot){slot.textContent=cheeseStock?'🧀 '+cheeseStock:'1';slot.onclick=eatMobilityCheese;}
+}
+function mobilityClimb(dt,pad,px,py,speed){
+ const held=player===jerry&&(xHeld||!!pad?.buttons[0]?.pressed);
+ if(!held){climbSide=null;climbTime=0;climbY=0;jerry.rotation.x=0;return;}
+ const p=jerry.position;
+ if(!climbSide&&speed>.30&&climbTime<2){climbSide=[['x',-6.85,-Math.PI/2],['x',6.85,Math.PI/2],['z',-4.85,Math.PI],['z',4.85,0]].find(c=>Math.abs(p[c[0]]-c[1])<.18)||null;}
+ if(!climbSide)return;
+ climbTime+=dt;if(!cheesePower&&climbTime>2){climbSide=null;jerry.rotation.x=0;return;}
+ const [axis,value,yaw]=climbSide;climbY=THREE.MathUtils.clamp(climbY-py*dt*.9,0,2.55);p[axis]=value;p.y=(upstairs?upperY:0)+climbY;jerry.rotation.set(-Math.PI/2,yaw,0,'YXZ');
+}
 function animate(now){
  requestAnimationFrame(animate);
  const dt=Math.min(clock.getDelta(),.04);
@@ -628,7 +659,7 @@ function animate(now){
  const pressed=!!pad?.buttons[3]?.pressed;if(pressed&&!switchHeld)switchCharacter();switchHeld=pressed;
  const px=pad&&Math.abs(pad.axes[0])>.15?pad.axes[0]:inputX,py=pad&&Math.abs(pad.axes[1])>.15?pad.axes[1]:inputY;
  const move=new THREE.Vector3().addScaledVector(right,px).addScaledVector(forward,-py);
- const activeMoveCap=runHeld?(player===tom?2.35:1.45):moveCap;
+ mobilityUpdate(now,pad);const activeMoveCap=(runHeld?(player===tom?2.35:1.45):moveCap)*(player===jerry&&cheesePower?3:1);
 
  const magnitude=Math.min(1,move.length()); if(magnitude>.12){move.normalize().multiplyScalar(activeMoveCap*magnitude);velocity.lerp(move,1-Math.exp(-12*dt));}
  if(velocity.length()>activeMoveCap)velocity.setLength(activeMoveCap);
@@ -665,6 +696,7 @@ function animate(now){
  if(onStair){const progress=THREE.MathUtils.clamp((stairStart-player.position.z)/4.6,0,1);player.position.y=progress*upperY;if(progress>=.995)upstairs=true;else if(progress<=.005)upstairs=false;}
  else if(upstairs){player.position.y=upperY;if(Math.abs(player.position.x-stairX)<.58&&Math.abs(player.position.z)<2.3){player.position.x=stairX-.62;}}
  else player.position.y=0;
+ mobilityClimb(dt,pad,px,py,speed);
  // Only furniture and movable props deform on contact, then spring back with a soft wobble.
  for(const c of colliders){
   if(!c.soft)continue;
