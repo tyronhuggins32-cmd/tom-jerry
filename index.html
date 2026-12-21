@@ -525,7 +525,7 @@ const tom=makeTom();tom.scale.setScalar(.205);
  const TOM_FOOT_CLEARANCE=.058;
  tom.position.set(-1,-.006,2);
 // Detailed, game-ready Jerry model with independent limb pivots.
-const {createJerryModel,animateJerry}=await import("./models/jerry-model.js?v=mallet49");
+const {createJerryModel,animateJerry}=await import("./models/jerry-model.js?v=stairs50");
 function makeJerry(){const model=createJerryModel(THREE);scene.add(model);return model;}
 const jerry=makeJerry();jerry.position.set(-6.1,0,3.15);jerry.scale.setScalar(.075);
 // A soft shadow contact plane under the characters.
@@ -809,7 +809,7 @@ const denMallet=new THREE.Group();denMallet.position.set(pocketX+1.48,.06,.78);w
 const malletWood=mat(0xc88b48),malletTrim=mat(0x754328),malletPaint=mat(0xb84432);
 cylinder(denMallet,0,.065,0,.013,.018,.13,malletWood,20);
 sphere(denMallet,0,.007,0,.023,.018,.023,malletTrim);
-const malletHead=cylinder(denMallet,0,.135,0,.042,.042,.12,malletWood,32);malletHead.rotation.z=Math.PI/2;
+const malletHead=cylinder(denMallet,0,.135,0,.042,.042,.12,malletWood,32);malletHead.rotation.z=Math.PI/2;for(const side of [-1,1]){sphere(denMallet,side*.067,.135,0,.022,.047,.047,malletPaint);const ring=new THREE.Mesh(new THREE.TorusGeometry(.043,.006,10,32),malletTrim);ring.rotation.y=Math.PI/2;ring.position.set(side*.038,.135,0);denMallet.add(ring);}
 for(const side of [-1,1]){const cap=cylinder(denMallet,side*.063,.135,0,.045,.045,.016,malletPaint,32);cap.rotation.z=Math.PI/2;const band=cylinder(denMallet,side*.045,.135,0,.044,.044,.009,malletTrim,32);band.rotation.z=Math.PI/2;}
 let malletOwned=false,malletReady=0,malletHeld=false,malletKey=false,malletSwing=0;
 const heldMallet=denMallet.clone();heldMallet.visible=false;const gripHand=jerry.userData.elbows[1].children.find(c=>c.isGroup);(gripHand||jerry.userData.elbows[1]).add(heldMallet);heldMallet.position.set(0,-.07,.045);heldMallet.scale.setScalar(8);heldMallet.rotation.x=Math.PI/2;
@@ -823,7 +823,7 @@ function cartoonMallet(now,pad){
  heldMallet.visible=!!equipped;jerry.userData.malletEquipped=!!equipped;jerry.userData.malletSwing=now<malletSwing?1-(malletSwing-now)/350:0;const held=!!pad?.buttons[7]?.pressed||malletKey;
  if(held&&!malletHeld&&equipped&&!inWall&&now>malletReady){malletSwing=now+350;malletReady=now+600;const near=Math.hypot(jerry.position.x-tom.position.x,jerry.position.z-tom.position.z)<.34&&Math.abs(jerry.position.y-tom.position.y)<.15;
  if(near&&!mpActive){cartoonSfx('mallet');malletReady=now+5000;tom.userData.toonBonkUntil=now+3000;malletMessage('BONK!');}}
- malletHeld=held;heldMallet.rotation.x=Math.PI/2;
+ malletHeld=held;heldMallet.rotation.x=Math.PI/2+(now<malletSwing?.45*Math.sin(Math.PI*jerry.userData.malletSwing):0);
  if(now<(tom.userData.toonBonkUntil||0)){const t=(3000-(tom.userData.toonBonkUntil-now))*.001,w=Math.min(1,(3-t)*4),rig=tom.userData;rig.head.rotation.z=Math.sin(t*19)*.23*w;rig.torso.rotation.z=.22*Math.sin(t*10)*w;const leg=rig.legs?.[0];if(leg){leg.leg.rotation.x=-.85*w;leg.knee.rotation.x=1.1*w;}if(player===tom)velocity.set(0,0,0);}
 }
 // A second cavity beyond the den, joined by a narrow stud passage.
@@ -955,11 +955,11 @@ function animate(now){
   const nz=THREE.MathUtils.clamp(player.position.z,c.minZ,c.maxZ);
   const dx=player.position.x-nx,dz=player.position.z-nz;
   if(dx*dx+dz*dz<radius*radius){
-   if(sprinting&&speed>(player===tom?1.2:.8)&&(player===tom||(!climbSide&&!(xHeld||pad?.buttons[0]?.pressed)))){const normalLength=Math.hypot(dx,dz);const approach=normalLength>0?-(velocity.x*dx+velocity.z*dz)/(normalLength*Math.max(speed,.001)):1;if(approach>.65)staggerJerry(now);}
+   if(!/stair/i.test(c.mesh.name)&&sprinting&&speed>(player===tom?1.2:.8)&&(player===tom||(!climbSide&&!(xHeld||pad?.buttons[0]?.pressed)))){const normalLength=Math.hypot(dx,dz);const approach=normalLength>0?-(velocity.x*dx+velocity.z*dz)/(normalLength*Math.max(speed,.001)):1;if(approach>.65)staggerJerry(now);}
    const ox=radius-Math.abs(dx),oz=radius-Math.abs(dz);
    if(dx===0&&dz===0){const edges=[player.position.x-c.minX,c.maxX-player.position.x,player.position.z-c.minZ,c.maxZ-player.position.z];const edge=edges.indexOf(Math.min(...edges));if(edge===0)player.position.x=c.minX-radius;else if(edge===1)player.position.x=c.maxX+radius;else if(edge===2)player.position.z=c.minZ-radius;else player.position.z=c.maxZ+radius;velocity.multiplyScalar(sprinting?.35:.85);}else if(ox<oz){player.position.x+=Math.sign(dx||velocity.x||1)*ox;velocity.x*=sprinting?-.22:0;}
    else{player.position.z+=Math.sign(dz||velocity.z||1)*oz;velocity.z*=sprinting?-.22:0;}
-   if(sprinting&&!climbSide&&!c.soft&&speed>activeMoveCap*.65)damageCharacter(player,5,now);
+   if(!/stair/i.test(c.mesh.name)&&sprinting&&!climbSide&&!c.soft&&speed>activeMoveCap*.65)damageCharacter(player,5,now);
    if(c.soft&&c.squish<.12)c.squish=Math.min(1.25,.55+Math.min(speed/moveCap,.8)*.7);
   }
  }
@@ -973,11 +973,19 @@ function animate(now){
  if(other.visible&&dist<minDist&&Math.abs(player.position.y-other.position.y)<.5){const nx=dx/(dist||1),nz=dz/(dist||1),push=minDist-dist;player.position.x+=nx*push;player.position.z+=nz*push;if(sprinting){velocity.x+=nx*.15;velocity.z+=nz*.15;}}
  if(player===jerry&&now<(jerry.userData.caughtUntil||0)){velocity.multiplyScalar(.80);jerry.rotation.y=tom.rotation.y;}
  if(speed>.025){const target=Math.atan2(velocity.x,velocity.z);player.rotation.y+=Math.atan2(Math.sin(target-player.rotation.y),Math.cos(target-player.rotation.y))*(1-Math.exp(-18*dt));}
- // Keep both beans rigid. The ramp lets Tom climb to the upper landing.
- const onStair=Math.abs(player.position.x-stairX)<.49&&player.position.z<=stairStart+.14&&player.position.z>=stairEnd-.14;
- if(onStair){const progress=THREE.MathUtils.clamp((stairStart-player.position.z)/4.6,0,1);player.position.y=progress*upperY;if(progress>=.995)upstairs=true;else if(progress<=.005)upstairs=false;}
- else if(upstairs){if(player===jerry)settleJerry(dt,upperY);else player.position.y=upperY;if(Math.abs(player.position.x-stairX)<.58&&Math.abs(player.position.z)<2.3){player.position.x=stairX-.62;}}
- else if(player===jerry)settleJerry(dt,0);else player.position.y=0;
+ // Stair traversal: enter only from either landing; solid sides without impact damage.
+ const stairHalf=.49,stairRadius=player===tom?.105:.035;
+ const stairInside=p=>Math.abs(p.x-stairX)<stairHalf&&p.z<stairStart&&p.z>stairEnd;
+ const wasStair=stairInside(previousPosition),wantStair=stairInside(player.position);
+ const fromBottom=previousPosition.z>=stairStart-.015&&previousPosition.y<.20;
+ const fromTop=previousPosition.z<=stairEnd+.015&&previousPosition.y>upperY-.20;
+ if(wantStair&&!wasStair&&!fromBottom&&!fromTop){player.position.x=previousPosition.x<stairX?stairX-stairHalf-stairRadius:stairX+stairHalf+stairRadius;velocity.x=0;}
+ if(wasStair&&player.position.z>stairEnd&&player.position.z<stairStart){player.position.x=THREE.MathUtils.clamp(player.position.x,stairX-stairHalf+stairRadius,stairX+stairHalf-stairRadius);}
+ const onStair=stairInside(player.position);
+ if(onStair){const progress=THREE.MathUtils.clamp((stairStart-player.position.z)/4.6,0,1);player.position.y=progress*upperY;}
+ else{if(wasStair){if(player.position.z<=stairEnd)upstairs=true;else if(player.position.z>=stairStart)upstairs=false;}
+ if(upstairs){if(player===jerry)settleJerry(dt,upperY);else player.position.y=upperY;}
+ else if(player===jerry)settleJerry(dt,0);else player.position.y=0;}
  mobilityClimb(dt,pad,px,py,speed);
  const bouncePressed=!!pad?.buttons[0]?.pressed||xHeld;const jp=jerry.position;if(player===jerry&&!climbSide&&!climbMantle&&jp.x>-5.65&&jp.x<-3.75&&jp.z>3.82&&jp.z<4.48&&jp.y>.60&&jp.y<.76&&bouncePressed&&!sofaBounceHeld){sofaBounceV=3.2;climbFall=0;cartoonSfx('spring');}sofaBounceHeld=bouncePressed;
  if(player===jerry&&now>wallPortalCooldown&&player.position.x<-6.73&&Math.abs(player.position.z-3.15)<.13&&player.position.y<.15){enterWall(now);return;}
