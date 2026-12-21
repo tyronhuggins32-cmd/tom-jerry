@@ -109,12 +109,29 @@ function makeTom(){
  const eyeWhite=mat(0xfffdf0,.32),iris=mat(0xd5b34e,.32),black=mat(0x17191f,.22),noseMat=mat(0xc97986,.4);
  const whiskerMat=mat(0x303946,.8);
  const spherePart=(parent,x,y,z,sx,sy,sz,material)=>sphere(parent,x,y,z,sx,sy,sz,material);
- // Pear-shaped torso, pale chest bib and belly.
- spherePart(g,0,1.08,0,.355,.84,.265,fur);
- spherePart(g,0,1.55,0,.325,.34,.25,fur);
- spherePart(g,0,.78,.015,.30,.30,.235,fur);
- spherePart(g,0,1.25,.225,.225,.57,.072,whiteFur);
- spherePart(g,0,.77,.225,.205,.31,.062,whiteFur);
+ // Anatomical torso: one continuous tapered cat silhouette instead of stacked bean spheres.
+ // The broad rib cage narrows into a waist, then rounds into the pelvis.
+ const torso=new THREE.Group();torso.position.set(0,1.18,0);g.add(torso);
+ const torsoProfile=[
+  new THREE.Vector2(.205,-.65),new THREE.Vector2(.265,-.57),
+  new THREE.Vector2(.29,-.42),new THREE.Vector2(.255,-.20),
+  new THREE.Vector2(.245,.02),new THREE.Vector2(.30,.23),
+  new THREE.Vector2(.385,.43),new THREE.Vector2(.365,.55),
+  new THREE.Vector2(.285,.64),new THREE.Vector2(.18,.68)
+ ];
+ const torsoMesh=new THREE.Mesh(new THREE.LatheGeometry(torsoProfile,32),fur);
+ torsoMesh.scale.z=.76;torsoMesh.castShadow=true;torsoMesh.receiveShadow=true;torso.add(torsoMesh);
+ // Rounded shoulder caps and subtle hip transitions make the silhouette feel jointed.
+ for(const side of [-1,1]){
+  const shoulder=spherePart(torso,side*.285,.43,0,.16,.20,.205,fur);shoulder.rotation.z=-side*.12;
+  spherePart(torso,side*.16,-.43,0,.17,.22,.205,fur);
+ }
+ // A single shaped chest/belly bib follows the front of the rib cage.
+ const bib=spherePart(torso,0,.015,.205,.205,.56,.045,whiteFur);
+ bib.scale.set(.205,.56,.045);
+ const lowerBib=spherePart(torso,0,-.43,.17,.175,.22,.045,whiteFur);
+ // Small throat tuft connects the chest cleanly to the head.
+ spherePart(torso,0,.59,.14,.13,.15,.09,whiteFur);
  // Head, cheeks and muzzle are separate sculpted forms.
  const head=new THREE.Group();head.position.set(0,2.06,.04);g.add(head);
  spherePart(head,0,0,0,.57,.55,.45,fur);
@@ -213,7 +230,7 @@ function makeTom(){
  for(const [x,y,z] of [[.3,-.01,-.4],[.62,.15,-.67],[.92,.38,-.86]]){
   const band=spherePart(tailRoot,x,y,z,.07,.07,.07,furDark);
  }
- g.userData={head,eyes,arms,legs,tailRoot,torso:g.children.find(o=>o.isMesh&&o.position.y===1.08),blinkAt:2.1,blinkDuration:0,lastBlinkTime:0,step:0,walkBlend:0,walkPhase:0,lastAnimTime:0};
+ g.userData={head,eyes,arms,legs,tailRoot,torso,blinkAt:2.1,blinkDuration:0,lastBlinkTime:0,step:0,walkBlend:0,walkPhase:0,lastAnimTime:0};
  return g;
 }
 function animateTom(tom,time,speed){
@@ -227,11 +244,11 @@ function animateTom(tom,time,speed){
  const phase=d.walkPhase,stride=Math.sin(phase),sway=Math.sin(phase)*.075*blend;
  d.head.rotation.z=sway*.24+Math.sin(time*1.2)*.012;
  d.head.rotation.x=Math.sin(phase+1.1)*.025*blend+Math.sin(time*.65)*.012;
- d.head.rotation.y=Math.sin(time*.55)*.025;
+ d.head.rotation.y=Math.sin(time*.55)*.025;\n d.torso.scale.set(1,1+Math.sin(time*1.35)*.006,1);
  d.head.position.y=2.06+Math.max(0,Math.sin(phase*2))*.014*blend;
- d.torso.rotation.z=sway*.55;
- d.torso.rotation.x=-.055*blend+Math.sin(phase+Math.PI/2)*.025*blend;
- d.torso.position.y=1.08+Math.max(0,Math.sin(phase*2))*.012*blend;
+ d.torso.rotation.z=sway*.48;\n d.torso.rotation.y=Math.sin(phase*.5)*.025*blend;
+ d.torso.rotation.x=-.045*blend+Math.sin(phase+Math.PI/2)*.035*blend;
+ d.torso.position.y=1.18+Math.max(0,Math.sin(phase*2))*.012*blend;
  for(const {arm,fore,side} of d.arms){
   const swing=-stride*side;
   arm.rotation.x=THREE.MathUtils.lerp(0,swing*.72,blend);
