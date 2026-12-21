@@ -163,10 +163,14 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  st.phase=(st.phase+dt*st.hz*2*Math.PI)%(2*Math.PI);
  const p=st.phase,b=st.blend,r=st.run;
  st.walkClock=(st.walkClock??0)+(moving?dt:0);
- const styles=[[1,.065,.38,.025,.07],[1.12,.085,.48,-.025,.09],[.78,.10,.22,.14,.035],[.92,.045,.27,.06,.045],[1.06,.075,.42,.02,.08]];
- const style=speed<.10?styles[2]:[.92,.065,.38,-.045,.09];
- st.gait??=styles[0].slice();for(let j=0;j<5;j++)st.gait[j]=smooth(st.gait[j],style[j]*(1-r)+styles[0][j]*r,3);
- const [stride,lift,arm,posture,twist]=st.gait;
+ const names=["Classic strut","Breezy stroll","Shoulder swagger","Quick little steps","Carefree saunter","Tiptoe stroll","Proud parade","Playful bounce","Lazy shuffle","Curious stroll","Sly sneak","Happy skip-step","Hip sway","Brisk walk","Relaxed swing"];
+ const styles=[[.92,.065,.38,-.045,.09,1,1],[1,.045,.30,-.06,.07,.8,.8],[.89,.065,.34,-.035,.14,1.35,1.1],[.68,.05,.29,.025,.05,.65,1.3],[1.05,.04,.26,-.07,.08,1.1,.75],[.65,.10,.20,.07,.04,.55,.85],[1.08,.075,.44,-.09,.10,1.1,.95],[.90,.10,.43,-.04,.09,1.05,1.2],[.75,.025,.18,.045,.05,.7,.65],[.82,.06,.25,.04,.10,.9,.9],[.70,.085,.19,.10,.06,.65,.8],[.95,.12,.46,-.03,.12,1.2,1.15],[.86,.055,.32,-.04,.13,1.5,1],[1.12,.065,.48,.025,.08,.75,1.3],[1,.045,.42,-.055,.07,.95,.85]];
+ if(st.walkIndex===undefined){st.walkIndex=0;st.walkElapsed=0;st.walkBag=[];}
+ if(moving&&r<.3){st.walkElapsed+=dt;if(st.walkElapsed>4.5){if(!st.walkBag.length){st.walkBag=names.map((_,i)=>i).filter(i=>i!==st.walkIndex);for(let i=st.walkBag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[st.walkBag[i],st.walkBag[j]]=[st.walkBag[j],st.walkBag[i]];}}st.walkIndex=st.walkBag.pop();st.walkElapsed=0;}}
+ const style=speed<.10?styles[5]:styles[st.walkIndex];
+ st.gait??=styles[0].slice();for(let j=0;j<7;j++)st.gait[j]=smooth(st.gait[j],style[j]*(1-r)+styles[0][j]*r,3);
+ const [stride,lift,arm,posture,twist,swayGain,tailGain]=st.gait;
+ root.userData.walkAnimation=names[st.walkIndex];
  const joy=b*(1-r)*Math.min(1,speed/.24), bounce=(1-Math.cos(2*p-.35))*.5;
  const yaw=root.rotation.y;
  const turn=Math.atan2(Math.sin(yaw-(st.yaw??yaw)),Math.cos(yaw-(st.yaw??yaw)))/Math.max(dt,.001);
@@ -210,8 +214,8 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  tailPivot.rotation.y=Math.sin(p-.8)*(.08+.06*r)*b+.15*Math.sin(p-1.2)*joy+lag;
  tailPivot.rotation.x=Math.cos(p-.65)*(.025*b+.12*joy);
  // Side-to-side strut: transfer weight over the planted foot, counter-rotate shoulders.
- const strut=joy, sway=Math.sin(p-.45), roll=.115*sway*strut;
- body.position.x+=.035*sway*strut;
+ const strut=joy, sway=Math.sin(p-.45), roll=.115*sway*strut*swayGain;
+ body.position.x+=.035*sway*strut*swayGain;
  body.position.y-=.018*bounce*strut;
  body.rotation.z=bank-roll;
  body.rotation.y=Math.sin(p-.8)*(.10*strut+.07*r*b);
@@ -219,7 +223,7 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  head.rotation.y-=.045*Math.sin(p-.8)*strut;
  for(let i=0;i<2;i++){
   const side=i?1:-1,q=p+i*Math.PI;
-  arms[i].rotation.x=Math.cos(q+.22)*(.38+.28*r)*b;
+  arms[i].rotation.x=Math.cos(q+.22)*(arm+.28*r)*b;
   arms[i].rotation.z=side*(.23-.07*b+.045*r);
   elbows[i].rotation.x=-.12-.40*r-.24*Math.max(0,Math.cos(q))*b;
   legs[i].position.x=side*.136+.018*sway*strut;
@@ -270,6 +274,14 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  for(const deform of armSurfaces)deform();
  for(const deform of legSurfaces)deform();
  tailPivot.rotation.y+=pose[6]*w*Math.sin(t*4);
+ // Traveling wave bends the tail progressively from root to tip.
+ const tailMesh=root.userData.tail;
+ const points=[[0,0,0],[-.12,-.11,-.23],[-.36,-.16,-.46],[-.62,-.10,-.68],[-.83,-.02,-.74]];
+ const attr=tailMesh.geometry.attributes.position;
+ if(!tailMesh.userData.restPositions)tailMesh.userData.restPositions=attr.array.slice();
+ const rest=tailMesh.userData.restPositions;
+ for(let j=0;j<attr.count;j++){const x=rest[j*3],y=rest[j*3+1],z=rest[j*3+2],u=Math.min(1,Math.hypot(x,z)/1.11),amp=u*u*b*tailGain;attr.setXYZ(j,x+.12*amp*Math.sin(p-u*3.8),y+.075*amp*Math.sin(p-u*4.6+.7),z-.045*amp*Math.cos(p-u*3.8));}
+ attr.needsUpdate=true;tailMesh.geometry.computeVertexNormals();tailMesh.frustumCulled=false;
  root.userData.idleAnimation=jerryIdleNames[k];
  root.position.y=jumpHeight;
 }
