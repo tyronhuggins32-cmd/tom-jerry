@@ -151,8 +151,8 @@ B('sink basin',-4.7,.97,-4.55,.55,.025,.4,mat(0x829da3));B('fridge',-1.0,.9,-4.4
 B('oven',-2.6,.46,-4.55,.7,.92,.65,ivory);B('oven glass',-2.6,.45,-4.2,.52,.38,.03,darkWood);
 for(const x of [-2.8,-2.4])for(const z of [-4.7,-4.4])cylinder(room,x,.94,z,.12,.12,.025,darkWood);
 // Dining room, full-sized table and chairs with open space underneath.
-legs(3.5,-2.6,1.45,.7,.73);B('dining table top',3.5,.77,-2.6,1.7,.08,.95,wood);
-for(const x of [2.9,4.1])for(const z of [-3.45,-1.75]){legs(x,z,.35,.35,.43);B('chair seat',x,.46,z,.43,.06,.43,wood);B('chair back',x,.73,z+(z<-2.6?-.19:.19),.43,.52,.055,wood);}
+legs(2.9,-2.6,1.45,.7,.73);B('dining table top',2.9,.77,-2.6,1.7,.08,.95,wood);
+for(const x of [2.3,3.5])for(const z of [-3.45,-1.75]){legs(x,z,.35,.35,.43);B('chair seat',x,.46,z,.43,.06,.43,wood);B('chair back',x,.73,z+(z<-2.6?-.19:.19),.43,.52,.055,wood);}
  // Bedroom and hall.
 legs(3.65,3.5,1.2,1.7,.23);B('bed frame',3.65,.29,3.5,1.4,.12,2,wood);B('bed mattress',3.65,.47,3.5,1.4,.24,2,ivory);B('bed duvet',3.65,.61,3.8,1.42,.08,1.45,red);B('bed pillow',3.65,.65,2.75,.85,.13,.4,ivory);B('bed headboard',3.65,.65,2.48,1.45,.85,.09,wood);
 B('wardrobe',6.45,1.05,4.3,.75,2.1,1.1,wood);
@@ -208,6 +208,10 @@ const throwPillow2=sphere(room,-3.98,.80,4.20,.22,.23,.09,mat(0xb76d52));throwPi
 const stairX=5.35, stairStart=2.30, stairEnd=-2.30, upperY=2.94;
 for(let i=0;i<18;i++){const z=stairStart-(i+.5)*(4.6/18),y=(i+1)*upperY/18;B('stair riser',stairX,y/2,z,1.02,y,4.6/18,ivory);B('stair tread',stairX,y-.022,z,1.10,.044,4.6/18+.025,wood);for(const side of [-1,1])B('stair baluster',stairX+side*.53,y+.39,z,.035,.78,.035,ivory);}
 for(const side of [-1,1]){const rail=B('stair handrail',stairX+side*.53,upperY/2+.79,0,.065,.065,Math.hypot(4.6,upperY),wood);if(rail?.rotation)rail.rotation.x=Math.atan2(upperY,4.6);}
+// Enclose the dining-facing side of the stairwell, leaving both landings open.
+B('stairwell partition',4.73,1.47,-1.15,.14,2.94,2.30,plaster);
+B('stairwell baseboard',4.64,.065,-1.15,.035,.13,2.30,ivory);
+B('stairwell partition',5.97,1.47,-1.15,.14,2.94,2.30,plaster);
 for(const z of [-5,5])B('upper wall',0,4.4,z,14,2.92,.14,plaster);
 for(const x of [-7,7])B('upper wall',x,4.4,0,.14,2.92,10,green);
 for(const [x,w] of [[-5,4],[-.7,2.4],[3.1,2.8]])B('upper partition',x,4.4,0,w,2.92,.14,plaster);
@@ -658,7 +662,7 @@ function animate(now){
  if(speed>.025){const target=Math.atan2(velocity.x,velocity.z);player.rotation.y+=Math.atan2(Math.sin(target-player.rotation.y),Math.cos(target-player.rotation.y))*(1-Math.exp(-18*dt));}
  // Keep both beans rigid. The ramp lets Tom climb to the upper landing.
  const onStair=Math.abs(player.position.x-stairX)<.49&&player.position.z<=stairStart+.14&&player.position.z>=stairEnd-.14;
- if(onStair){const progress=THREE.MathUtils.clamp((stairStart-player.position.z)/4.6,0,1);player.position.y=progress*upperY;upstairs=progress>.5;}
+ if(onStair){const progress=THREE.MathUtils.clamp((stairStart-player.position.z)/4.6,0,1);player.position.y=progress*upperY;if(progress>=.995)upstairs=true;else if(progress<=.005)upstairs=false;}
  else if(upstairs){player.position.y=upperY;if(Math.abs(player.position.x-stairX)<.58&&Math.abs(player.position.z)<2.3){player.position.x=stairX-.62;}}
  else player.position.y=0;
  // Only furniture and movable props deform on contact, then spring back with a soft wobble.
@@ -704,7 +708,7 @@ function animate(now){
  // Keep Tom's lowest paw geometry on the floor; gait bounce is upward only.
  const tomMoving=player===tom&&speed>.055;
  const tomPace=THREE.MathUtils.clamp(speed/1.65,0,1);
- tom.position.y=-.006+(tomMoving?Math.max(0,Math.sin(tom.userData.walkPhase*2))*.004*tom.userData.walkBlend:0)+(player===tom&&runHeld?Math.max(0,Math.sin(tom.userData.walkPhase*2.7))*.018:0);
+ tom.position.y=(player===tom?player.position.y:(tom.userData.upstairs?upperY:0))-.006+(tomMoving?Math.max(0,Math.sin(tom.userData.walkPhase*2))*.004*tom.userData.walkBlend:0)+(player===tom&&runHeld?Math.max(0,Math.sin(tom.userData.walkPhase*2.7))*.018:0);
  updateFollowCamera(dt,now,speed);
  tomShadow.position.set(tom.position.x,.003,tom.position.z);jerryShadow.position.set(jerry.position.x,.003,jerry.position.z);
  updateHealth();
