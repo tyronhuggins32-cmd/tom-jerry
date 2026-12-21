@@ -485,7 +485,7 @@ const tom=makeTom();tom.scale.setScalar(.205);
  const TOM_FOOT_CLEARANCE=.058;
  tom.position.set(-1,-.006,2);
 // Detailed, game-ready Jerry model with independent limb pivots.
-const {createJerryModel,animateJerry}=await import("./models/jerry-model.js?v=surface43");
+const {createJerryModel,animateJerry}=await import("./models/jerry-model.js?v=mantle44");
 function makeJerry(){const model=createJerryModel(THREE);scene.add(model);return model;}
 const jerry=makeJerry();jerry.position.set(-6.1,0,3.15);jerry.scale.setScalar(.075);
 // A soft shadow contact plane under the characters.
@@ -666,7 +666,7 @@ function furnitureSupport(p,floor){let top=floor;for(const c of colliders){if(c.
 function settleJerry(dt,floor){const p=jerry.position;if(climbSide||climbMantle)return;const top=furnitureSupport(p,floor);if(p.y>top+.005){climbFall+=dt*5;p.y=Math.max(top,p.y-climbFall*dt);}else{p.y=top;climbFall=0;}}
 function mobilityClimb(dt,pad,px,py,speed){
  const held=player===jerry&&(xHeld||!!pad?.buttons[0]?.pressed);
- if(climbMantle){const m=climbMantle;m.t=Math.min(1,m.t+dt*4);const u=m.t*m.t*(3-2*m.t);jerry.position.lerpVectors(m.from,m.to,u);jerry.position.y+=Math.sin(Math.PI*u)*.045;velocity.set(0,0,0);if(m.t>=1){climbMantle=null;climbSide=null;climbExhausted=true;}return;}
+ if(climbMantle){const m=climbMantle;m.t=Math.min(1,m.t+dt*2.4);jerry.userData.mantleProgress=m.t;const u=m.t*m.t*(3-2*m.t);jerry.position.lerpVectors(m.from,m.to,u);jerry.position.y+=Math.sin(Math.PI*u)*.045;velocity.set(0,0,0);if(m.t>=1){climbMantle=null;climbSide=null;climbExhausted=true;}return;}
  if(!held){climbSide=null;climbTime=0;climbY=0;climbExhausted=false;jerry.rotation.x=0;return;}if(climbExhausted)return;
  const p=jerry.position;
  if(!climbSide&&climbTime<6){
@@ -688,7 +688,7 @@ function mobilityClimb(dt,pad,px,py,speed){
  p[axis]=value+sign*.045;p[otherAxis]=THREE.MathUtils.clamp(p[otherAxis]+px*dt*.35,otherAxis==='x'?c.minX:c.minZ,otherAxis==='x'?c.maxX:c.maxZ);
  p.y=climbBase+climbY;
  if(py<-.15&&p.y>=climbHeight-.025&&climbHeight< (upstairs?upperY:0)+2.65){
- const target=p.clone();target[axis]=value-sign*Math.min(.095,(axis==='x'?c.maxX-c.minX:c.maxZ-c.minZ)*.5);target.y=climbHeight+.005;
+ const target=p.clone();target[axis]=value-sign*Math.min(.14,(axis==='x'?c.maxX-c.minX:c.maxZ-c.minZ)*.5);target.y=climbHeight+.005;
  climbMantle={from:p.clone(),to:target,t:0};climbFall=0;
  }
  jerry.rotation.set(0,axis==='x'?-sign*Math.PI/2:sign>0?Math.PI:0,0,'YXZ');velocity.set(0,0,0);
@@ -918,7 +918,7 @@ function animate(now){
    c.mesh.rotation.x=c.baseRotation.x+Math.cos(now*.02+c.phase)*amount*.07;
   }
  }
- if(player===jerry){const ground=player.position.y;animateJerry(jerry,now*.001,(climbSide||climbMantle)?"climb":sprinting&&speed>.12?"run":speed>.025?"walk":"idle",0,climbMantle?1.2:climbSide?Math.hypot(px,py)*.9:speed);jerry.position.y+=ground;}else if(!mpActive){const ground=jerry.position.y;animateJerry(jerry,now*.001,"idle");jerry.position.y=ground;}
+ if(player===jerry){const ground=player.position.y;animateJerry(jerry,now*.001,climbMantle?"mantle":climbSide?"climb":sprinting&&speed>.12?"run":speed>.025?"walk":"idle",0,climbMantle?1.2:climbSide?Math.hypot(px,py)*.9:speed);jerry.position.y+=ground;}else if(!mpActive){const ground=jerry.position.y;animateJerry(jerry,now*.001,"idle");jerry.position.y=ground;}
  if(player===tom||!mpActive)animateTom(tom,now*.001,player===tom?speed:0,player===tom&&runHeld);
  // Keep Tom's lowest paw geometry on the floor; gait bounce is upward only.
  const tomMoving=player===tom&&speed>.055;
