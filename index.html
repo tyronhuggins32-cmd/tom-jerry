@@ -661,12 +661,15 @@ function mobilityUpdate(now,pad){
  if(eat&&!interactHeld)eatMobilityCheese();if(sw&&!mobilityUpdate.sw)useRoomSwitch();interactHeld=eat;mobilityUpdate.sw=sw;
  const slot=document.querySelector('#jerryHotbar button');if(slot){slot.textContent=cheeseStock?'🧀 '+cheeseStock:'·';slot.onclick=eatMobilityCheese;}
 }
-let climbBase=0,climbHeight=0;
+let climbBase=0,climbHeight=0,climbExhausted=false,climbFall=0,climbMantle=null;
+function furnitureSupport(p,floor){let top=floor;for(const c of colliders){if(c.maxY<=p.y+.065&&c.maxY>top&&p.x>c.minX-.018&&p.x<c.maxX+.018&&p.z>c.minZ-.018&&p.z<c.maxZ+.018)top=c.maxY;}return top;}
+function settleJerry(dt,floor){const p=jerry.position;if(climbSide||climbMantle)return;const top=furnitureSupport(p,floor);if(p.y>top+.005){climbFall+=dt*5;p.y=Math.max(top,p.y-climbFall*dt);}else{p.y=top;climbFall=0;}}
 function mobilityClimb(dt,pad,px,py,speed){
  const held=player===jerry&&(xHeld||!!pad?.buttons[0]?.pressed);
- if(!held){climbSide=null;climbTime=0;climbY=0;jerry.rotation.x=0;return;}
+ if(climbMantle){const m=climbMantle;m.t=Math.min(1,m.t+dt*4);const u=m.t*m.t*(3-2*m.t);jerry.position.lerpVectors(m.from,m.to,u);jerry.position.y+=Math.sin(Math.PI*u)*.045;velocity.set(0,0,0);if(m.t>=1){climbMantle=null;climbSide=null;climbExhausted=true;}return;}
+ if(!held){climbSide=null;climbTime=0;climbY=0;climbExhausted=false;jerry.rotation.x=0;return;}if(climbExhausted)return;
  const p=jerry.position;
- if(!climbSide&&climbTime<2){
+ if(!climbSide&&climbTime<6){
  const candidates=[];
  for(const c of colliders){if(c.maxY-p.y<.09||c.minY>p.y+.15)continue;
  const x=THREE.MathUtils.clamp(p.x,c.minX,c.maxX),z=THREE.MathUtils.clamp(p.z,c.minZ,c.maxZ),d=Math.hypot(p.x-x,p.z-z);if(d>.16)continue;
@@ -679,11 +682,16 @@ function mobilityClimb(dt,pad,px,py,speed){
  if(climbSide){climbBase=p.y;climbY=0;climbHeight=climbSide.c.maxY; jerry.userData.climbStyle=climbSide.style;}
  }
  if(!climbSide)return;
- climbTime+=dt;if(!cheesePower&&climbTime>2){climbSide=null;return;}
+ climbTime+=dt;if(!cheesePower&&climbTime>6){climbSide=null;climbExhausted=true;return;}
  const {axis,value,sign,c}=climbSide,otherAxis=axis==='x'?'z':'x';
  climbY=THREE.MathUtils.clamp(climbY-py*dt*(cheesePower?1.5:.85),0,Math.max(0,climbHeight-climbBase));
  p[axis]=value+sign*.045;p[otherAxis]=THREE.MathUtils.clamp(p[otherAxis]+px*dt*.35,otherAxis==='x'?c.minX:c.minZ,otherAxis==='x'?c.maxX:c.maxZ);
- p.y=climbBase+climbY;jerry.rotation.set(0,axis==='x'?-sign*Math.PI/2:sign>0?Math.PI:0,0,'YXZ');velocity.set(0,0,0);
+ p.y=climbBase+climbY;
+ if(py<-.15&&p.y>=climbHeight-.025&&climbHeight< (upstairs?upperY:0)+2.65){
+ const target=p.clone();target[axis]=value-sign*Math.min(.095,(axis==='x'?c.maxX-c.minX:c.maxZ-c.minZ)*.5);target.y=climbHeight+.005;
+ climbMantle={from:p.clone(),to:target,t:0};climbFall=0;
+ }
+ jerry.rotation.set(0,axis==='x'?-sign*Math.PI/2:sign>0?Math.PI:0,0,'YXZ');velocity.set(0,0,0);
 }
 // Hand-drawn cartoon impact halo shared by both characters.
 let staggerUntil=0,staggerStart=0,staggerActor=null,staggerVariant=0,staggerBag=[];
@@ -841,6 +849,7 @@ function animate(now){
  const speed=velocity.length();cartoonAudioFrame(now,speed);
  const radius=player===tom?.105:.035;
  for(const c of colliders){
+  if(player===jerry&&(climbSide||climbMantle))continue;
   if(c.maxY<player.position.y+.015||c.minY>player.position.y+(player===tom?.50:.14))continue;
   const nx=THREE.MathUtils.clamp(player.position.x,c.minX,c.maxX);
   const nz=THREE.MathUtils.clamp(player.position.z,c.minZ,c.maxZ);
@@ -867,8 +876,8 @@ function animate(now){
  // Keep both beans rigid. The ramp lets Tom climb to the upper landing.
  const onStair=Math.abs(player.position.x-stairX)<.49&&player.position.z<=stairStart+.14&&player.position.z>=stairEnd-.14;
  if(onStair){const progress=THREE.MathUtils.clamp((stairStart-player.position.z)/4.6,0,1);player.position.y=progress*upperY;if(progress>=.995)upstairs=true;else if(progress<=.005)upstairs=false;}
- else if(upstairs){player.position.y=upperY;if(Math.abs(player.position.x-stairX)<.58&&Math.abs(player.position.z)<2.3){player.position.x=stairX-.62;}}
- else player.position.y=0;
+ else if(upstairs){if(player===jerry)settleJerry(dt,upperY);else player.position.y=upperY;if(Math.abs(player.position.x-stairX)<.58&&Math.abs(player.position.z)<2.3){player.position.x=stairX-.62;}}
+ else if(player===jerry)settleJerry(dt,0);else player.position.y=0;
  mobilityClimb(dt,pad,px,py,speed);
  if(player===jerry&&now>wallPortalCooldown&&player.position.x<-6.73&&Math.abs(player.position.z-3.15)<.13&&player.position.y<.15){enterWall(now);return;}
  // Only furniture and movable props deform on contact, then spring back with a soft wobble.
@@ -909,7 +918,7 @@ function animate(now){
    c.mesh.rotation.x=c.baseRotation.x+Math.cos(now*.02+c.phase)*amount*.07;
   }
  }
- if(player===jerry){const ground=player.position.y;animateJerry(jerry,now*.001,climbSide?"climb":sprinting&&speed>.12?"run":speed>.025?"walk":"idle",0,climbSide?Math.hypot(px,py)*.9:speed);jerry.position.y+=ground;}else if(!mpActive){const ground=jerry.position.y;animateJerry(jerry,now*.001,"idle");jerry.position.y=ground;}
+ if(player===jerry){const ground=player.position.y;animateJerry(jerry,now*.001,(climbSide||climbMantle)?"climb":sprinting&&speed>.12?"run":speed>.025?"walk":"idle",0,climbMantle?1.2:climbSide?Math.hypot(px,py)*.9:speed);jerry.position.y+=ground;}else if(!mpActive){const ground=jerry.position.y;animateJerry(jerry,now*.001,"idle");jerry.position.y=ground;}
  if(player===tom||!mpActive)animateTom(tom,now*.001,player===tom?speed:0,player===tom&&runHeld);
  // Keep Tom's lowest paw geometry on the floor; gait bounce is upward only.
  const tomMoving=player===tom&&speed>.055;
