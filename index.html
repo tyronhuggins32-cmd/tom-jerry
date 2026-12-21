@@ -166,6 +166,41 @@ upholstered('sofa back',-4.7,.83,4.60,2.05,.66,.24,green,.22);
 for(const x of [-5.72,-3.68]){upholstered('sofa arm',x,.56,4.24,.24,.43,.83,green,.12);const roll=sphere(room,x,.76,4.22,.17,.15,.44,green);roll.name='sofa rolled arm';}
 for(const x of [-5.32,-4.7,-4.08]){upholstered('sofa spring cushion',x,.58,4.17,.55,.14,.64,mat(0xadc2a0),.065);const back=upholstered('sofa back cushion',x,.88,4.43,.55,.45,.19,mat(0xadc2a0),.14);back.rotation.x=-.12;}
 
+legs(-4.5,2.7,1.05,.5,.43);upholstered('table top',-4.5,.46,2.7,1.25,.06,.7,wood);
+legs(-6.35,1.1,.5,.3,.5);upholstered('radio cabinet',-6.35,.76,1.1,.7,.52,.45,darkWood);B('radio grille',-6.35,.76,1.35,.48,.3,.03,ivory);
+// Kitchen: checkerboard, period refrigerator, counters and stove.
+
+for(const x of [-5.7,-4.7,-3.7]){upholstered('kitchen cabinet',x,.44,-4.55,.98,.88,.65,ivory);upholstered('countertop',x,.92,-4.55,1,.08,.72,wood);B('cabinet handle',x+.3,.62,-4.19,.15,.035,.035,gold);}
+B('sink basin',-4.7,.97,-4.55,.55,.025,.4,mat(0x829da3));upholstered('fridge',-1.0,.9,-4.45,.78,1.8,.85,ivory);B('fridge handle',-1.25,1.05,-3.99,.045,.35,.05,gold);
+upholstered('oven',-2.6,.46,-4.55,.7,.92,.65,ivory);B('oven glass',-2.6,.45,-4.2,.52,.38,.03,darkWood);
+for(const x of [-2.8,-2.4])for(const z of [-4.7,-4.4])cylinder(room,x,.94,z,.12,.12,.025,darkWood);
+// Dining room, full-sized table and chairs with open space underneath.
+legs(2.9,-2.6,1.45,.7,.73);upholstered('dining table top',2.9,.77,-2.6,1.7,.08,.95,wood);
+for(const x of [2.3,3.5])for(const z of [-3.45,-1.75]){legs(x,z,.35,.35,.43);upholstered('chair seat',x,.46,z,.43,.06,.43,wood);upholstered('chair back',x,.73,z+(z<-2.6?-.19:.19),.43,.52,.055,wood);}
+ // Bedroom and hall.
+legs(3.65,3.5,1.2,1.7,.23);upholstered('bed frame',3.65,.29,3.5,1.4,.12,2,wood);upholstered('bed mattress',3.65,.47,3.5,1.4,.24,2,ivory);upholstered('bed duvet',3.65,.61,3.8,1.42,.08,1.45,red);upholstered('bed pillow',3.65,.65,2.75,.85,.13,.4,ivory);upholstered('bed headboard',3.65,.65,2.48,1.45,.85,.09,wood);
+upholstered('wardrobe',6.45,1.05,4.3,.75,2.1,1.1,wood);
+ // Mouse-sized alcove with arched black entrance and tiny furniture.
+const hole=new THREE.Group();hole.position.set(-6.88,0,3.15);hole.rotation.y=Math.PI/2;room.add(hole);
+const shape=new THREE.Shape();shape.moveTo(-.095,0);shape.lineTo(.095,0);shape.lineTo(.095,.10);shape.absarc(0,.10,.095,0,Math.PI,false);shape.lineTo(-.095,0);
+const hm=new THREE.Mesh(new THREE.ShapeGeometry(shape),new THREE.MeshBasicMaterial({color:0x241b17}));hole.add(hm);
+B('mouse rug',-6.6,.007,3.15,.35,.014,.24,red);
+
+ // Raised cabinet panels, brass knobs, appliance trim and turned furniture details.
+ for(const x of [-5.7,-4.7,-3.7]){
+ for(const dx of [-.24,.24]){upholstered('cabinet raised door',x+dx,.42,-4.185,.42,.66,.045,ivory,.045);B('cabinet inset panel',x+dx,.42,-4.145,.30,.49,.018,cream);sphere(room,x+dx+.12,.47,-4.12,.035,.035,.025,gold);}
+ upholstered('upper cupboard raised panel',x,1.82,-4.45,.80,.49,.035,cream,.035);
+ }
+ upholstered('fridge upper door',-1,1.38,-3.99,.70,.70,.08,ivory,.12);
+ upholstered('fridge lower door',-1,.51,-3.99,.70,.95,.08,ivory,.12);
+ B('fridge chrome divider',-1,.99,-3.93,.68,.025,.025,gold);
+ for(let k=0;k<4;k++)sphere(room,-2.85+k*.16,.80,-4.17,.035,.035,.025,darkWood);
+ const faucet=new THREE.Mesh(new THREE.TorusGeometry(.095,.018,10,24,Math.PI),gold);faucet.position.set(-4.7,1.10,-4.78);faucet.rotation.y=Math.PI/2;room.add(faucet);
+ for(const x of [2.3,3.5])for(const z of [-3.45,-1.75]){upholstered('chair padded seat',x,.51,z,.38,.07,.38,red,.04);for(const dx of [-.13,.13])B('chair back spindle',x+dx,.76,z+(z<-2.6?-.23:.23),.035,.45,.035,darkWood);}
+ for(const z of [4.03,4.57]){upholstered('wardrobe door',6.04,1.08,z,.055,1.83,.49,woodLight,.025);sphere(room,5.99,1.04,z,.025,.04,.04,gold);}
+ for(const x of [-6.51,-6.19])sphere(room,x,.66,1.38,.055,.055,.035,gold);
+ for(const x of [-4.95,-4.05])B('coffee table apron',x,.37,2.7,.055,.12,.55,darkWood);
+
 B('rug border',-3.7,.005,2.5,4.35,.002,2.95,mat(0xc77a55));
 B('rug center',-3.7,.007,2.5,4.12,.002,2.72,red);
 for(const x of [-5.7,-4.7,-3.7]){B('upper cupboard',x,1.82,-4.7,.96,.62,.42,ivory);B('upper cupboard handle',x+.32,1.7,-4.47,.035,.14,.035,gold);}
