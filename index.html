@@ -171,7 +171,8 @@ function makeTom(){
     const stripe=spherePart(arm,side*(.025+mark*.008),-.22-mark*.055,.071,.058,.018,.012,furDark);
     stripe.rotation.z=side*.18;
    }
-  const elbow=new THREE.Group();elbow.position.set(0,-.48,0);arm.add(elbow);\n   const fore=new THREE.Group();fore.position.set(side*.04,-.03,.02);elbow.add(fore);
+  const elbow=new THREE.Group();elbow.position.set(0,-.48,0);arm.add(elbow);
+   const fore=new THREE.Group();fore.position.set(side*.04,-.03,.02);elbow.add(fore);
   const lower=new THREE.Mesh(new THREE.CapsuleGeometry(.063,.40,5,10),furLight);lower.position.y=-.22;lower.castShadow=true;fore.add(lower);
   // Padded palm, separate fingers, thumb, knuckle creases and tiny claws.
   spherePart(fore,0,-.435,.045,.145,.11,.15,whiteFur);
@@ -193,7 +194,9 @@ function makeTom(){
     const tuft=spherePart(leg,side*.035,-.19-stripe*.055,.078,.052,.016,.012,furDark);
     tuft.rotation.z=side*.2;
    }
-  const knee=new THREE.Group();knee.position.set(0,-.34,.015);leg.add(knee);\n   spherePart(knee,0,0,.012,.078,.085,.082,fur);\n   const shin=new THREE.Group();shin.position.set(0,0,0);knee.add(shin);
+  const knee=new THREE.Group();knee.position.set(0,-.34,.015);leg.add(knee);
+   spherePart(knee,0,0,.012,.078,.085,.082,fur);
+   const shin=new THREE.Group();shin.position.set(0,0,0);knee.add(shin);
   const calf=new THREE.Mesh(new THREE.CapsuleGeometry(.071,.29,5,10),furLight);calf.position.y=-.155;calf.castShadow=true;shin.add(calf);
   // Broad soft paws with individual toes, pads and small claws.
   const foot=new THREE.Group();foot.position.set(0,-.30,.08);shin.add(foot);
@@ -254,7 +257,8 @@ function animateTom(tom,time,speed){
   const swing=stride*side,lift=Math.max(0,swing);
   leg.rotation.x=THREE.MathUtils.lerp(0,swing*.50,blend);
   leg.position.y=.78+lift*.045*blend;
-  shin.rotation.x=THREE.MathUtils.lerp(0,Math.max(0,-swing)*1.02,blend);\n   knee.rotation.z=side*(Math.sin(phase-.45)*.018*blend);
+  shin.rotation.x=THREE.MathUtils.lerp(0,Math.max(0,-swing)*1.02,blend);
+   knee.rotation.z=side*(Math.sin(phase-.45)*.018*blend);
   foot.rotation.x=THREE.MathUtils.lerp(0,-.08+lift*.34,blend);
   foot.position.y=-.30+lift*.035*blend;
    foot.rotation.z=side*(Math.sin(phase-.6)*.025*blend+Math.sin(time*7+side)*.006);
