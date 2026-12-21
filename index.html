@@ -243,49 +243,113 @@ for(let i=0;i<12;i++){
 }
 const detailRail=box(decor,'stair handrail',15.27,3.65,7.14,.15,.15,11.6,darkWood);detailRail.rotation.x=Math.atan2(5.35,11.2);
 
-// Bean character made from distinct 3D body, face, arms, feet and tail.
-function makeBean(kind){
+// Tom is rebuilt as a classic gray-blue cartoon cat: pointed ears, white muzzle and paws,
+// yellow eyes, whiskers, striped tail and articulated limbs (not a bean-shaped body).
+function makeTom(){
  const g=new THREE.Group();scene.add(g);
- const isTom=kind==='tom';
- const bodyMat=mat(isTom?0x8196aa:0xb97842,.56);
- const lightMat=mat(isTom?0xb6c5d2:0xe5b16f,.58);
- const darkMat=mat(isTom?0x4d6277:0x774126);
- const white=mat(0xffffff,.35),pupil=mat(0x17202a,.25),nose=mat(isTom?0x3d3135:0x9d5145);
- sphere(g,0,.82,0,isTom?.48:.39,isTom?.72:.57,isTom?.38:.34,bodyMat);
- // lighter belly patch on the front
- sphere(g,0,.77,.335,isTom?.29:.24,isTom?.43:.12,.055,lightMat);
- // eyes, placed on the forward (+Z) side
- for(const x of (isTom?[-.17,.17]:[-.13,.13])){
-  sphere(g,x,1.13,.325,.115,.15,.075,white);
-  sphere(g,x+.018,1.12,.39,.048,.085,.035,pupil);
- }
- sphere(g,0,.98,.405,.075,.055,.05,nose);
- // smile curve made from a small curved tube
- const smilePts=[new THREE.Vector3(-.1,.91,.39),new THREE.Vector3(0,.875,.43),new THREE.Vector3(.1,.91,.39)];
- const smile=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(smilePts),12,.012,6,false),darkMat);g.add(smile);
- // Arms are capsule-shaped and attached at shoulder height.
+ const fur=mat(0x687b91,.78),furLight=mat(0x91a1b4,.78),furDark=mat(0x39485c,.82);
+ const whiteFur=mat(0xe8e8e4,.86),innerEar=mat(0xc98291,.72);
+ const eyeWhite=mat(0xfffdf0,.32),iris=mat(0xd5b34e,.32),black=mat(0x17191f,.22),noseMat=mat(0xc97986,.4);
+ const whiskerMat=mat(0x303946,.8);
+ const spherePart=(parent,x,y,z,sx,sy,sz,material)=>sphere(parent,x,y,z,sx,sy,sz,material);
+ // Pear-shaped torso, pale chest bib and belly.
+ spherePart(g,0,1.03,0,.48,.72,.34,fur);
+ spherePart(g,0,1.18,.285,.29,.52,.09,whiteFur);
+ spherePart(g,0,.72,.29,.27,.31,.075,whiteFur);
+ // Head, cheeks and muzzle are separate sculpted forms.
+ const head=new THREE.Group();head.position.set(0,1.92,.04);g.add(head);
+ spherePart(head,0,0,0,.61,.57,.48,fur);
+ spherePart(head,-.34,-.17,.27,.31,.25,.25,whiteFur);
+ spherePart(head,.34,-.17,.27,.31,.25,.25,whiteFur);
+ spherePart(head,0,-.27,.405,.34,.2,.18,whiteFur);
+ spherePart(head,0,-.16,.56,.105,.075,.07,noseMat);
+ // Mouth and chin.
+ const mouthPts=[new THREE.Vector3(0,-.22,.56),new THREE.Vector3(0,-.36,.57)];
+ const mouth=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(mouthPts),8,.014,6,false),black);head.add(mouth);
  for(const side of [-1,1]){
-  const arm=new THREE.Group();
-  const upperArm=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.34,12),bodyMat);
-  upperArm.castShadow=true;upperArm.position.y=0;arm.add(upperArm);
-  const shoulder=new THREE.Mesh(new THREE.SphereGeometry(.078,12,10),bodyMat);shoulder.position.y=.17;shoulder.castShadow=true;arm.add(shoulder);
-  const hand=new THREE.Mesh(new THREE.SphereGeometry(.085,12,10),lightMat);hand.position.y=-.18;hand.castShadow=true;arm.add(hand);
-  arm.position.set(side*(isTom?.43:.35),.75,0);arm.rotation.z=side*-.55;g.add(arm);
-  const foot=sphere(g,side*.22,.13,.08,.19,.12,.28,darkMat);
-  foot.position.x=side*.22;
+  const ear=new THREE.Mesh(new THREE.ConeGeometry(.22,.58,20),fur);
+  ear.position.set(side*.39,.53,-.015);ear.rotation.z=side*-.24;ear.castShadow=true;head.add(ear);
+  const inner=new THREE.Mesh(new THREE.ConeGeometry(.125,.36,16),innerEar);
+  inner.position.set(side*.39,.55,.12);inner.rotation.z=side*-.24;head.add(inner);
  }
- if(isTom){
-  // small pointed ears
-  for(const side of [-1,1]){const ear=new THREE.Mesh(new THREE.ConeGeometry(.16,.38,16),bodyMat);ear.position.set(side*.31,1.43,-.015);ear.rotation.z=side*-.32;ear.castShadow=true;g.add(ear);sphere(g,side*.31,1.43,.12,.07,.14,.035,lightMat)}
- }else{
-  // round mouse ears and a thin tail
-  for(const side of [-1,1])sphere(g,side*.35,1.28,-.03,.22,.22,.1,bodyMat);
-  const pts=[new THREE.Vector3(0,.42,-.27),new THREE.Vector3(.18,.3,-.52),new THREE.Vector3(.35,.22,-.8),new THREE.Vector3(.58,.3,-.9)];
-  const tail=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),24,.035,8,false),bodyMat);tail.castShadow=true;g.add(tail);
+ const eyes=[];
+ for(const side of [-1,1]){
+  const eye=new THREE.Group();eye.position.set(side*.225,.105,.405);head.add(eye);
+  spherePart(eye,0,0,0,.15,.205,.075,eyeWhite);
+  spherePart(eye,side*-.018,-.012,.065,.068,.12,.035,iris);
+  spherePart(eye,side*-.018,-.012,.092,.035,.085,.02,black);
+  spherePart(eye,side*-.032,.035,.11,.018,.026,.012,eyeWhite);
+  eyes.push(eye);
+  // Three fine whiskers on each cheek.
+  for(let i=0;i<3;i++){
+   const y=-.18+i*.085;
+   const pts=[new THREE.Vector3(side*.34,y,.48),new THREE.Vector3(side*.56,y+(i-1)*.055,.51),new THREE.Vector3(side*.78,y+(i-1)*.11,.48)];
+   const line=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),10,.009,5,false),whiskerMat);head.add(line);
+  }
  }
+ // Brow tufts and forehead markings.
+ for(const side of [-1,1]){
+  const brow=spherePart(head,side*.22,.31,.405,.2,.055,.035,furDark);brow.rotation.z=side*.12;
+ }
+ for(let i=-1;i<=1;i++){
+  const stripe=spherePart(head,i*.15,.48,.32,.045,.12,.035,furDark);stripe.rotation.z=i*.25;
+ }
+ // Articulated arms with elbows and oversized white cartoon gloves/paws.
+ const arms=[],legs=[];
+ for(const side of [-1,1]){
+  const arm=new THREE.Group();arm.position.set(side*.43,1.35,0);g.add(arm);
+  const upper=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.34,5,10),fur);upper.position.set(side*.03,-.23,0);upper.castShadow=true;arm.add(upper);
+  const fore=new THREE.Group();fore.position.set(side*.05,-.43,.02);arm.add(fore);
+  const lower=new THREE.Mesh(new THREE.CapsuleGeometry(.085,.32,5,10),furLight);lower.position.y=-.19;lower.castShadow=true;fore.add(lower);
+  spherePart(fore,0,-.39,.035,.16,.12,.16,whiteFur);
+  for(let k=-1;k<=1;k++)spherePart(fore,k*.075,-.44,.145,.055,.07,.065,whiteFur);
+  arms.push({arm,fore,side});
+  const leg=new THREE.Group();leg.position.set(side*.23,.62,0);g.add(leg);
+  const thigh=new THREE.Mesh(new THREE.CapsuleGeometry(.14,.32,5,10),fur);thigh.position.y=-.19;thigh.castShadow=true;leg.add(thigh);
+  const shin=new THREE.Group();shin.position.set(0,-.37,.015);leg.add(shin);
+  const calf=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.31,5,10),furLight);calf.position.y=-.17;calf.castShadow=true;shin.add(calf);
+  spherePart(shin,0,-.36,.13,.2,.12,.31,whiteFur);
+  legs.push({leg,shin,side});
+ }
+ // Long flexible tail with darker bands; the base pivots and the tip sways.
+ const tailRoot=new THREE.Group();tailRoot.position.set(0,.78,-.22);g.add(tailRoot);
+ const tailPts=[new THREE.Vector3(0,0,0),new THREE.Vector3(.22,-.04,-.3),new THREE.Vector3(.52,.08,-.58),new THREE.Vector3(.82,.3,-.82),new THREE.Vector3(1.08,.52,-.9)];
+ const tail=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(tailPts),32,.095,10,false),fur);tail.castShadow=true;tailRoot.add(tail);
+ for(const [x,y,z] of [[.3,-.01,-.4],[.62,.15,-.67],[.92,.38,-.86]]){
+  const band=spherePart(tailRoot,x,y,z,.07,.07,.07,furDark);
+ }
+ g.userData={head,eyes,arms,legs,tailRoot,blinkAt:2.1,blinkDuration:0,step:0};
  return g;
 }
-const tom=makeBean('tom');tom.scale.setScalar(3.12);tom.position.set(-1*HOUSE_SCALE,0,3.2*HOUSE_SCALE);
+function animateTom(tom,time,speed){
+ const d=tom.userData, moving=speed>.18, running=speed>2.5;
+ const rate=running?13:moving?8:2.1;
+ d.step+=rate*.016;
+ const phase=time*rate;
+ const stride=moving?Math.sin(phase):0;
+ const bob=moving?Math.abs(Math.cos(phase))*(running?.095:.045):Math.sin(time*2.2)*.018;
+ d.head.rotation.z=(moving?Math.sin(phase*.5)*.035:Math.sin(time*1.15)*.025);
+ d.head.rotation.x=moving?Math.sin(phase)*.025:Math.sin(time*.9)*.018;
+ d.head.position.y=1.92+bob*.45;
+ for(const {arm,fore,side} of d.arms){
+  arm.rotation.x=moving?stride*.52*side:Math.sin(time*1.6+side)*.035;
+  arm.rotation.z=side*(moving?-.12:.28+Math.sin(time*1.2+side)*.035);
+  fore.rotation.x=moving?-.25+Math.max(0,-stride*side)*.35:-.12;
+ }
+ for(const {leg,shin,side} of d.legs){
+  leg.rotation.x=moving?stride*.62*side:Math.sin(time*1.7+side)*.018;
+  shin.rotation.x=moving?Math.max(0,-stride*side)*.75:0;
+ }
+ d.tailRoot.rotation.y=Math.sin(time*2.2)*.24+(moving?Math.sin(phase*.55)*.13:0);
+ d.tailRoot.rotation.x=Math.sin(time*1.7)*.12;
+ // Natural irregular blinks: close briefly, reopen, then wait a randomized interval.
+ if(time>d.blinkAt){d.blinkDuration=.16;d.blinkAt=time+2.2+((Math.sin(time*7.13)+1)*.5)*3.4;}
+ if(d.blinkDuration>0)d.blinkDuration=Math.max(0,d.blinkDuration-.016);
+ const blink=d.blinkDuration>0?Math.max(.08,Math.abs(d.blinkDuration-.08)/.08):1;
+ for(const eye of d.eyes)eye.scale.y=blink;
+ tom.position.y+=bob;
+}
+const tom=makeTom();tom.scale.setScalar(3.12);tom.position.set(-1*HOUSE_SCALE,0,3.2*HOUSE_SCALE);
 // Detailed, game-ready Jerry model with independent limb pivots.
 const {createJerryModel,animateJerry}=await import("./models/jerry-model.js?v=eyes-20261221-2");
 function makeJerry(){const model=createJerryModel(THREE);scene.add(model);return model;}
@@ -453,6 +517,7 @@ function animate(now){
   }
  }
  if(player===jerry){const ground=player.position.y;animateJerry(jerry,now*.001,speed>6?"run":speed>.3?"walk":"idle",0,speed);jerry.position.y+=ground;}else{const ground=jerry.position.y;animateJerry(jerry,now*.001,"idle");jerry.position.y=ground;}
+ const tomGround=tom.position.y;animateTom(tom,now*.001,player===tom?speed:0);tom.position.y=tomGround;
  updateFollowCamera(dt,now,speed);
  tomShadow.position.set(tom.position.x,tom.position.y+.014,tom.position.z);jerryShadow.position.set(jerry.position.x,jerry.position.y+.014,jerry.position.z);
  renderer.render(scene,camera);
