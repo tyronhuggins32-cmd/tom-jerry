@@ -703,15 +703,15 @@ for(const [x,y,z,sx,sz] of roomAreas){
  const lever=box(room,'switch toggle',sx,y+.95,sz+Math.sign(sz)*.025,.025,.055,.025,iron);
  roomLights.push({x,y,z,light,plate,lever,rotor,globe,on:true,spin:0});
 }
-function useRoomSwitch(){const p=player.position;const candidates=roomLights.filter(l=>Math.abs(p.y-l.y)<.6);candidates.sort((a,b)=>Math.hypot(p.x-a.plate.position.x,p.z-a.plate.position.z)-Math.hypot(p.x-b.plate.position.x,p.z-b.plate.position.z));const l=candidates[0];if(l){l.on=!l.on;l.light.intensity=l.on?4:0;l.globe.material.emissiveIntensity=l.on?.65:0;l.lever.rotation.x=l.on?0:.5;}}
+function useRoomSwitch(){const p=player.position;const candidates=roomLights.filter(l=>Math.abs(p.y-l.y)<.6);candidates.sort((a,b)=>Math.hypot(p.x-a.plate.position.x,p.z-a.plate.position.z)-Math.hypot(p.x-b.plate.position.x,p.z-b.plate.position.z));const l=candidates[0];if(l){l.on=!l.on;cartoonSfx('switch');l.light.intensity=l.on?4:0;l.globe.material.emissiveIntensity=l.on?.65:0;l.lever.rotation.x=l.on?0:.5;}}
 function updateFans(dt){for(const l of roomLights){l.spin=THREE.MathUtils.damp(l.spin,l.on?5:0,2,dt);l.rotor.rotation.y+=l.spin*dt;}}
-function eatMobilityCheese(){if(player===jerry&&cheeseStock){cheeseStock--;cheesePower=true;}}
+function eatMobilityCheese(){if(player===jerry&&cheeseStock){cheeseStock--;cheesePower=true;cartoonSfx('cheese');}}
 addEventListener('keydown',e=>{if(e.code==='KeyX')xHeld=true;if(!e.repeat&&e.code==='KeyE')eatMobilityCheese();if(!e.repeat&&e.code==='KeyF')useRoomSwitch();});
 addEventListener('keyup',e=>{if(e.code==='KeyX')xHeld=false;});addEventListener('blur',()=>xHeld=false);
 function mobilityUpdate(now,pad){
  if(cheeseStart===null)cheeseStart=now;
  if(now-cheeseStart>=cheeseNext){cheeseNext+=180000;const spots=[[-3,0,1],[-2,0,-2],[2,0,-1],[1,0,2],[-3,2.94,-1],[0,2.94,2]];const p=spots[Math.floor(Math.random()*spots.length)];const m=new THREE.Mesh(new THREE.BoxGeometry(.13,.10,.11),mat(0xffc83d));m.position.set(p[0],p[1]+.055,p[2]);scene.add(m);cheeseItems.push(m);}
- for(let i=cheeseItems.length-1;i>=0;i--){const m=cheeseItems[i];if(player===jerry&&m.position.distanceTo(jerry.position)<.19){scene.remove(m);cheeseItems.splice(i,1);cheeseStock++;}}
+ for(let i=cheeseItems.length-1;i>=0;i--){const m=cheeseItems[i];if(player===jerry&&m.position.distanceTo(jerry.position)<.19){scene.remove(m);cheeseItems.splice(i,1);cheeseStock++;cartoonSfx('pickup');}}
  const eat=!!pad?.buttons[2]?.pressed,sw=!!pad?.buttons[1]?.pressed;
  if(eat&&!interactHeld)eatMobilityCheese();if(sw&&!mobilityUpdate.sw)useRoomSwitch();interactHeld=eat;mobilityUpdate.sw=sw;
  const slot=document.querySelector('#jerryHotbar button');if(slot){slot.textContent=cheeseStock?'🧀 '+cheeseStock:'1';slot.onclick=eatMobilityCheese;}
@@ -750,7 +750,7 @@ const ring=document.createElement('div');Object.assign(ring.style,{position:'abs
 const birds=Array.from({length:4},()=>{const b=document.createElement('span');b.innerHTML='<svg viewBox="0 0 48 40" width="38" height="32"><g stroke="#513719" stroke-width="1.7" stroke-linejoin="round"><path d="M12 26L2 19L5 30L16 32" fill="#f7c42c"/><ellipse cx="23" cy="26" rx="14" ry="10" fill="#ffd43e"/><circle cx="32" cy="15" r="12" fill="#ffe45c"/><path d="M26 4Q28 -2 32 5M31 4Q37 -1 38 7" fill="none"/><ellipse cx="35" cy="13" rx="4" ry="6" fill="white"/><ellipse cx="36" cy="14" rx="1.8" ry="3" fill="#253547"/><path d="M41 17L47 20L40 23Z" fill="#ef8c25"/><path class="flap" d="M22 25Q7 8 8 22Q10 31 22 29Z" fill="#fff18a"/><path d="M25 35l-3 4m8-4 3 4" stroke="#ef8c25"/></g></svg>';Object.assign(b.style,{position:'absolute',filter:'drop-shadow(1px 2px 0 #392c2344)'});birdHalo.appendChild(b);return b;});
 const stars=Array.from({length:3},()=>{const e=document.createElement('span');e.textContent='✦';Object.assign(e.style,{position:'absolute',color:'#fff1a0',fontSize:'19px',textShadow:'1px 1px #9d6225'});birdHalo.appendChild(e);return e;});
 const birdProjection=new THREE.Vector3();
-function staggerJerry(now){if(now<staggerUntil&&staggerActor===player)return;staggerActor=player;staggerVariant=nextStun();staggerStart=now;staggerUntil=now+1450;velocity.set(0,0,0);}
+function staggerJerry(now){if(now<staggerUntil&&staggerActor===player)return;staggerActor=player;staggerVariant=nextStun();cartoonSfx('bonk');staggerStart=now;staggerUntil=now+1450;velocity.set(0,0,0);}
 function updateStagger(now){
  const active=player===staggerActor&&now<staggerUntil;birdHalo.style.display=active?'block':'none';if(!active)return;
  const t=(now-staggerStart)/1000,fade=Math.min(1,(staggerUntil-now)/300);
@@ -792,8 +792,8 @@ const denMallet=new THREE.Group();denMallet.position.set(pocketX+1.48,.06,.78);w
 box(denMallet,'toy mallet handle',0,.055,0,.025,.11,.025,woodLight);
 box(denMallet,'toy mallet head',0,.12,0,.12,.065,.065,wood);
 let malletOwned=false,malletReady=0,malletHeld=false;
-function collectMallet(){if(!malletOwned&&jerry.position.distanceTo(denMallet.position)<.17){malletOwned=true;denMallet.visible=false;const slot=document.querySelectorAll('#jerryHotbar button')[1];if(slot){slot.textContent='🔨';slot.title='Cartoon mallet';}}}
-function cartoonMallet(now,pad){const held=!!pad?.buttons[7]?.pressed;if(held&&!malletHeld&&malletOwned&&player===jerry&&now>malletReady&&!mpActive&&jerry.position.distanceTo(tom.position)<.34){malletReady=now+5000;tom.userData.toonBonkUntil=now+3000;}malletHeld=held;if(now<(tom.userData.toonBonkUntil||0)){const t=(3000-(tom.userData.toonBonkUntil-now))*.001,w=Math.min(1,(3-t)*4);const rig=tom.userData;rig.head.rotation.z=Math.sin(t*19)*.23*w;rig.torso.rotation.z=.22*Math.sin(t*10)*w;const lift=Math.abs(Math.sin(t*11))*.065*w;tom.position.y+=lift;const leg=rig.legs[0];if(leg){leg.leg.rotation.x=-.85*w;leg.knee.rotation.x=1.1*w;}if(player===tom)velocity.set(0,0,0);}}
+function collectMallet(){if(!malletOwned&&jerry.position.distanceTo(denMallet.position)<.17){malletOwned=true;cartoonSfx('pickup');denMallet.visible=false;const slot=document.querySelectorAll('#jerryHotbar button')[1];if(slot){slot.textContent='🔨';slot.title='Cartoon mallet';}}}
+function cartoonMallet(now,pad){const held=!!pad?.buttons[7]?.pressed;if(held&&!malletHeld&&malletOwned&&player===jerry&&now>malletReady&&!mpActive&&jerry.position.distanceTo(tom.position)<.34){cartoonSfx('mallet');malletReady=now+5000;tom.userData.toonBonkUntil=now+3000;}malletHeld=held;if(now<(tom.userData.toonBonkUntil||0)){const t=(3000-(tom.userData.toonBonkUntil-now))*.001,w=Math.min(1,(3-t)*4);const rig=tom.userData;rig.head.rotation.z=Math.sin(t*19)*.23*w;rig.torso.rotation.z=.22*Math.sin(t*10)*w;const lift=Math.abs(Math.sin(t*11))*.065*w;tom.position.y+=lift;const leg=rig.legs[0];if(leg){leg.leg.rotation.x=-.85*w;leg.knee.rotation.x=1.1*w;}if(player===tom)velocity.set(0,0,0);}}
 // A second cavity beyond the den, joined by a narrow stud passage.
 wb('passage floor',2.25,-.04,0,.95,.08,.52,woodLight);
 wb('passage north',2.25,.32,-.29,.95,.64,.07,darkWood);
@@ -809,8 +809,8 @@ wb('storage shelf',3.8,.42,.68,.8,.055,.22,wood);
 const storeLight=new THREE.PointLight(0xffbd75,1.8,2.5);storeLight.position.set(pocketX+3.5,.65,0);wallWorld.add(storeLight);
 const denLight=new THREE.PointLight(0xffc37b,3,4);denLight.position.set(pocketX,.7,0);wallWorld.add(denLight);
 let inWall=false,wallPortalCooldown=0;
-function enterWall(now){inWall=true;wallPortalCooldown=now+1100;wallWorld.visible=true;room.visible=false;tom.visible=false;jerry.position.set(pocketX-1.35,0,0);velocity.set(0,0,0);focus.copy(jerry.position);focus.y+=.125;roomCurrent='';}
-function leaveWall(now){inWall=false;wallPortalCooldown=now+1100;wallWorld.visible=false;room.visible=true;tom.visible=true;jerry.position.set(-6.55,0,3.15);velocity.set(0,0,0);focus.copy(jerry.position);focus.y+=.125;roomCurrent='';}
+function enterWall(now){cartoonSfx('door');inWall=true;wallPortalCooldown=now+1100;wallWorld.visible=true;room.visible=false;tom.visible=false;jerry.position.set(pocketX-1.35,0,0);velocity.set(0,0,0);focus.copy(jerry.position);focus.y+=.125;roomCurrent='';}
+function leaveWall(now){cartoonSfx('door');inWall=false;wallPortalCooldown=now+1100;wallWorld.visible=false;room.visible=true;tom.visible=true;jerry.position.set(-6.55,0,3.15);velocity.set(0,0,0);focus.copy(jerry.position);focus.y+=.125;roomCurrent='';}
 function wallPocketFrame(now,dt,pad){
  collectMallet();
  const px=pad&&Math.abs(pad.axes[0])>.15?pad.axes[0]:inputX,py=pad&&Math.abs(pad.axes[1])>.15?pad.axes[1]:inputY;
@@ -822,7 +822,7 @@ function wallPocketFrame(now,dt,pad){
  if(valid(nx,oz))jerry.position.x=nx;if(valid(jerry.position.x,nz))jerry.position.z=nz;
  if(velocity.length()>.025)jerry.rotation.y=Math.atan2(velocity.x,velocity.z);
  if(now>wallPortalCooldown&&jerry.position.x<pocketX-1.57&&Math.abs(jerry.position.z)<.20){leaveWall(now);return;}
- animateJerry(jerry,now*.001,velocity.length()>.025?'walk':'idle',0,velocity.length());
+ cartoonAudioFrame(now,velocity.length());animateJerry(jerry,now*.001,velocity.length()>.025?'walk':'idle',0,velocity.length());
  updateFollowCamera(dt,now,velocity.length());camera.updateMatrixWorld();updateRoomTitle(now);renderer.render(scene,camera);
 }
 
@@ -840,6 +840,25 @@ mpEl('mpHost').onclick=()=>mpStart(true,'Tom');mpEl('mpHostJerry').onclick=()=>m
 const mpHalo=birdHalo.cloneNode(true);document.body.appendChild(mpHalo);
 function mpStunPose(actor,d,age){const remaining=Number(d.stun)-age;const active=actor.visible&&remaining>0&&remaining<=1450;mpHalo.style.display=active?'block':'none';if(!active)return;const t=(1450-remaining)/1000,fade=Math.min(1,remaining/300),rig=actor.userData,body=actor===jerry?rig.body:rig.torso;const [p,r,hp,hr,la,ra,k]=stunPose(Number.isInteger(d.variant)?Math.max(0,Math.min(9,d.variant)):0,t);if(body){body.rotation.x=p*fade;body.rotation.z=r*fade;}if(rig.head){rig.head.rotation.x=hp*fade;rig.head.rotation.z=hr*fade;}for(let i=0;i<2;i++){const arm=rig.arms?.[i]?.arm||rig.arms?.[i];if(arm?.rotation)arm.rotation.x=(i?ra:la)*fade;}const v=actor.position.clone();v.y+=actor===tom?.52:.19;v.project(camera);mpHalo.style.left=((v.x+1)*innerWidth/2-66)+'px';mpHalo.style.top=((1-v.y)*innerHeight/2-52)+'px';mpHalo.style.opacity=String(fade);const children=mpHalo.children;for(let i=0;i<4;i++){const b=children[i+1],a=t*6.5+i*Math.PI/2;b.style.left=(47+49*Math.cos(a))+'px';b.style.top=(17+14*Math.sin(a))+'px';b.style.transform='scaleX('+(Math.sin(a)>0?-1:1)+')';b.querySelector('.flap')?.setAttribute('transform','rotate('+Math.sin(t*32+i)*28+' 22 25)');}for(let i=0;i<3;i++){const a=-t*4+i*2.094;children[i+5].style.left=(58+57*Math.cos(a))+'px';children[i+5].style.top=(22+23*Math.sin(a))+'px';}}
 function mpTick(now,dt){mpHalo.style.display='none';if(!mpActive)return;if(mpConn?.open&&now-mpLast>50){mpLast=now;try{mpConn.send({type:'pose',p:player.position.toArray(),yaw:player.rotation.y,speed:velocity.length(),run:runHeld,den:inWall,rx:player.rotation.x,rz:player.rotation.z,stun:player===staggerActor?Math.max(0,staggerUntil-now):0,variant:staggerVariant,lunge:player===tom&&lungeState?{elapsed:now-lungeState.start,variant:lungeState.variant,success:lungeState.success}:null});}catch(e){mpStatus('Connection interrupted');}}if(!mpRemote)return;const d=mpRemote;other.visible=!inWall&&!d.den;if(!other.visible)return;const target=new THREE.Vector3(...d.p);if(other.position.distanceTo(target)>2)other.position.copy(target);else other.position.lerp(target,1-Math.exp(-18*dt));other.rotation.y+=Math.atan2(Math.sin(d.yaw-other.rotation.y),Math.cos(d.yaw-other.rotation.y))*(1-Math.exp(-18*dt));const y=other.position.y,age=Math.max(0,now-d.at),spd=age<500?Math.max(0,Math.min(9,d.speed)):0;other.rotation.x=Number.isFinite(d.rx)?d.rx:0;other.rotation.z=Number.isFinite(d.rz)?d.rz:0;if(other===jerry)animateJerry(jerry,now*.001,(d.run&&spd>.12)||spd>.52?'run':spd>.025?'walk':'idle',0,spd);else{const saved=lungeState;const l=d.lunge;if(l&&Number.isFinite(l.elapsed)&&Number.isInteger(l.variant)&&l.variant>=0&&l.variant<10&&l.elapsed+age<780)lungeState={actor:tom,start:performance.now()-Math.max(0,l.elapsed+age),variant:l.variant,success:!!l.success};else lungeState=null;animateTom(tom,now*.001,spd,age<500&&!!d.run);lungeState=saved;}other.position.y=y;other.userData.upstairs=y>2.8;mpStunPose(other,d,age);}
+// Original synthesized slapstick sound effects; no external audio assets.
+let cartoonAudio=null,sfxNextStep=0,sfxNextBird=0,sfxMuted=false;
+function unlockCartoonAudio(){try{cartoonAudio??=new (window.AudioContext||window.webkitAudioContext)();if(cartoonAudio.state==='suspended')cartoonAudio.resume().catch(()=>{});}catch(e){}}
+addEventListener('pointerdown',unlockCartoonAudio);addEventListener('keydown',unlockCartoonAudio);
+function squeak(f0,f1,d=.12,vol=.07,type='triangle',delay=0){if(!cartoonAudio||cartoonAudio.state!=='running'||sfxMuted)return;const a=cartoonAudio,t=a.currentTime+delay,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.01);}
+function cartoonSfx(kind){switch(kind){
+case 'bonk':squeak(220,48,.19,.13,'triangle');squeak(1300,370,.14,.07,'square');squeak(440,95,.26,.08,'sine',.07);break;
+case 'mallet':squeak(950,180,.10,.07,'triangle');squeak(180,55,.19,.15,'triangle',.08);squeak(600,1500,.24,.07,'sine',.17);break;
+case 'pickup':squeak(660,880,.09,.07,'sine');squeak(990,1480,.17,.07,'triangle',.09);break;
+case 'cheese':squeak(380,150,.08,.08,'triangle');squeak(520,180,.09,.07,'triangle',.10);squeak(350,1300,.25,.06,'sine',.20);break;
+case 'door':squeak(230,780,.24,.05,'triangle');squeak(850,250,.15,.04,'sine',.22);break;
+case 'switch':squeak(850,180,.055,.07,'square');break;
+case 'bird':squeak(1700,2600,.055,.025,'sine');squeak(2400,1500,.065,.025,'sine',.07);break;
+case 'jerry':squeak(850+Math.random()*250,400,.055,.025,'triangle');break;
+case 'tom':squeak(150+Math.random()*40,65,.085,.05,'triangle');break;
+case 'climb':squeak(500,850,.065,.025,'triangle');break;
+}}
+function cartoonAudioFrame(now,speed){if(speed>.045&&now>sfxNextStep){sfxNextStep=now+Math.max(65,260/(1+speed*1.8));cartoonSfx(climbSide?'climb':player===jerry?'jerry':'tom');}if(now<staggerUntil&&now>sfxNextBird){sfxNextBird=now+220;cartoonSfx('bird');}}
+const soundToggle=document.createElement('button');soundToggle.textContent='Sound: ON';Object.assign(soundToggle.style,{position:'fixed',top:'12px',right:'12px',zIndex:40,borderRadius:'14px',padding:'6px 10px',background:'#342a22dd',color:'#fff',border:'1px solid #fff5'});soundToggle.onclick=()=>{unlockCartoonAudio();sfxMuted=!sfxMuted;soundToggle.textContent=sfxMuted?'Sound: OFF':'Sound: ON';};document.body.appendChild(soundToggle);
 function animate(now){
  requestAnimationFrame(animate);
  const dt=Math.min(clock.getDelta(),.04);
@@ -870,7 +889,7 @@ function animate(now){
   tom.position.y=lungeState.origin.y+lift;
  }
  // Resolve solid collisions and slide along furniture instead of walking through it.
- const speed=velocity.length();
+ const speed=velocity.length();cartoonAudioFrame(now,speed);
  const radius=player===tom?.105:.035;
  for(const c of colliders){
   if(c.maxY<player.position.y+.015||c.minY>player.position.y+(player===tom?.50:.14))continue;
