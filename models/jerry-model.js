@@ -370,11 +370,11 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  const carry=mode==="run"?2:mode==="walk"?1:0,phase=st.phase||0;
  const blend=st.malletBlend=smooth(st.malletBlend??0,1,12);
  const swing=root.userData.malletSwing||0,arc=swing>0?Math.sin(Math.PI*swing):0;
- const targetX=[-.48,-.80,-1.15][carry]+.10*Math.sin(phase)-1.55*arc;
+ const targetX=[-.35,-.72,-1.30][carry]+[.04,.16,.24][carry]*Math.sin(phase)-1.65*arc;
  arms[1].rotation.x+=(targetX-arms[1].rotation.x)*blend;
- arms[1].rotation.z+=(.30-arms[1].rotation.z)*blend;
- elbows[1].rotation.x+=([-.70,-.95,-1.15][carry]+.25*arc-elbows[1].rotation.x)*blend;
- if(carry===2){arms[0].rotation.x+=(-.65-arms[0].rotation.x)*.55;body.rotation.x*=.65;}
+ arms[1].rotation.z+=([.38,.48,.22][carry]-arms[1].rotation.z)*blend;
+ elbows[1].rotation.x+=([-.85,-1.05,-1.25][carry]+.65*arc-elbows[1].rotation.x)*blend;
+ body.rotation.y+=.16*arc;head.rotation.z+=.06*Math.sin(phase);if(carry===2){arms[0].rotation.x+=(-.65-arms[0].rotation.x)*.55;body.rotation.x*=.65;}
  }else st.malletBlend=smooth(st.malletBlend??0,0,12);
 for(const deform of armSurfaces)deform();
  for(const deform of legSurfaces)deform();
