@@ -7,8 +7,11 @@ function poseMouseMouth(rig,open,wide){
  rig.open=a;
  rig.jaw.scale.set(1+.05*a,.36+.64*a,1);
  rig.aperture.scale.set(wide,.045+.955*a,1);
- rig.aperture.visible=a>.08;
- rig.smile.visible=a<.16;
+ rig.aperture.visible=a>.045;
+ rig.teeth.visible=a>.24;
+ rig.jaw.position.y=-.145-.045*a;
+ rig.smile.position.y=.012*(wide-1);
+ rig.smile.visible=a<.10;
  rig.smile.scale.x=wide;
  rig.tongue.visible=a>.33;
 }
@@ -36,15 +39,15 @@ export function createJerryModel(THREE) {
   const geo=new THREE.SphereGeometry(1,64,48),pos=geo.attributes.position;
   for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);pos.setXYZ(i,x*(.39-.10*y+.095*Math.exp(-((y+.38)**2)*12)),y*.425,z*.32+.055*(1-y));}
   geo.computeVertexNormals();head.add(new THREE.Mesh(geo,brown));
-  const ears=[],eyes=[];
+  const ears=[],eyes=[],brows=[],pupils=[];
   for(const side of [-1,1]){
     const e=new THREE.Group();e.position.set(side*.30,.20,-.09);e.rotation.z=-side*.40;head.add(e);ears.push(e);
     ellipsoid(e,"large swept ear",side*.15,.07,0,.263,.365,.075,brown);
     ellipsoid(e,"pink ear interior",side*.15,.07,.059,.218,.325,.032,pink);
     const eye=new THREE.Group();eye.position.set(side*.133,.085,.35);eye.rotation.z=side*.13;eye.rotation.y=side*.10;head.add(eye);eyes.push(eye);
     ellipsoid(eye,"tall cartoon eye",0,0,0,.093,.213,.045,white);
-    ellipsoid(eye,"low black pupil",-side*.012,-.112,.043,.039,.087,.014,black);
-    curve(head,"arched brow",[[side*.045,.29,.29],[side*.10,.35,.27],[side*.20,.31,.25]],.009,black);
+    pupils.push(ellipsoid(eye,"low black pupil",-side*.012,-.112,.043,.039,.087,.014,black));
+    brows.push(curve(head,"arched brow",[[side*.045,.29,.29],[side*.10,.35,.27],[side*.20,.31,.25]],.009,black));
     curve(head,"lash",[[side*.15,.26,.35],[side*.19,.32,.33],[side*.18,.37,.30]],.007,black);
   }
   // Independent lower jaw and mouth aperture. Resting pose is a small closed smile.
@@ -54,7 +57,8 @@ export function createJerryModel(THREE) {
   patch(aperture,"animated mouth cavity",p=>{p.moveTo(-.16,0);p.quadraticCurveTo(0,-.026,.16,0);p.bezierCurveTo(.13,-.095,.065,-.18,0,-.18);p.bezierCurveTo(-.075,-.18,-.14,-.088,-.16,0);},mouth,0,.015);
   const mouthTongue=ellipsoid(aperture,"animated tongue",-.012,-.136,.025,.069,.037,.012,material(0xe94b91));
   const smile=curve(head,"closed smile",[[-.155,-.185,.407],[-.096,-.207,.419],[0,-.219,.427],[.096,-.207,.419],[.155,-.185,.407]],.008,black);
-  const mouthRig={jaw,aperture,smile,tongue:mouthTongue,open:0};
+  const teeth=ellipsoid(aperture,"upper teeth",0,-.022,.026,.105,.022,.012,white);
+  const mouthRig={jaw,aperture,smile,tongue:mouthTongue,teeth,open:0};
   poseMouseMouth(mouthRig,0,1);
   ellipsoid(head,"cream muzzle",0,-.12,.365,.20,.085,.10,cream);
   ellipsoid(head,"black nose",0,-.095,.465,.069,.044,.035,black);
@@ -141,7 +145,7 @@ export function createJerryModel(THREE) {
   const body=new THREE.Group();body.position.y=.39;root.add(body);for(const child of [...root.children])if(child!==body&&!legs.includes(child))body.attach(child);
   const ink=new THREE.MeshBasicMaterial({color:0x26180c,side:THREE.BackSide});
   root.traverse(o=>{if(!o.isMesh||o.material!==brown||o.geometry.type==="BufferGeometry")return;const outline=new THREE.Mesh(o.geometry,ink);outline.scale.setScalar(1.025);o.add(outline);});
-  root.userData={armSurfaces,legSurfaces,mouthRig,head,body,arms,elbows,legs,knees,ankles,ears,eyes,tail,tailPivot,rigged:true,reference:"Jerry from supplied front-facing image"};
+  root.userData={brows,pupils,armSurfaces,legSurfaces,mouthRig,head,body,arms,elbows,legs,knees,ankles,ears,eyes,tail,tailPivot,rigged:true,reference:"Jerry from supplied front-facing image"};
   return root;
 }
 
@@ -223,9 +227,25 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  const pant=(.21+.12*Math.sin(time*9))*r*b;
  const yawn=k===11?.94*w:0, happy=k===14?.62*w:k===10?.25*w:0;
  const curious=k===16?.42*w:k===17?.20*w:0;
- const desired=Math.max(pant,.055*b,yawn,happy,curious);
+ const faceTime=st.faceTime=(st.faceTime??0)+dt;
+ const mood=Math.floor(faceTime/3.7)%5, envelope=Math.sin(Math.PI*(faceTime%3.7)/3.7)**2;
+ const chatter=(.24+.20*Math.sin(time*13))*envelope*(mood===2?1:0)*(1-b);
+ const grin=.48*envelope*(mood===1?1:0)*(1-b);
+ const surprise=.72*envelope*(mood===3?1:0)*(1-b);
+ const exertion=(.38+.23*Math.sin(time*10))*r*b;
+ const hurt=Math.max(0,(root.userData.hurtUntil??0)-time);
+ const desired=Math.max(pant,.12*b*(1+Math.sin(p)),yawn,happy,curious,chatter,grin,surprise,exertion,Math.min(.85,hurt*2));
+ for(let i=0;i<2;i++){
+  const side=i?1:-1, brow=root.userData.brows[i], pupil=root.userData.pupils[i];
+  brow.position.y=smooth(brow.position.y,.055*surprise+.035*curious-.035*r*b-.045*Math.min(1,hurt*3),10);
+  brow.rotation.z=smooth(brow.rotation.z,side*(.18*surprise-.14*r*b),8);
+  pupil.position.x=smooth(pupil.position.x,-side*.012+.026*Math.sin(time*.85)*(1-b),7);
+  pupil.position.y=smooth(pupil.position.y,-.075+.035*Math.sin(time*1.3)*(1-b)+.025*surprise,7);
+  eyes[i].scale.y*=1-.22*r*b-.18*Math.min(1,hurt*3);
+ }
+ head.rotation.z+=.045*Math.sin(time*2)*envelope*(1-b);
  st.mouthOpen=smooth(st.mouthOpen??0,desired,9);
- st.mouthWide=smooth(st.mouthWide??1,1+.13*happy-.25*yawn-.16*curious,7);
+ st.mouthWide=smooth(st.mouthWide??1,1+.25*happy+.32*grin-.25*yawn-.22*surprise-.16*curious,7);
  poseMouseMouth(mouthRig,st.mouthOpen,st.mouthWide);
  for(const deform of armSurfaces)deform();
  for(const deform of legSurfaces)deform();
