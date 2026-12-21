@@ -72,35 +72,41 @@ box(room,'front wall right',13,2.6,14,10,5.2,.28,wallMat);
 box(room,'back baseboard',0,.16,-13.81,36,.28,.12,darkWood);
 box(room,'left baseboard',-17.81,.16,0,.12,.28,28,darkWood);
 box(room,'right baseboard',17.81,.16,0,.12,.28,28,darkWood);
-// Open interior partitions define the rooms without sealing off the walking routes.
+// Ground-floor plan: two broad cross-walls with wide, centered door openings.
 for(const z of [-5.2,4.8]){
- box(room,'interior partition left',-9,2.25,z,17,.28,.2,wallMat);
- box(room,'interior partition right',9,2.25,z,17,.28,.2,wallMat);
+ box(room,'partition left wing',-12.7,2.6,z,10.6,5.2,.22,wallMat);
+ box(room,'partition right wing',12.7,2.6,z,10.6,5.2,.22,wallMat);
+ box(room,'doorway header',0,4.85,z,14,.35,.3,woodLight);
 }
-box(room,'hall partition back',0,2.25,8.1,.2,.28,11.8,blueWall);
-box(room,'hall partition front',0,2.25,-8.1,.2,.28,11.8,blueWall);
-box(room,'hall opening lintel',0,4.55,0,1.5,.3,1.2,woodLight);
-// Upstairs landing and rooms; floor is split into slabs to leave a stairwell opening.
+// Kitchen and dining room are separated by a short partition with a wide doorway.
+box(room,'kitchen dining divider back',0,2.6,-12.2,.22,5.2,3.6,wallMat);
+box(room,'kitchen dining divider front',0,2.6,-7.0,.22,5.2,3.6,wallMat);
+// Living room opens into a clear central hall; no wall crosses the entrance route.
+box(room,'hall side partition rear',0,2.6,7.1,.22,5.2,4.6,blueWall);
+box(room,'hall side partition front',0,2.6,12.5,.22,5.2,3.0,blueWall);
+// Continuous upstairs floor with a deliberate stairwell opening beside the landing.
 box(room,'upstairs floor west',-9,5.35,-1,18,.35,24,woodLight);
 box(room,'upstairs floor east inner',4.5,5.35,-1,9,.35,24,woodLight);
 box(room,'upstairs floor east outer',16.5,5.35,-1,3,.35,24,woodLight);
 box(room,'upstairs back wall',0,8,-13,36,5.2,.28,wallMat);
 box(room,'upstairs left wall',-18,8,-1,.28,5.2,24,blueWall);
 box(room,'upstairs right wall',18,8,-1,.28,5.2,24,wallMat);
-box(room,'upstairs bedroom divider',0,7.8,-7, .22,4.8,12,blueWall);
-box(room,'upstairs bathroom divider',9,7.8,5,18,4.8,.22,blueWall);
-box(room,'upstairs bedroom divider 2',-9,7.8,5,18,4.8,.22,blueWall);
+// Upstairs partitions create two bedrooms and one bathroom, with generous door gaps.
+box(room,'upstairs bedroom divider',0,7.8,-7,.22,4.8,8,blueWall);
+box(room,'upstairs bedroom divider lower',0,7.8,-13,.22,4.8,2,blueWall);
+box(room,'upstairs bathroom divider',9,7.8,5,14,4.8,.22,blueWall);
+box(room,'upstairs bathroom divider opening left',2,7.8,5,4,4.8,.22,blueWall);
+box(room,'upstairs bathroom divider opening right',16,7.8,5,4,4.8,.22,blueWall);
 // Staircase rises through the open front-right stairwell. A sloped walkable ramp sits under visible treads.
 const stairRamp=new THREE.Mesh(new THREE.BoxGeometry(3.4, .45, 11.2),wood);
 stairRamp.name='stair ramp';stairRamp.position.set(13.5,2.7,7.2);stairRamp.rotation.x=-Math.atan2(5.35,11.2);stairRamp.castShadow=true;stairRamp.receiveShadow=true;room.add(stairRamp);
 for(let i=0;i<12;i++){const z=12.2-i*.92,y=.35+i*.445;box(room,'stair tread',13.5,y,z,3.5,.18,.98,woodLight);box(room,'stair riser',13.5,y-.12,z+.43,3.5,.34,.12,darkWood);}
 for(const side of [-1,1]){cylinder(room,13.5+side*1.85,3.05,7.1,.07,.07,10.8,darkWood,12).rotation.x=-Math.atan2(5.35,11.2);}
-// Real-home architectural details: defined room thresholds, doorway openings and a front entry.
+// Door trim frames the intentionally wide openings without narrowing the walkable space.
 for(const z of [-5.2,4.8]){
- // Split the interior wall around a 3-unit doorway instead of leaving a narrow slit.
- for(const x of [-12.8,-5.1,5.1,12.8])box(room,'interior wall section',x,2.55,z,7.7,5.1,.22,wallMat);
- box(room,'door header',0,4.72,z,3.2,.42,.32,woodLight);
- for(const x of [-1.52,1.52])box(room,'door casing',x,2.45,z, .16,4.7,.32,cream);
+ for(const x of [-6.8,6.8]){
+  box(room,'door casing',x,2.45,z,.14,4.7,.28,cream);
+ }
 }
  // Entry vestibule and front door, with glazed panels and side lights.
 box(room,'front entry door',0,2.25,13.82,2.5,4.5,.22,darkWood);
@@ -111,13 +117,12 @@ for(const x of [-2.1,2.1]){box(room,'entry sidelight',x,2.35,13.82,.55,3.9,.14,m
 box(room,'entry porch slab',0,-.03,15.3,8,.2,3.2,woodLight);
 for(const x of [-3.5,3.5])box(room,'porch column',x,2,16.3,.22,4,.22,cream);
 box(room,'porch roof',0,4.1,16.3,8.5,.3,3.5,darkWood);
-// Skirting, ceiling beams and room thresholds make the shell read as a complete home.
-for(const z of [-5.2,4.8]){box(room,'wall base trim',0,.18,z,36,.25,.18,darkWood);box(room,'wall crown trim',0,4.95,z,36,.18,.22,cream);}
+// Minimal skirting on exterior walls only; no decorative beams cross rooms or paths.
 for(const x of [-17.7,17.7])box(room,'inside corner trim',x,2.6,0,.16,5.2,27.5,cream);
 
-// Ground-floor room signs and ceiling details.
-for(const [x,z,w,label] of [[-10,-11,5,'KITCHEN'],[10,-11,5,'DINING'],[-10,10,5,'LIVING ROOM'],[5,10,5,'HALLWAY']]){
- const plaque=box(room,label,x,4.65,z,w,.06,.5,gold);plaque.rotation.x=0;
+// Room labels are mounted flat on the upper wall edges, clear of player paths.
+for(const [x,z,label] of [[-10,-13.5,'KITCHEN'],[10,-13.5,'DINING'],[-10,13.5,'LIVING'],[10,13.5,'HALL']]){
+ const sign=box(room,label,x,4.65,z,4,.08,.25,gold);sign.rotation.x=0;
 }
 // Window, frame, sill and cross bars.
 // Window, frame, sill and cross bars.
@@ -205,9 +210,9 @@ function makeBedroom(x,z,accent){
 }
 makeBedroom(-9,-7,0x7f9caa);makeBedroom(9,-7,0xa77b91);
 // Upstairs landing balustrade around stair opening and interior bedroom door frames.
-for(let i=0;i<9;i++){const x=4.8+i*.72;box(room,'landing baluster',x,6.05,6.2,.09,1.35,.09,woodLight);}
-box(room,'landing handrail',7.7,6.78,6.2,6.7,.16,.2,darkWood);
-for(const x of [-1.8,1.8]){box(room,'bedroom door jamb',x,7.65,-1.2,.14,4.2,.22,cream);}
+// Simple stair landing rail kept only along the open stairwell edge.
+for(let i=0;i<7;i++){const x=8+i*.72;box(room,'landing baluster',x,6.05,6.2,.09,1.35,.09,woodLight);}
+box(room,'landing handrail',10.2,6.78,6.2,5.4,.16,.2,darkWood);
 box(room,'upstairs hallway runner',0,5.55,2.3,4.8,.06,8.2,mat(0x8b5550));
 
 // Upstairs bathroom: tiled floor, bath, shower, toilet, vanity and mirror.
@@ -279,7 +284,7 @@ const velocity=new THREE.Vector3(),previousPosition=new THREE.Vector3(),collider
 // architecture remains rigid. Their meshes spring and wobble when bumped.
 room.updateMatrixWorld(true);
 const softObstaclePattern=/soft prop|sofa|cushion|pillow|arm|table|bookcase|book|media console|console|television|screen|lamp|shade|plant|leaf|window sill|side table|floor lamp|kitchen|dining|bed|wardrobe|bath|sink|shower|toilet|chair|fridge|oven/i;
-room.traverse(o=>{if(!o.isMesh||!o.geometry)return;const b=new THREE.Box3().setFromObject(o);if(!Number.isFinite(b.min.x)||b.max.y<.38||b.max.y-b.min.y<.06)return;if(/^(wood floor|upstairs floor.*|living room rug|rug inset|floor plank seam|window glass|bathroom floor tile|stair tread|stair riser|stair ramp|entry porch slab|bedroom rug|upstairs hallway runner)$/i.test(o.name))return;const soft=softObstaclePattern.test(o.name);const n=o.name.toLowerCase();
+room.traverse(o=>{if(!o.isMesh||!o.geometry)return;const b=new THREE.Box3().setFromObject(o);if(!Number.isFinite(b.min.x)||b.max.y<.38||b.max.y-b.min.y<.06)return;if(/^(wood floor|upstairs floor.*|living room rug|rug inset|floor plank seam|window glass|bathroom floor tile|stair tread|stair riser|stair ramp|entry porch slab|bedroom rug|upstairs hallway runner|doorway header|door casing|KITCHEN|DINING|LIVING|HALL)$/i.test(o.name))return;const soft=softObstaclePattern.test(o.name);const n=o.name.toLowerCase();
  const reaction=/sofa|cushion|pillow|arm/.test(n)?'cushion':/lamp/.test(n)?'lamp':/plant|leaf|stem/.test(n)?'plant':/book/.test(n)?'books':/table/.test(n)?'table':/media console|console|television|screen|bookcase|shelf/.test(n)?'solid': 'bounce';
  colliders.push({minX:b.min.x,maxX:b.max.x,minZ:b.min.z,maxZ:b.max.z,minY:b.min.y,maxY:b.max.y,mesh:o,soft,reaction,baseScale:o.scale.clone(),baseRotation:o.rotation.clone(),basePosition:o.position.clone(),squish:0,phase:Math.random()*Math.PI*2});});
 function resetStick(){active=false;pointerId=null;inputX=inputY=0;stick.style.left='50%';stick.style.top='50%'}
