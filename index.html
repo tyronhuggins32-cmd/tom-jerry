@@ -545,7 +545,7 @@ function damageCharacter(c,amount,now){if(now-c.userData.lastDamage<1200)return;
 
 let yaw=Math.PI,pitch=.34,zoom=.48,manualAt=-10000;
 function switchCharacter(){
- if(inWall)return;
+ if(inWall||mpActive)return;
  player.userData.upstairs=upstairs;player=player===tom?jerry:tom;upstairs=!!player.userData.upstairs;other=player===tom?jerry:tom;
  moveCap=player===tom?moveSpeed:.65;velocity.set(0,0,0);resetStick();runButton.style.display=player===tom?'block':'none';if(player!==tom)setRunHeld(false);
  updateHealth();
@@ -718,6 +718,19 @@ function wallPocketFrame(now,dt,pad){
  animateJerry(jerry,now*.001,velocity.length()>.025?'walk':'idle',0,velocity.length());
  updateFollowCamera(dt,now,velocity.length());camera.updateMatrixWorld();updateRoomTitle(now);renderer.render(scene,camera);
 }
+
+let mpPeer=null,mpConn=null,mpActive=false,mpRemote=null,mpLast=0,mpHost=false,mpEpoch=0;
+const mpPanel=document.createElement('div');Object.assign(mpPanel.style,{position:'fixed',top:'12px',right:'12px',zIndex:60,background:'#30271fee',color:'#ffe8b3',padding:'8px',borderRadius:'9px',font:'12px system-ui',maxWidth:'210px'});
+mpPanel.innerHTML='<button id="mpToggle">Multiplayer</button><div id="mpOptions" hidden><button id="mpHost">Host as Tom</button> <button id="mpJoin">Join as Jerry</button><input id="mpCode" placeholder="Room code" maxlength="6" style="width:100%;box-sizing:border-box;margin:5px 0"><button id="mpCopy">Copy code</button> <button id="mpLeave">Leave</button><div id="mpStatus" role="status">Solo mode</div></div>';document.body.appendChild(mpPanel);
+const mpEl=id=>document.getElementById(id),mpStatus=t=>mpEl('mpStatus').textContent=t;
+mpEl('mpToggle').onclick=()=>mpEl('mpOptions').hidden=!mpEl('mpOptions').hidden;
+let mpLib;
+function mpLoad(){if(window.Peer)return Promise.resolve();return mpLib??=new Promise((resolve,reject)=>{const tag=document.createElement('script');tag.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';tag.onload=resolve;tag.onerror=()=>{mpLib=null;tag.remove();reject(Error('Network library unavailable'));};document.head.appendChild(tag);});}
+function mpLeave(){mpEpoch++;mpActive=false;mpRemote=null;const p=mpPeer;mpPeer=null;mpConn=null;if(p)p.destroy();other.visible=!inWall;mpStatus('Solo mode');}
+function mpBind(c){if(mpConn&&mpConn!==c){c.close();return;}mpConn=c;c.on('open',()=>{if(mpConn!==c)return;const wanted=mpHost?tom:jerry;if(player!==wanted){if(inWall)leaveWall(performance.now());switchCharacter();}mpActive=true;mpStatus('Connected · '+(player===tom?'Tom':'Jerry'));});c.on('data',d=>{if(mpConn!==c||!d||d.type!=='pose'||!Array.isArray(d.p)||d.p.length!==3||!d.p.every(Number.isFinite)||!Number.isFinite(d.yaw)||!Number.isFinite(d.speed))return;const den=!!d.den&&mpHost;if(Math.abs(d.p[0])>(den?26:7)||Math.abs(d.p[2])>5||Math.abs(d.p[1])>6)return;mpRemote={...d,den,at:performance.now()};});c.on('close',()=>{if(mpConn===c){mpLeave();mpStatus('Friend disconnected');}});c.on('error',()=>mpStatus('Connection error'));}
+async function mpStart(host){mpLeave();const epoch=mpEpoch;mpHost=host;const code=host?Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n%32]).join(''):mpEl('mpCode').value.trim().toUpperCase();if(!/^[A-Z2-9]{6}$/.test(code)){mpStatus('Enter six-character code');return;}mpEl('mpCode').value=code;mpStatus('Connecting…');try{await mpLoad();if(epoch!==mpEpoch)return;const p=mpPeer=host?new window.Peer('tj-bean-'+code):new window.Peer();p.on('open',()=>{if(mpPeer!==p)return;if(host)mpStatus('Waiting for friend · '+code);else mpBind(p.connect('tj-bean-'+code,{reliable:true}));});p.on('connection',c=>{if(mpPeer===p&&host)mpBind(c);else c.close();});p.on('error',e=>{if(mpPeer===p)mpStatus('Connection failed: '+e.type);});}catch(e){if(epoch===mpEpoch)mpStatus(e.message);}}
+mpEl('mpHost').onclick=()=>mpStart(true);mpEl('mpJoin').onclick=()=>mpStart(false);mpEl('mpLeave').onclick=mpLeave;mpEl('mpCopy').onclick=()=>{const code=mpEl('mpCode').value;if(navigator.clipboard)navigator.clipboard.writeText(code).then(()=>mpStatus('Copied '+code)).catch(()=>mpStatus('Copy code manually'));};
+function mpTick(now,dt){if(!mpActive)return;if(mpConn?.open&&now-mpLast>50){mpLast=now;try{mpConn.send({type:'pose',p:player.position.toArray(),yaw:player.rotation.y,speed:velocity.length(),run:runHeld,den:inWall});}catch(e){mpStatus('Connection interrupted');}}if(!mpRemote)return;const d=mpRemote;other.visible=!inWall&&!d.den;if(!other.visible)return;const target=new THREE.Vector3(...d.p);if(other.position.distanceTo(target)>2)other.position.copy(target);else other.position.lerp(target,1-Math.exp(-18*dt));other.rotation.y+=Math.atan2(Math.sin(d.yaw-other.rotation.y),Math.cos(d.yaw-other.rotation.y))*(1-Math.exp(-18*dt));const y=other.position.y,spd=now-d.at<500?Math.max(0,Math.min(9,d.speed)):0;if(other===jerry)animateJerry(jerry,now*.001,spd>.52?'run':spd>.025?'walk':'idle',0,spd);else animateTom(tom,now*.001,spd,!!d.run);other.position.y=y;other.userData.upstairs=y>2.8;}
 function animate(now){
  requestAnimationFrame(animate);
  const dt=Math.min(clock.getDelta(),.04);
@@ -725,7 +738,7 @@ function animate(now){
  camera.getWorldDirection(forward);forward.y=0;forward.normalize();
  right.crossVectors(forward,new THREE.Vector3(0,1,0)).normalize();
  const pad=Array.from(navigator.getGamepads?.()||[]).find(Boolean);
- if(inWall){birdHalo.style.display='none';wallPocketFrame(now,dt,pad);return;}
+ if(inWall){birdHalo.style.display='none';mpTick(now,dt);wallPocketFrame(now,dt,pad);return;}
  const pressed=!!pad?.buttons[3]?.pressed;if(pressed&&!switchHeld)switchCharacter();switchHeld=pressed;
  const px=pad&&Math.abs(pad.axes[0])>.15?pad.axes[0]:inputX,py=pad&&Math.abs(pad.axes[1])>.15?pad.axes[1]:inputY;
  const move=new THREE.Vector3().addScaledVector(right,px).addScaledVector(forward,-py);
@@ -760,7 +773,7 @@ function animate(now){
  if(oldZ!==player.position.z)velocity.z*=-.2;
  // Jerry cannot pass through Tom; the controlled mouse is pushed back softly.
  const dx=player.position.x-other.position.x,dz=player.position.z-other.position.z,dist=Math.hypot(dx,dz),minDist=.15;
- if(dist<minDist&&Math.abs(player.position.y-other.position.y)<.5){const nx=dx/(dist||1),nz=dz/(dist||1),push=minDist-dist;player.position.x+=nx*push;player.position.z+=nz*push;velocity.x+=nx*.15;velocity.z+=nz*.15;}
+ if(other.visible&&dist<minDist&&Math.abs(player.position.y-other.position.y)<.5){const nx=dx/(dist||1),nz=dz/(dist||1),push=minDist-dist;player.position.x+=nx*push;player.position.z+=nz*push;velocity.x+=nx*.15;velocity.z+=nz*.15;}
  if(speed>.025){const target=Math.atan2(velocity.x,velocity.z);player.rotation.y+=Math.atan2(Math.sin(target-player.rotation.y),Math.cos(target-player.rotation.y))*(1-Math.exp(-18*dt));}
  // Keep both beans rigid. The ramp lets Tom climb to the upper landing.
  const onStair=Math.abs(player.position.x-stairX)<.49&&player.position.z<=stairStart+.14&&player.position.z>=stairEnd-.14;
@@ -813,6 +826,7 @@ function animate(now){
  const tomMoving=player===tom&&speed>.055;
  const tomPace=THREE.MathUtils.clamp(speed/1.65,0,1);
  tom.position.y=(player===tom?player.position.y:(tom.userData.upstairs?upperY:0))-.006+(tomMoving?Math.max(0,Math.sin(tom.userData.walkPhase*2))*.004*tom.userData.walkBlend:0)+(player===tom&&runHeld?Math.max(0,Math.sin(tom.userData.walkPhase*2.7))*.018:0);
+ mpTick(now,dt);
  updateFollowCamera(dt,now,speed);
  tomShadow.position.set(tom.position.x,.003,tom.position.z);jerryShadow.position.set(jerry.position.x,.003,jerry.position.z);
  updateHealth();
