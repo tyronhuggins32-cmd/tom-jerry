@@ -110,13 +110,13 @@ function makeTom(){
  const whiskerMat=mat(0x303946,.8);
  const spherePart=(parent,x,y,z,sx,sy,sz,material)=>sphere(parent,x,y,z,sx,sy,sz,material);
  // Pear-shaped torso, pale chest bib and belly.
- spherePart(g,0,1.03,0,.365,.72,.275,fur);
- spherePart(g,0,1.48,0,.34,.32,.26,fur);
- spherePart(g,0,.78,.015,.31,.31,.245,fur);
- spherePart(g,0,1.19,.235,.235,.49,.075,whiteFur);
- spherePart(g,0,.73,.235,.22,.29,.065,whiteFur);
+ spherePart(g,0,1.08,0,.355,.84,.265,fur);
+ spherePart(g,0,1.55,0,.325,.34,.25,fur);
+ spherePart(g,0,.78,.015,.30,.30,.235,fur);
+ spherePart(g,0,1.25,.225,.225,.57,.072,whiteFur);
+ spherePart(g,0,.77,.225,.205,.31,.062,whiteFur);
  // Head, cheeks and muzzle are separate sculpted forms.
- const head=new THREE.Group();head.position.set(0,1.92,.04);g.add(head);
+ const head=new THREE.Group();head.position.set(0,2.06,.04);g.add(head);
  spherePart(head,0,0,0,.57,.55,.45,fur);
  // Side cheek fur and small chin shape create Tom's tapered, expressive head silhouette.
  for(const side of [-1,1]){spherePart(head,side*.48,-.08,.12,.14,.22,.22,furLight);}
@@ -166,33 +166,38 @@ function makeTom(){
  // Articulated arms with elbows and oversized white cartoon gloves/paws.
  const arms=[],legs=[];
  for(const side of [-1,1]){
-  const arm=new THREE.Group();arm.position.set(side*.335,1.43,0);g.add(arm);
-  const upper=new THREE.Mesh(new THREE.CapsuleGeometry(.078,.39,5,10),fur);upper.position.set(side*.025,-.25,0);upper.castShadow=true;arm.add(upper);
-  const fore=new THREE.Group();fore.position.set(side*.04,-.47,.02);arm.add(fore);
-  const lower=new THREE.Mesh(new THREE.CapsuleGeometry(.066,.36,5,10),furLight);lower.position.y=-.20;lower.castShadow=true;fore.add(lower);
+  const arm=new THREE.Group();arm.position.set(side*.325,1.58,0);g.add(arm);
+  const upper=new THREE.Mesh(new THREE.CapsuleGeometry(.073,.43,5,10),fur);upper.position.set(side*.025,-.27,0);upper.castShadow=true;arm.add(upper);
+  const fore=new THREE.Group();fore.position.set(side*.04,-.51,.02);arm.add(fore);
+  const lower=new THREE.Mesh(new THREE.CapsuleGeometry(.063,.40,5,10),furLight);lower.position.y=-.22;lower.castShadow=true;fore.add(lower);
   // Padded palm, separate fingers, thumb, knuckle creases and tiny claws.
-  spherePart(fore,0,-.405,.045,.135,.105,.145,whiteFur);
+  spherePart(fore,0,-.435,.045,.145,.11,.15,whiteFur);
   for(let k=-1;k<=1;k++){
-   const finger=spherePart(fore,k*.075,-.475,.145,.043,.09,.052,whiteFur);
+   const finger=spherePart(fore,k*.082,-.51,.145,.045,.105,.055,whiteFur);
    finger.rotation.z=-k*.12;
-   spherePart(fore,k*.075,-.535,.178,.014,.025,.012,mat(0xd7d8d5,.5));
+   spherePart(fore,k*.082,-.575,.18,.016,.027,.014,mat(0xd7d8d5,.5));
   }
-  const thumb=spherePart(fore,side*.13,-.405,.105,.045,.075,.075,whiteFur);thumb.rotation.z=side*-.55;
-  spherePart(fore,0,-.415,.18,.065,.045,.012,mat(0xc8cbd0,.8));
+  const thumb=spherePart(fore,side*.145,-.435,.11,.052,.085,.08,whiteFur);thumb.rotation.z=side*-.55;
+  spherePart(fore,0,-.445,.19,.075,.05,.014,mat(0xc8cbd0,.8));
+  // Fine glove creases and a soft central palm pad make the hands read clearly at game scale.
+  for(let crease=-1;crease<=1;crease++){const line=new THREE.Mesh(new THREE.TorusGeometry(.025,.006,5,12),mat(0xc8cbd0,.9));line.position.set(crease*.045,-.49,.197);line.rotation.x=Math.PI/2;fore.add(line);}
   const cuff=new THREE.Mesh(new THREE.TorusGeometry(.073,.018,8,18),furDark);cuff.position.set(0,-.015,0);cuff.rotation.x=Math.PI/2;fore.add(cuff);
   arms.push({arm,fore,side});
-  const leg=new THREE.Group();leg.position.set(side*.17,.72,0);g.add(leg);
-  const thigh=new THREE.Mesh(new THREE.CapsuleGeometry(.095,.28,5,10),fur);thigh.position.y=-.15;thigh.castShadow=true;leg.add(thigh);
-  const shin=new THREE.Group();shin.position.set(0,-.30,.015);leg.add(shin);
-  const calf=new THREE.Mesh(new THREE.CapsuleGeometry(.072,.25,5,10),furLight);calf.position.y=-.135;calf.castShadow=true;shin.add(calf);
+  const leg=new THREE.Group();leg.position.set(side*.17,.78,0);g.add(leg);
+  const thigh=new THREE.Mesh(new THREE.CapsuleGeometry(.092,.34,5,10),fur);thigh.position.y=-.18;thigh.castShadow=true;leg.add(thigh);
+  const shin=new THREE.Group();shin.position.set(0,-.34,.015);leg.add(shin);
+  const calf=new THREE.Mesh(new THREE.CapsuleGeometry(.071,.29,5,10),furLight);calf.position.y=-.155;calf.castShadow=true;shin.add(calf);
   // Broad soft paws with individual toes, pads and small claws.
-  const foot=new THREE.Group();foot.position.set(0,-.27,.08);shin.add(foot);
-  spherePart(foot,0,0,.08,.17,.105,.29,whiteFur);
+  const foot=new THREE.Group();foot.position.set(0,-.30,.08);shin.add(foot);
+  spherePart(foot,0,0,.08,.18,.11,.30,whiteFur);
   for(let k=-1;k<=1;k++){
-   spherePart(foot,k*.095,-.012,.285,.065,.07,.105,whiteFur);
+   spherePart(foot,k*.10,-.012,.29,.068,.075,.11,whiteFur);
    const claw=spherePart(foot,k*.095,-.025,.375,.022,.025,.055,mat(0xe2dfd8,.35));claw.rotation.x=-.18;
   }
-  spherePart(foot,0,-.092,.12,.085,.018,.12,mat(0xc7cbd0,.8));
+  spherePart(foot,0,-.098,.12,.09,.02,.13,mat(0xc7cbd0,.8));
+  // Individual toe grooves and a heel pad add the soft, rounded classic-cartoon paw silhouette.
+  for(let groove=-1;groove<=1;groove++){const seam=new THREE.Mesh(new THREE.TorusGeometry(.035,.005,5,12),mat(0xc7cbd0,.9));seam.position.set(groove*.09,-.045,.22);seam.rotation.x=Math.PI/2;foot.add(seam);}
+  spherePart(foot,0,-.095,-.015,.075,.018,.07,mat(0xc7cbd0,.8));
   legs.push({leg,shin,foot,side});
  }
  // Long flexible tail with darker bands; the base pivots and the tip sways.
@@ -223,23 +228,24 @@ function animateTom(tom,time,speed){
  d.head.rotation.z=sway*.24+Math.sin(time*1.2)*.012;
  d.head.rotation.x=Math.sin(phase+1.1)*.025*blend+Math.sin(time*.65)*.012;
  d.head.rotation.y=Math.sin(time*.55)*.025;
- d.head.position.y=1.92+Math.max(0,Math.sin(phase*2))*.018*blend;
+ d.head.position.y=2.06+Math.max(0,Math.sin(phase*2))*.014*blend;
  d.torso.rotation.z=sway*.55;
- d.torso.rotation.x=-.035*blend+Math.sin(phase+Math.PI/2)*.018*blend;
- d.torso.position.y=1.03+Math.max(0,Math.sin(phase*2))*.012*blend;
+ d.torso.rotation.x=-.055*blend+Math.sin(phase+Math.PI/2)*.025*blend;
+ d.torso.position.y=1.08+Math.max(0,Math.sin(phase*2))*.012*blend;
  for(const {arm,fore,side} of d.arms){
   const swing=-stride*side;
-  arm.rotation.x=THREE.MathUtils.lerp(0,swing*.62,blend);
-  arm.rotation.z=side*THREE.MathUtils.lerp(-.025,-.12+Math.cos(phase)*.035,blend);
-  fore.rotation.x=THREE.MathUtils.lerp(-.08,-.12+Math.max(0,swing)*.36,blend);
-  fore.rotation.z=side*THREE.MathUtils.lerp(.015,.10+Math.sin(phase+side)*.035,blend);
+  arm.rotation.x=THREE.MathUtils.lerp(0,swing*.72,blend);
+  arm.rotation.z=side*THREE.MathUtils.lerp(-.015,-.075+Math.cos(phase)*.045,blend);
+  fore.rotation.x=THREE.MathUtils.lerp(-.045,-.08+Math.max(0,swing)*.42,blend);
+  fore.rotation.z=side*THREE.MathUtils.lerp(.01,.065+Math.sin(phase+side)*.045,blend);
  }
  for(const {leg,shin,foot,side} of d.legs){
   const swing=stride*side,lift=Math.max(0,swing);
-  leg.rotation.x=THREE.MathUtils.lerp(0,swing*.58,blend);
-  leg.position.y=.72+lift*.055*blend;
-  shin.rotation.x=THREE.MathUtils.lerp(0,Math.max(0,-swing)*.82,blend);
-  foot.rotation.x=THREE.MathUtils.lerp(0,-.12+lift*.28,blend);
+  leg.rotation.x=THREE.MathUtils.lerp(0,swing*.50,blend);
+  leg.position.y=.78+lift*.045*blend;
+  shin.rotation.x=THREE.MathUtils.lerp(0,Math.max(0,-swing)*1.02,blend);
+  foot.rotation.x=THREE.MathUtils.lerp(0,-.08+lift*.34,blend);
+  foot.position.y=-.30+lift*.035*blend;
  }
  d.tailRoot.rotation.y=Math.sin(time*1.7)*.16+Math.sin(phase*.5)*.13*blend;
  d.tailRoot.rotation.x=Math.sin(time*1.25)*.07+Math.cos(phase)*.045*blend;
@@ -249,17 +255,17 @@ function animateTom(tom,time,speed){
  const blink=d.blinkDuration>0?Math.max(.06,Math.abs(d.blinkDuration-.075)/.075):1;
  for(const eye of d.eyes)eye.scale.y=blink;
 }
-const tom=makeTom();tom.scale.setScalar(.19);
+const tom=makeTom();tom.scale.setScalar(.205);
  // Raise Tom's model origin by the paw depth so his toes meet the floor plane.
- const TOM_FOOT_CLEARANCE=.052;
- tom.position.set(-1,.045,2);
+ const TOM_FOOT_CLEARANCE=.058;
+ tom.position.set(-1,.052,2);
 // Detailed, game-ready Jerry model with independent limb pivots.
 const {createJerryModel,animateJerry}=await import("./models/jerry-model.js?v=eyes-20261221-2");
 function makeJerry(){const model=createJerryModel(THREE);scene.add(model);return model;}
 const jerry=makeJerry();jerry.position.set(-6.1,0,3.15);jerry.scale.setScalar(.075);
 // A soft shadow contact plane under the characters.
 const shadowMat=new THREE.MeshBasicMaterial({color:0x1c2025,transparent:true,opacity:.16,depthWrite:false});
-const tomShadow=new THREE.Mesh(new THREE.CircleGeometry(.58,32),shadowMat);tomShadow.scale.setScalar(.19);tomShadow.rotation.x=-Math.PI/2;tomShadow.position.y=.012;scene.add(tomShadow);
+const tomShadow=new THREE.Mesh(new THREE.CircleGeometry(.58,32),shadowMat);tomShadow.scale.setScalar(.205);tomShadow.rotation.x=-Math.PI/2;tomShadow.position.y=.012;scene.add(tomShadow);
 const jerryShadow=tomShadow.clone();jerryShadow.scale.setScalar(.075);scene.add(jerryShadow);
 
 // Joystick: screen-up moves forward into the room; third-person camera follows Jerry.
@@ -421,7 +427,7 @@ function animate(now){
  // Keep Tom's lowest paw geometry on the floor; gait bounce is upward only.
  const tomMoving=player===tom&&speed>.055;
  const tomPace=THREE.MathUtils.clamp(speed/1.65,0,1);
- tom.position.y=.045+(tomMoving?Math.max(0,Math.sin(tom.userData.walkPhase*2))*.009*tom.userData.walkBlend:0);
+ tom.position.y=.052+(tomMoving?Math.max(0,Math.sin(tom.userData.walkPhase*2))*.006*tom.userData.walkBlend:0);
  updateFollowCamera(dt,now,speed);
  tomShadow.position.set(tom.position.x,.003,tom.position.z);jerryShadow.position.set(jerry.position.x,.003,jerry.position.z);
  renderer.render(scene,camera);
