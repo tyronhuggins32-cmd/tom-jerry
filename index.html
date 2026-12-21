@@ -250,7 +250,8 @@ function animateTom(tom,time,speed){
  d.walkBlend=THREE.MathUtils.damp(d.walkBlend,target,target>d.walkBlend?7.5:5.5,dt);
  const blend=d.walkBlend,pace=THREE.MathUtils.clamp(speed/1.65,0,1);
  const rate=THREE.MathUtils.lerp(3.2,7.4,pace);
- d.walkPhase+=dt*rate*(.25+.75*blend);\n  d.limbLag=THREE.MathUtils.damp(d.limbLag,blend,9,dt);
+ d.walkPhase+=dt*rate*(.25+.75*blend);
+  d.limbLag=THREE.MathUtils.damp(d.limbLag,blend,9,dt);
  const phase=d.walkPhase,stride=Math.sin(phase),sway=Math.sin(phase)*.075*blend;
  d.head.rotation.z=sway*.24+Math.sin(time*1.2)*.012;
  d.head.rotation.x=Math.sin(phase+1.1)*.025*blend+Math.sin(time*.65)*.012;
