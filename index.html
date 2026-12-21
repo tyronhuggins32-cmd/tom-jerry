@@ -129,7 +129,7 @@ function makeBean(kind){
  const lightMat=mat(isTom?0xb6c5d2:0xe5b16f,.58);
  const darkMat=mat(isTom?0x4d6277:0x774126);
  const white=mat(0xffffff,.35),pupil=mat(0x17202a,.25),nose=mat(isTom?0x3d3135:0x9d5145);
- const body=sphere(g,0,.82,0,isTom?.48:.39,isTom?.72:.57,isTom?.38:.34,bodyMat);g.userData.body=body;g.userData.arms=[];g.userData.feet=[];
+ sphere(g,0,.82,0,isTom?.48:.39,isTom?.72:.57,isTom?.38:.34,bodyMat);
  // lighter belly patch on the front
  sphere(g,0,.77,.335,isTom?.29:.24,isTom?.43:.12,.055,lightMat);
  // eyes, placed on the forward (+Z) side
@@ -148,9 +148,9 @@ function makeBean(kind){
   upperArm.castShadow=true;upperArm.position.y=0;arm.add(upperArm);
   const shoulder=new THREE.Mesh(new THREE.SphereGeometry(.078,12,10),bodyMat);shoulder.position.y=.17;shoulder.castShadow=true;arm.add(shoulder);
   const hand=new THREE.Mesh(new THREE.SphereGeometry(.085,12,10),lightMat);hand.position.y=-.18;hand.castShadow=true;arm.add(hand);
-  arm.position.set(side*(isTom?.43:.35),.75,0);arm.rotation.z=side*-.55;g.add(arm);g.userData.arms.push({pivot:arm,side});
+  arm.position.set(side*(isTom?.43:.35),.75,0);arm.rotation.z=side*-.55;g.add(arm);
   const foot=sphere(g,side*.22,.13,.08,.19,.12,.28,darkMat);
-  foot.position.x=side*.22;g.userData.feet.push(foot);
+  foot.position.x=side*.22;
  }
  if(isTom){
   // small pointed ears
@@ -175,10 +175,11 @@ const joy=document.getElementById('joystick'),stick=document.getElementById('sti
 let active=false,pointerId=null,inputX=0,inputY=0;
 const maxTravel=42,moveSpeed=20.075,acceleration=46,drag=8.5;
 const velocity=new THREE.Vector3(),previousPosition=new THREE.Vector3(),colliders=[];
-let impact=0,stepPhase=0;
-// Build collision bounds from all raised room meshes: architecture, furniture and decor.
+// Build collision bounds from raised room meshes. Furniture and props are soft obstacles;
+// architecture remains rigid. Their meshes spring and wobble when bumped.
 room.updateMatrixWorld(true);
-room.traverse(o=>{if(!o.isMesh||!o.geometry)return;const b=new THREE.Box3().setFromObject(o);if(!Number.isFinite(b.min.x)||b.max.y<.38||b.max.y-b.min.y<.06)return;if(['wood floor','living room rug','rug inset','floor plank seam','window glass'].includes(o.name))return;colliders.push({minX:b.min.x,maxX:b.max.x,minZ:b.min.z,maxZ:b.max.z,minY:b.min.y,maxY:b.max.y});});
+const softObstaclePattern=/sofa|cushion|pillow|arm|table|bookcase|book|media console|console|television|screen|lamp|shade|plant|leaf|window sill|side table|floor lamp/i;
+room.traverse(o=>{if(!o.isMesh||!o.geometry)return;const b=new THREE.Box3().setFromObject(o);if(!Number.isFinite(b.min.x)||b.max.y<.38||b.max.y-b.min.y<.06)return;if(['wood floor','living room rug','rug inset','floor plank seam','window glass'].includes(o.name))return;const soft=softObstaclePattern.test(o.name);colliders.push({minX:b.min.x,maxX:b.max.x,minZ:b.min.z,maxZ:b.max.z,minY:b.min.y,maxY:b.max.y,mesh:o,soft,baseScale:o.scale.clone(),baseRotation:o.rotation.clone(),squish:0,phase:Math.random()*Math.PI*2});});
 function resetStick(){active=false;pointerId=null;inputX=inputY=0;stick.style.left='50%';stick.style.top='50%'}
 function updateStick(px,py){const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let vx=px-cx,vy=py-cy;const d=Math.hypot(vx,vy),s=d>maxTravel?maxTravel/d:1;vx*=s;vy*=s;stick.style.left='calc(50% + '+vx+'px)';stick.style.top='calc(50% + '+vy+'px)';inputX=vx/maxTravel;inputY=vy/maxTravel}
 joy.addEventListener('pointerdown',e=>{active=true;pointerId=e.pointerId;joy.setPointerCapture(pointerId);updateStick(e.clientX,e.clientY);e.preventDefault()});
@@ -203,7 +204,7 @@ function animate(now){
  previousPosition.copy(tom.position);
  tom.position.x+=velocity.x*dt;tom.position.z+=velocity.z*dt;
  // Resolve solid collisions and slide along furniture instead of walking through it.
- const radius=2.45;let hitX=false,hitZ=false;
+ const radius=2.45;
  for(const c of colliders){
   if(c.maxY<.45||c.minY>6.8)continue;
   const nx=THREE.MathUtils.clamp(tom.position.x,c.minX,c.maxX);
@@ -211,29 +212,24 @@ function animate(now){
   const dx=tom.position.x-nx,dz=tom.position.z-nz;
   if(dx*dx+dz*dz<radius*radius){
    const ox=radius-Math.abs(dx),oz=radius-Math.abs(dz);
-   if(ox<oz){tom.position.x+=Math.sign(dx||velocity.x||1)*ox;velocity.x*=-.22;hitX=true;}
-   else{tom.position.z+=Math.sign(dz||velocity.z||1)*oz;velocity.z*=-.22;hitZ=true;}
-   impact=Math.max(impact,1);
+   if(ox<oz){tom.position.x+=Math.sign(dx||velocity.x||1)*ox;velocity.x*=-.22;}
+   else{tom.position.z+=Math.sign(dz||velocity.z||1)*oz;velocity.z*=-.22;}
+   if(c.soft)c.squish=Math.min(1.25,c.squish+.72);
   }
  }
  const oldX=tom.position.x,oldZ=tom.position.z;
  tom.position.x=THREE.MathUtils.clamp(tom.position.x,-46.3,46.3);
  tom.position.z=THREE.MathUtils.clamp(tom.position.z,-35.2,35.2);
- if(oldX!==tom.position.x){velocity.x*=-.2;impact=Math.max(impact,.75)}
- if(oldZ!==tom.position.z){velocity.z*=-.2;impact=Math.max(impact,.75)}
+ if(oldX!==tom.position.x)velocity.x*=-.2;
+ if(oldZ!==tom.position.z)velocity.z*=-.2;
  // Soft body-to-body collision with Jerry.
  const dx=tom.position.x-jerry.position.x,dz=tom.position.z-jerry.position.z,dist=Math.hypot(dx,dz),minDist=3.1;
- if(dist<minDist){const nx=dx/(dist||1),nz=dz/(dist||1),push=minDist-dist;tom.position.x+=nx*push;tom.position.z+=nz*push;velocity.x+=nx*2.8;velocity.z+=nz*2.8;impact=Math.max(impact,.8)}
+ if(dist<minDist){const nx=dx/(dist||1),nz=dz/(dist||1),push=minDist-dist;tom.position.x+=nx*push;tom.position.z+=nz*push;velocity.x+=nx*2.8;velocity.z+=nz*2.8;}
  const speed=velocity.length();if(speed>.18)tom.rotation.y=Math.atan2(velocity.x,velocity.z);
- // Jelly squash, stretch, arm swing and foot lift respond to stride and impact.
- stepPhase+=dt*(5+speed*1.7);impact=Math.max(0,impact-dt*3.4);
- const stride=Math.min(speed/moveSpeed,1),squash=impact*.24,runPulse=Math.sin(stepPhase)*stride*.055;
- const body=tom.userData.body;
- body.scale.set(1+squash*.7+runPulse,.72-squash+Math.abs(runPulse)*.35,1+squash*.7);
- body.position.y=.82+impact*.08;
- tom.userData.arms.forEach(({pivot,side})=>{pivot.rotation.z=side*(-.55+Math.sin(stepPhase+side)*stride*.38-impact*.18);pivot.rotation.x=Math.cos(stepPhase+side)*stride*.2;});
- tom.userData.feet.forEach((foot,i)=>{foot.position.y=.13+Math.max(0,Math.sin(stepPhase+i*Math.PI))*.12*stride+impact*.035;});
- tom.position.y=THREE.MathUtils.damp(tom.position.y,0,16,dt);
+ // Keep both beans completely rigid: no squash, stretch, wobble or jelly animation.
+ tom.position.y=0;
+ // Only furniture and movable props deform on contact, then spring back with a soft wobble.
+ for(const c of colliders){if(!c.soft)continue;c.squish=THREE.MathUtils.damp(c.squish,0,5.5,dt);const wobble=Math.sin(now*.018+c.phase)*c.squish*.075;const squeeze=c.squish*.12;c.mesh.scale.set(c.baseScale.x*(1+squeeze),c.baseScale.y*(1-squeeze*.8),c.baseScale.z*(1+squeeze));c.mesh.rotation.z=c.baseRotation.z+wobble;c.mesh.rotation.x=c.baseRotation.x+Math.cos(now*.015+c.phase)*c.squish*.035;}
  // Smooth follow camera and grounded contact shadows.
  desiredCam.copy(tom.position).add(cameraOffset);camera.position.lerp(desiredCam,1-Math.exp(-3.8*dt));
  camera.lookAt(tom.position.x,tom.position.y+3.2,tom.position.z-.8);
