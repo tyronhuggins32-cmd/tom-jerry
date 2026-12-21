@@ -154,6 +154,30 @@ B('mantel',-1.8,1.13,4.66,1.55,.12,.48,wood);
 B('hearth',-1.8,.035,4.35,1.45,.07,.65,mat(0xb89579));
 for(let i=0;i<8;i++)B('mantel clock tick',-1.8+Math.cos(i*Math.PI/4)*.11,1.36+Math.sin(i*Math.PI/4)*.11,4.46,.012,.012,.012,darkWood);
 B('mantel clock',-1.8,1.36,4.50,.31,.31,.13,ivory);
+// Handcrafted period fireplace and upholstered couch details.
+const brick=mat(0xa65d43),mortar=mat(0xd8b99a),iron=mat(0x39332e),fabric=mat(0x91aa86),piping=mat(0x738e6d);
+for(let row=0;row<6;row++)for(let col=0;col<7;col++){
+ const x=-1.8+(col-3)*.18+(row%2)*.045,y=.13+row*.15;
+ if(Math.abs(x+1.8)<.43&&y<.73)continue;
+ B('fireplace brick',x,y,4.545,.17,.137,.045,brick);
+}
+B('fireplace inner back',-1.8,.39,4.515,.78,.60,.025,iron);
+for(let i=0;i<5;i++)B('fire grate bar',-2.1+i*.15,.18,4.38,.025,.16,.25,iron);
+for(let i=0;i<3;i++){const log=cylinder(room,-1.8,.22+i*.055,4.39+(i%2)*.09,.055,.065,.56,darkWood,12);log.rotation.z=Math.PI/2;}
+for(const x of [-2.42,-1.18]){B('mantel carved pilaster',x,.65,4.49,.12,.83,.09,ivory);B('mantel capital',x,1.02,4.48,.18,.08,.12,ivory);}
+B('mantel lower molding',-1.8,1.065,4.43,1.47,.055,.12,darkWood);
+for(const x of [-2.35,-1.25]){cylinder(room,x,1.22,4.57,.065,.085,.08,gold);cylinder(room,x,1.36,4.57,.026,.035,.24,ivory);}
+for(const x of [-5.3,-4.7,-4.1]){
+ sphere(room,x,.59,4.19,.285,.085,.33,fabric);
+ sphere(room,x,.86,4.49,.285,.27,.115,fabric);
+ for(const dx of [-.14,.14])sphere(room,x+dx,.87,4.378,.025,.025,.012,piping);
+ B('sofa cushion piping',x,.585,3.87,.52,.018,.018,piping);
+}
+for(const x of [-5.75,-3.65]){sphere(room,x,.73,4.25,.13,.13,.43,fabric);sphere(room,x,.58,3.85,.125,.21,.07,fabric);}
+B('sofa upholstered apron',-4.7,.34,3.81,2.06,.24,.045,fabric);
+B('sofa apron piping',-4.7,.43,3.78,2.02,.022,.025,piping);
+const throwPillow=sphere(room,-5.42,.80,4.19,.22,.23,.09,mat(0xc69a60));throwPillow.rotation.z=-.28;
+const throwPillow2=sphere(room,-3.98,.80,4.20,.22,.23,.09,mat(0xb76d52));throwPillow2.rotation.z=.24;
 // Connected second floor and open staircase.
 const stairX=5.35, stairStart=2.30, stairEnd=-2.30, upperY=2.94;
 for(let i=0;i<18;i++){const z=stairStart-(i+.5)*(4.6/18),y=(i+1)*upperY/18;B('stair riser',stairX,y/2,z,1.02,y,4.6/18,ivory);B('stair tread',stairX,y-.022,z,1.10,.044,4.6/18+.025,wood);for(const side of [-1,1])B('stair baluster',stairX+side*.53,y+.39,z,.035,.78,.035,ivory);}
