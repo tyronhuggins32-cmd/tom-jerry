@@ -3,50 +3,46 @@
 // The model's independent shoulder, hip, tail and jaw pivots are animation-ready.
 export function createJerryModel(THREE) {
   const root=new THREE.Group(); root.name="Jerry | reference 3D character";
-  const material=(hex,roughness=.78)=>new THREE.MeshStandardMaterial({color:hex,roughness});
-  const brown=material(0xb97532), lightBrown=material(0xc68b49), cream=material(0xffdf9d);
-  const pink=material(0xffa9bb), rose=material(0xf36e9e), black=material(0x17110f,.46);
+  const material=(hex,roughness=.78)=>new THREE.MeshToonMaterial({color:hex});
+  const brown=material(0xd18b08), lightBrown=material(0xc68b49), cream=material(0xffedbb);
+  const pink=material(0xffabc1), rose=material(0xf36e9e), black=material(0x17110f,.46);
   const white=material(0xffffff,.4), tongue=material(0xe86c65), mouth=material(0x211019);
   const highlight=new THREE.MeshBasicMaterial({color:0xffffff});
   const sphere=(p,name,x,y,z,a,b,c,mat)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),mat);o.name=name;o.position.set(x,y,z);o.scale.set(a,b,c);o.castShadow=true;o.receiveShadow=true;p.add(o);return o};
   const curve=(p,name,points,r,mat)=>{const path=new THREE.CatmullRomCurve3(points.map(q=>new THREE.Vector3(...q)));const o=new THREE.Mesh(new THREE.TubeGeometry(path,36,r,8,false),mat);o.name=name;o.castShadow=true;p.add(o);return o};
   const ellipsoid=sphere;
-  // Continuous pear-shaped skull, sculpted from a dense sphere.
-  ellipsoid(root,"golden torso",0,.60,-.055,.275,.40,.22,brown);
-  ellipsoid(root,"cream belly",0,.60,.126,.185,.31,.095,cream);
-  const head=new THREE.Group();head.position.set(0,1.20,.025);root.add(head);
-  const geo=new THREE.SphereGeometry(1,64,48),pos=geo.attributes.position;
-  for(let i=0;i<pos.count;i++){
-    const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
-    const width=.375*(1-.18*y+.13*Math.exp(-Math.pow((y+.40)*3,2)));
-    pos.setXYZ(i,x*width,y*.43,z*(.30+.045*(1-y))+.025*(1-y));
+  // Sculpted silhouette and curved graphic patches, based on the supplied cartoon.
+  const torsoGeo=new THREE.SphereGeometry(1,48,32);
+  const tp=torsoGeo.attributes.position;
+  for(let i=0;i<tp.count;i++){const x=tp.getX(i),y=tp.getY(i),z=tp.getZ(i);tp.setXYZ(i,x*(.27-.065*y),y*.46+.57,z*.19-.035);}
+  torsoGeo.computeVertexNormals();root.add(new THREE.Mesh(torsoGeo,brown));
+  function patch(parent,name,draw,material,z,depth=.025){
+    const sh=new THREE.Shape();draw(sh);const mesh=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth,bevelEnabled:true,bevelThickness:.012,bevelSize:.012,bevelSegments:3,steps:1,curveSegments:24}),material);mesh.name=name;mesh.position.z=z;parent.add(mesh);return mesh;
   }
-  geo.computeVertexNormals();const skull=new THREE.Mesh(geo,brown);skull.castShadow=true;head.add(skull);
+  patch(root,"cream chest bib",p=>{p.moveTo(0,.78);p.bezierCurveTo(-.06,.80,-.08,.94,-.13,.86);p.bezierCurveTo(-.18,.70,-.24,.45,-.17,.34);p.bezierCurveTo(-.08,.19,.19,.28,.20,.49);p.bezierCurveTo(.21,.66,.14,.96,.09,.86);p.quadraticCurveTo(.04,.76,0,.78);},cream,.14,.025);
+  const head=new THREE.Group();head.position.set(0,1.25,.02);root.add(head);
+  const geo=new THREE.SphereGeometry(1,64,48),pos=geo.attributes.position;
+  for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);pos.setXYZ(i,x*(.39-.09*y+.06*Math.exp(-((y+.4)**2)*10)),y*.42,z*.30+.05*(1-y));}
+  geo.computeVertexNormals();head.add(new THREE.Mesh(geo,brown));
   const ears=[],eyes=[];
   for(const side of [-1,1]){
-    const e=new THREE.Group();e.position.set(side*.32,.19,-.075);e.rotation.z=-side*.27;head.add(e);ears.push(e);
-    ellipsoid(e,"rounded ear",side*.13,.085,0,.29,.35,.085,brown);
-    ellipsoid(e,"recessed pink ear",side*.13,.085,.066,.235,.29,.035,pink);
-    // Local eye pivot is at the actual eye center, not at the character origin.
-    const eyeGroup=new THREE.Group();eyeGroup.position.set(side*.115,.095,.325);eyeGroup.rotation.y=side*.13;head.add(eyeGroup);eyes.push(eyeGroup);
-    ellipsoid(eyeGroup,"embedded eye white",0,0,0,.108,.19,.062,white);
-    ellipsoid(eyeGroup,"oval black pupil",-side*.015,-.055,.055,.042,.10,.018,black);
-    ellipsoid(eyeGroup,"pupil glint",-side*.025,.005,.061,.012,.021,.006,highlight);
-    curve(head,"expressive eyebrow",[[side*.045,.30,.28],[side*.12,.33,.29],[side*.21,.29,.26]],.013,black);
+    const e=new THREE.Group();e.position.set(side*.31,.21,-.07);e.rotation.z=-side*.40;head.add(e);ears.push(e);
+    ellipsoid(e,"large swept ear",side*.15,.07,0,.255,.365,.075,brown);
+    ellipsoid(e,"pink ear interior",side*.15,.07,.059,.218,.325,.032,pink);
+    const eye=new THREE.Group();eye.position.set(side*.125,.075,.328);eye.rotation.z=side*.13;eye.rotation.y=side*.10;head.add(eye);eyes.push(eye);
+    ellipsoid(eye,"tall cartoon eye",0,0,0,.104,.205,.045,white);
+    ellipsoid(eye,"low black pupil",-side*.012,-.112,.043,.039,.087,.014,black);
+    curve(head,"arched brow",[[side*.045,.29,.29],[side*.10,.35,.27],[side*.20,.31,.25]],.009,black);
+    curve(head,"lash",[[side*.15,.26,.35],[side*.19,.32,.33],[side*.18,.37,.30]],.007,black);
   }
-  // Broad cream muzzle follows the lower face rather than projecting as two balls.
-  ellipsoid(head,"continuous cream muzzle",0,-.145,.30,.28,.16,.115,cream);
-  ellipsoid(head,"left muzzle contour",-.105,-.108,.31,.145,.085,.082,cream);
-  ellipsoid(head,"right muzzle contour",.105,-.108,.31,.155,.098,.082,cream);
-  ellipsoid(head,"smiling mouth",0,-.235,.405,.125,.087,.022,mouth);
-  ellipsoid(head,"tongue",0,-.27,.426,.065,.028,.009,tongue);
-  ellipsoid(head,"small black nose",0,-.10,.445,.067,.048,.045,black);
-  ellipsoid(head,"nose glint",-.018,-.085,.483,.012,.008,.006,highlight);
-  for(const side of [-1,1]){
-    curve(head,"smile line",[[0,-.17,.38],[side*.13,-.20,.365],[side*.22,-.135,.32]],.008,black);
-    for(let i=0;i<3;i++){const y=-.115+(i-1)*.033;curve(head,"whisker",[[side*.19,y,.34],[side*.33,y+(i-1)*.018,.32],[side*.48,y+(i-1)*.05,.27]],.0035,black);}
-  }
-  for(let i=0;i<3;i++)curve(head,"crown tuft",[[0,.365,-.035],[.045+i*.035,.423,-.04],[.075+i*.035,.437-i*.012,-.075]],.012,brown);
+  patch(head,"cream lower jaw",p=>{p.moveTo(-.25,-.12);p.bezierCurveTo(-.28,-.25,-.12,-.40,0,-.40);p.bezierCurveTo(.13,-.40,.27,-.24,.25,-.12);p.quadraticCurveTo(0,-.19,-.25,-.12);},cream,.30,.065);
+  patch(head,"wide open smile",p=>{p.moveTo(-.17,-.14);p.quadraticCurveTo(0,-.20,.17,-.14);p.bezierCurveTo(.13,-.23,.07,-.35,0,-.35);p.bezierCurveTo(-.09,-.35,-.15,-.23,-.17,-.14);},mouth,.375,.015);
+  ellipsoid(head,"pink tongue",-.035,-.29,.401,.063,.047,.012,material(0xe94b91));
+  ellipsoid(head,"cream muzzle",0,-.12,.365,.20,.085,.10,cream);
+  ellipsoid(head,"black nose",0,-.095,.465,.069,.044,.035,black);
+  ellipsoid(head,"nose shine",-.018,-.078,.495,.022,.008,.005,highlight);
+  for(const side of [-1,1])for(let i=0;i<3;i++)curve(head,"whisker",[[side*.14,-.13,.44],[side*.34,-.12+(i-1)*.05,.38],[side*.55,-.11+(i-1)*.09,.30]],.004,black);
+  for(let i=0;i<3;i++)patch(head,"pointed crown fur",p=>{p.moveTo(-.13+i*.06,.35);p.quadraticCurveTo(.05+i*.07,.43,.19+i*.06,.51-i*.04);p.quadraticCurveTo(.09+i*.07,.40,.02+i*.06,.35);},brown,-.015,.045);
   // Continuous tapered arm silhouette, with a flexible elbow and flat cartoon hands.
   const arms=[], elbows=[], armSurfaces=[];
   for(const side of [-1,1]){
@@ -61,7 +57,7 @@ export function createJerryModel(THREE) {
     const thumb=ellipsoid(hand,"splayed thumb",-side*.092,-.065,.014,.046,.082,.038,brown);thumb.rotation.z=-side*.68;
     // One deformable surface from shoulder to wrist, no separate ball joints.
     const rings=24,segments=16,positions=new Float32Array((rings+1)*(segments+1)*3),indices=[];
-    for(let j=0;j<rings;j++)for(let k=0;k<segments;k++){const n=j*(segments+1)+k;indices.push(n,n+1,n+segments+1,n+1,n+segments+2,n+segments+1);}
+    for(let j=0;j<rings;j++)for(let k=0;k<segments;k++){const n=j*(segments+1)+k;indices.push(n,n+segments+1,n+1,n+1,n+segments+1,n+segments+2);}
     const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.BufferAttribute(positions,3));geometry.setIndex(indices);
     const mesh=new THREE.Mesh(geometry,brown);mesh.castShadow=true;mesh.frustumCulled=false;pivot.add(mesh);
     const deform=()=>{const angle=elbow.rotation.x;for(let j=0;j<=rings;j++){const t=j/rings,y=.07-.60*t;const f=Math.max(0,Math.min(1,(-y-.285)/.245));const blend=f*f*(3-2*f);const cy=y+blend*(.245*(1-Math.cos(angle))),cz=-blend*.245*Math.sin(angle);const radius=(.135*(1-t)+.055*t)*Math.min(1,.35+t*9);for(let k=0;k<=segments;k++){const q=k/segments*Math.PI*2;geometry.attributes.position.setXYZ(j*(segments+1)+k,Math.cos(q)*radius,cy+Math.sin(q)*radius*Math.sin(angle)*blend,cz+Math.sin(q)*radius*.78);}}geometry.attributes.position.needsUpdate=true;geometry.computeVertexNormals();};
