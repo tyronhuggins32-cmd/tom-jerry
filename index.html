@@ -127,10 +127,12 @@ B('mantel clock',-1.8,1.36,4.50,.31,.31,.13,ivory);
 // yellow eyes, whiskers, striped tail and articulated limbs (not a bean-shaped body).
 function makeTom(){
  const g=new THREE.Group();scene.add(g);
- const fur=mat(0x667fa4,.78),furLight=mat(0x667fa4,.78),furDark=mat(0x39485c,.82);
- const whiteFur=mat(0xe8e8e4,.86),innerEar=mat(0xf2a3ad,.72);
- const eyeWhite=mat(0xffe83b,.65),iris=mat(0x78b93c,.32),black=mat(0x17191f,.22),noseMat=mat(0x17191f,.4);
- const whiskerMat=mat(0x303946,.8);
+ // Jerry-style cel shading and a brighter, friendlier palette while keeping Tom's classic blue-gray identity.
+ const toon=(color)=>new THREE.MeshToonMaterial({color});
+ const fur=toon(0x718eae),furLight=toon(0x829fbd),furDark=toon(0x40566f);
+ const whiteFur=toon(0xf6f1e8),innerEar=toon(0xf3a0ad);
+ const eyeWhite=toon(0xffe84a),iris=toon(0x82c94c),black=toon(0x17191f),noseMat=toon(0x17191f);
+ const whiskerMat=toon(0x344252);
  const spherePart=(parent,x,y,z,sx,sy,sz,material)=>sphere(parent,x,y,z,sx,sy,sz,material);
  // Anatomical torso: one continuous tapered cat silhouette instead of stacked bean spheres.
  // The broad rib cage narrows into a waist, then rounds into the pelvis.
@@ -173,6 +175,7 @@ function makeTom(){
  spherePart(neck,0,.105,.105,.105,.19,.035,whiteFur);
  // Sculpted head with swept triangular ears and tapered cheek silhouette.
  const head=new THREE.Group();head.position.set(0,.34,.015);neck.add(head);
+ head.scale.setScalar(1.09);
  const skullGeo=new THREE.SphereGeometry(1,48,32),v=skullGeo.attributes.position;
  for(let i=0;i<v.count;i++){const x=v.getX(i),y=v.getY(i),z=v.getZ(i);v.setXYZ(i,x*(.52+.10*Math.exp(-((y+.25)**2)*8)),y*.48,z*.40+.035*(1-y));}
  skullGeo.computeVertexNormals();const skull=new THREE.Mesh(skullGeo,fur);skull.castShadow=true;head.add(skull);
@@ -289,6 +292,13 @@ function makeTom(){
  const tailTuft=spherePart(tailRoot,tailEnd.x,tailEnd.y,tailEnd.z,.075,.085,.075,whiteFur);
  tailTuft.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),tailDir);
 
+ // Bold dark ink outlines match Jerry's graphic silhouette; toon shading removes the realistic plastic look.
+ const tomInk=new THREE.MeshBasicMaterial({color:0x293747,side:THREE.BackSide});
+ g.traverse(o=>{
+  if(!o.isMesh||o.userData.tomOutline||![fur,furLight,furDark,whiteFur,innerEar].includes(o.material))return;
+  const edge=new THREE.Mesh(o.geometry,tomInk);edge.name="Tom cartoon ink outline";edge.scale.setScalar(1.028);edge.userData.tomOutline=true;o.add(edge);
+ });
+ // Slightly rounded, consistent highlights make the face, paws and body read as one cartoon design.
  g.userData={head,neck,eyes,arms,legs,tailRoot,torso,blinkAt:2.1,blinkDuration:0,lastBlinkTime:0,step:0,walkBlend:0,runBlend:0,walkPhase:0,lastAnimTime:0,limbLag:0};
  return g;
 }
