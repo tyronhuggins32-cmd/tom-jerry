@@ -183,7 +183,20 @@ for(const sx of [-1,1])for(const sz of [-1,1]){
 legs(-6.35,1.1,.5,.3,.5);upholstered('radio cabinet',-6.35,.76,1.1,.7,.52,.45,darkWood);B('radio grille',-6.35,.76,1.35,.48,.3,.03,ivory);
 // Kitchen: checkerboard, period refrigerator, counters and stove.
 
-for(const x of [-5.7,-4.7,-3.7]){upholstered('kitchen cabinet',x,.44,-4.55,.98,.88,.65,ivory);upholstered('countertop',x,.92,-4.55,1,.08,.72,wood);B('cabinet handle',x+.3,.62,-4.19,.15,.035,.035,gold);}
+for(const x of [-4.7,-3.7]){upholstered('kitchen cabinet',x,.44,-4.55,.98,.88,.65,ivory);upholstered('countertop',x,.92,-4.55,1,.08,.72,wood);B('cabinet handle',x+.3,.62,-4.19,.15,.035,.035,gold);}
+ // Far-left lower cabinet is a real open cubby with a hinged door.
+ const panCabinet= new THREE.Group();room.add(panCabinet);panCabinet.position.set(-5.7,0,-4.55);
+ const cabMat=ivory, cabDark=mat(0x8c765e);
+ B('pan cabinet left side',-.46,.44,0,.07,.88,.65,cabMat);
+ B('pan cabinet right side',.46,.44,0,.07,.88,.65,cabMat);
+ B('pan cabinet back',0,.44,.285,.92,.88,.06,cabMat);
+ B('pan cabinet base',0,.055,0,.92,.11,.65,cabMat);
+ B('pan cabinet upper shelf',0,.84,0,.92,.08,.65,cabMat);
+ const panCabDoorPivot=new THREE.Group();panCabinet.add(panCabDoorPivot);panCabDoorPivot.position.set(-.46,.44,-.33);
+ const panCabDoor=new THREE.Mesh(new THREE.BoxGeometry(.92,.88,.055),cabMat);panCabDoor.position.set(.46,0,0);panCabDoor.castShadow=true;panCabDoorPivot.add(panCabDoor);
+ const panCabKnob=new THREE.Mesh(new THREE.SphereGeometry(.045,14,10),gold);panCabKnob.position.set(.82,0,-.045);panCabDoorPivot.add(panCabKnob);
+ panCabDoorPivot.rotation.y=-1.18;
+ let panCabinetClosing=false;
 B('sink basin',-4.7,.97,-4.55,.55,.025,.4,mat(0x829da3));
  // Detailed steel frying pan staged at the far-left kitchen cabinet.
  const pan=new THREE.Group();pan.name='Tom frying pan';room.add(pan);
@@ -195,7 +208,7 @@ B('sink basin',-4.7,.97,-4.55,.55,.025,.4,mat(0x829da3));
  const panGrip=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.19,16),mat(0x493126,.65));panGrip.rotation.z=Math.PI/2;panGrip.position.set(.65,.015,0);pan.add(panGrip);
  const panRivet1=new THREE.Mesh(new THREE.SphereGeometry(.025,12,8),panHighlight);panRivet1.position.set(.12,.055,-.075);pan.add(panRivet1);
  const panRivet2=panRivet1.clone();panRivet2.position.z=.075;pan.add(panRivet2);
- pan.position.set(-5.7,.69,-4.02);pan.rotation.set(0,-Math.PI/2,0);pan.scale.setScalar(.92);
+ pan.position.set(-5.7,.53,-4.00);pan.rotation.set(0,-Math.PI/2,0);pan.scale.setScalar(.43);
  let panState='counter',panVelocity=new THREE.Vector3(),panSpin=new THREE.Vector3(),panAttackUntil=0,panThrowAt=0;
  let panSwipeActive=false;
  upholstered('fridge',-1.0,.9,-4.45,.78,1.8,.85,ivory);B('fridge handle',-1.25,1.05,-3.99,.045,.35,.05,gold);
@@ -945,8 +958,10 @@ function animate(now){
  player.position.x+=velocity.x*dt;player.position.z+=velocity.z*dt;
  // Resolve solid collisions and slide along furniture instead of walking through it.
  const speed=velocity.length();cartoonAudioFrame(now,speed);
+ if(panCabinetClosing&&panCabDoorPivot.rotation.y<0){panCabDoorPivot.rotation.y=Math.min(0,panCabDoorPivot.rotation.y+dt*5.5);if(panCabDoorPivot.rotation.y===0)panCabinetClosing=false;}
+ 
  // Tom automatically collects the pan when he approaches its resting place.
- if(player===tom&&panState!=='held'&&panState!=='air'&&Math.hypot(tom.position.x-pan.position.x,tom.position.z-pan.position.z)<.82){panState='held';cartoonSfx('pickup');syncPanButtons();}
+ if(player===tom&&panState!=='held'&&panState!=='air'&&Math.hypot(tom.position.x-pan.position.x,tom.position.z-pan.position.z)<.82){panState='held';panCabinetClosing=true;cartoonSfx('pickup');syncPanButtons();}
  if(panState==='held'){
   const forwardPan=new THREE.Vector3(Math.sin(tom.rotation.y),0,Math.cos(tom.rotation.y));
   const sidePan=new THREE.Vector3(forwardPan.z,0,-forwardPan.x);
@@ -960,7 +975,7 @@ function animate(now){
   // Rotate the pan so its handle points naturally through Tom's curled paw.
   const gripAlign=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,0,Math.PI));
   pan.quaternion.copy(handQuat).multiply(gripAlign);
-  const gripOffset=new THREE.Vector3(.65,.015,0).multiplyScalar(.92).applyQuaternion(pan.quaternion);
+  const gripOffset=new THREE.Vector3(.65,.015,0).multiplyScalar(.43).applyQuaternion(pan.quaternion);
   pan.position.copy(handWorld).sub(gripOffset);
   pan.rotateX(.12+swipe*.42);
   pan.rotateZ(-.08+swipe*1.15+Math.sin(now*.018)*.035);
@@ -975,7 +990,7 @@ function animate(now){
   if(pan.position.y<.12){pan.position.y=.12;panVelocity.y=Math.abs(panVelocity.y)*.38;panVelocity.x*=.78;panVelocity.z*=.78;panSpin.multiplyScalar(.68);if(panVelocity.length()<1.05){panState='ground';panVelocity.set(0,0,0);panSpin.set(0,0,0);}}
   if(pan.position.x<-6.78||pan.position.x>6.78){pan.position.x=THREE.MathUtils.clamp(pan.position.x,-6.78,6.78);panVelocity.x*=-.55;}
   if(pan.position.z<-4.78||pan.position.z>4.78){pan.position.z=THREE.MathUtils.clamp(pan.position.z,-4.78,4.78);panVelocity.z*=-.55;}
- }else if(panState==='ground'){pan.rotation.z*=Math.exp(-4*dt);if(player===tom&&Math.hypot(tom.position.x-pan.position.x,tom.position.z-pan.position.z)<.82){panState='held';cartoonSfx('pickup');syncPanButtons();}}
+ }else if(panState==='ground'){pan.rotation.z*=Math.exp(-4*dt);if(player===tom&&Math.hypot(tom.position.x-pan.position.x,tom.position.z-pan.position.z)<.82){panState='held';panCabinetClosing=true;cartoonSfx('pickup');syncPanButtons();}}
  
  const radius=player===tom?.105:.035;
  for(const c of colliders){
