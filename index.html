@@ -462,54 +462,45 @@ function animateTom(tom,time,speed,forceRun=false){
  }
  d.tailRoot.rotation.y=Math.sin(time*1.7)*.16+Math.sin(runCycle-.8)*.24*runPose+Math.sin(phase*.5)*.13*blend;
  d.tailRoot.rotation.x=Math.sin(time*1.25)*.07+Math.cos(runCycle-1.2)*.16*runPose+Math.cos(phase)*.045*blend;
- // Cat pounce: load the hindquarters, spring into a visible airborne arc,
-  // strike down with both forepaws, then settle into a low pinning crouch.
-  if(lungeState&&lungeState.actor===tom){
-   const elapsed=Math.max(0,(performance.now()-lungeState.start)/1000),v=lungeState.variant;
-   const smooth=x=>{x=THREE.MathUtils.clamp(x,0,1);return x*x*(3-2*x);};
-   const crouch=smooth(elapsed/.30),takeoff=smooth((elapsed-.30)/.13);
-   const airborne=smooth((elapsed-.43)/.42),strike=smooth((elapsed-.85)/.12);
-   const settle=smooth((elapsed-.97)/.20),recover=smooth((elapsed-1.58)/.28);
-   const coil=crouch*(1-takeoff),flight=takeoff*(1-airborne);
-   const stretch=airborne*(1-strike),impact=strike*(1-settle),pin=settle*(1-recover);
-   const wobble=Math.sin(elapsed*18+v)*.035;
-   d.torso.rotation.x=-.04-coil*.58+flight*.28+stretch*.48+impact*.30+pin*.38;
-   d.torso.rotation.z=Math.sin(elapsed*7+v)*.035*(flight+stretch+impact);
-   d.torso.position.y=1.18-coil*.27+flight*.04+stretch*.12-impact*.24-pin*.20+recover*.16;
-   d.torso.scale.set(1+stretch*.045,1-coil*.065+flight*.035-impact*.035,1-stretch*.035);
-   d.neck.rotation.x=-.04-coil*.22+flight*.08+stretch*.28+impact*.22+pin*.08;
-   d.neck.rotation.z=Math.sin(elapsed*8+v)*.045*(flight+stretch+impact);
-   d.head.rotation.x=-.04-coil*.18+flight*.08+stretch*.24+impact*.26+pin*.12;
-   d.head.rotation.z=Math.sin(elapsed*9+v)*.04*(flight+impact+pin);
-   d.head.rotation.y=wobble*(impact+pin);
-   d.arms.forEach(a=>{
-    const side=a.side;
-    a.arm.rotation.x=.08-coil*.62+flight*.72+stretch*.36-impact*.18-pin*.10;
-    a.arm.rotation.z=side*(.18+coil*.20-flight*.10+stretch*.16+impact*.12);
-    a.fore.rotation.x=-.08-coil*.42-flight*.72-stretch*1.02+impact*.72+pin*.42;
-    a.fore.rotation.z=side*(.10+coil*.16-stretch*.12+impact*.26+pin*.18);
-    a.elbow.rotation.x=.06+coil*.32+flight*.20+stretch*.34+impact*.42+pin*.22;
-   });
-   d.legs.forEach((l,i)=>{
-    const side=i===0?1:-1;
-    l.leg.rotation.x=coil*.52-flight*.92-stretch*.48+impact*.20+pin*.10;
-    l.leg.rotation.z=side*(coil*.08+flight*.08+stretch*.05);
-    l.shin.rotation.x=-coil*.78+flight*.38+stretch*.62-impact*.58-pin*.34;
-    l.knee.rotation.x=coil*.34+flight*.18+stretch*.12+impact*.48+pin*.30;
-    l.foot.rotation.x=-coil*.26+flight*.20+stretch*.34-impact*.28-pin*.16;
-   });
-   d.tailRoot.rotation.x=-.08-coil*.48+flight*1.05+stretch*.72+impact*.36+pin*.24+Math.sin(elapsed*14+v)*(.04+flight*.12+pin*.10);
-   d.tailRoot.rotation.y=Math.sin(elapsed*10+v)*(.10+flight*.20+pin*.12);
-   d.tailRoot.rotation.z=Math.sin(elapsed*7+v)*.07*(flight+stretch+impact);
-   if(lungeState.success&&!lungeState.caught&&elapsed>=.91){
-    lungeState.caught=true;
-    jerry.position.copy(tom.position).addScaledVector(lungeState.direction,.34);
-    jerry.position.y=0;
-    jerry.userData.caughtUntil=performance.now()+850;
+ // Four-paw feline pounce: belly low, hind legs loaded, explosive leap,
+   // both forepaws reach and strike, then Tom settles over the prey.
+   if(lungeState&&lungeState.actor===tom){
+    const t=Math.max(0,(performance.now()-lungeState.start)/1000);
+    const sm=x=>{x=THREE.MathUtils.clamp(x,0,1);return x*x*(3-2*x);};
+    const load=sm(t/.34),push=sm((t-.34)/.16),flight=sm((t-.50)/.42);
+    const strike=sm((t-.92)/.13),settle=sm((t-1.05)/.18),recover=sm((t-1.68)/.30);
+    const crouch=load*(1-push),air=push*(1-strike),landing=strike*(1-settle),hold=settle*(1-recover);
+    d.torso.position.y=1.18-crouch*.43+air*.10-landing*.30-hold*.34+recover*.34;
+    d.torso.rotation.x=-.04-crouch*.34+air*.40+landing*.26+hold*.28;
+    d.torso.rotation.z=0;d.torso.scale.set(1+air*.08,1-crouch*.04,1-air*.05);
+    d.neck.rotation.x=-.05-crouch*.36+air*.30+landing*.28+hold*.16;
+    d.head.rotation.x=-.06-crouch*.30+air*.34+landing*.32+hold*.18;
+    d.head.rotation.z=Math.sin(t*13)*.035*(landing+hold);
+    d.arms.forEach(a=>{
+     const side=a.side;
+     a.arm.rotation.x=.05-crouch*.72+air*.22+landing*.50+hold*.42;
+     a.arm.rotation.z=side*(.12+crouch*.10+air*.08);
+     a.fore.rotation.x=-.04+crouch*.84-air*1.02-landing*.48-hold*.30;
+     a.fore.rotation.z=side*(.08+air*.12+landing*.18+hold*.14);
+     a.elbow.rotation.x=.04+crouch*.18+air*.28+landing*.36+hold*.20;
+    });
+    d.legs.forEach(l=>{
+     const side=l.leg.position.x<0?-1:1;
+     l.leg.rotation.x=-crouch*.78+air*.92+landing*.18+hold*.08;
+     l.leg.rotation.z=side*.035;
+     l.shin.rotation.x=crouch*1.12-air*.70-landing*.46-hold*.28;
+     l.knee.rotation.x=crouch*.44+air*.24+landing*.32+hold*.18;
+     l.foot.rotation.x=-crouch*.32+air*.42-landing*.20-hold*.12;
+    });
+    d.tailRoot.rotation.x=-.10+crouch*.62+air*1.02+landing*.46+hold*.34+Math.sin(t*17)*.06;
+    d.tailRoot.rotation.y=Math.sin(t*9)*(.08+air*.22+hold*.12);
+    if(lungeState.success&&!lungeState.caught&&t>=.98){
+     lungeState.caught=true;jerry.position.copy(tom.position).addScaledVector(lungeState.direction,.30);
+     jerry.position.y=0;jerry.userData.caughtUntil=performance.now()+900;
+    }
+    if(t>1.98){tom.position.y=lungeState.origin.y;lungeState=null;}
    }
-   if(elapsed>1.90){tom.position.y=lungeState.origin.y;lungeState=null;}
-  }
-  if(time>d.blinkAt){d.blinkDuration=.15;d.blinkAt=time+2.3+((Math.sin(time*7.13)+1)*.5)*3.2;}
+   if(time>d.blinkAt){d.blinkDuration=.15;d.blinkAt=time+2.3+((Math.sin(time*7.13)+1)*.5)*3.2;}
  const blinkDt=d.lastBlinkTime?Math.max(0,time-d.lastBlinkTime):.016;d.lastBlinkTime=time;
  if(d.blinkDuration>0)d.blinkDuration=Math.max(0,d.blinkDuration-blinkDt);
  const blink=d.blinkDuration>0?Math.max(.06,Math.abs(d.blinkDuration-.075)/.075):1;
@@ -871,18 +862,7 @@ function animate(now){
  if(magnitude<=.12)velocity.multiplyScalar(Math.exp(-drag*dt));
  previousPosition.copy(player.position);
  player.position.x+=velocity.x*dt;player.position.z+=velocity.z*dt;
- // Root motion follows a short, visibly airborne cat pounce arc (not a ground dash).
-  if(player===tom&&lungeState&&lungeState.actor===tom&&lungeState.origin&&lungeState.direction){
-   const elapsed=Math.max(0,(now-lungeState.start)/1000);
-   const jump=THREE.MathUtils.clamp((elapsed-.30)/.55,0,1);
-   const eased=jump*jump*(3-2*jump);
-   const travel=.92*eased;
-   const lift=elapsed<.98?Math.sin(Math.PI*jump)*.62:0;
-   tom.position.x=lungeState.origin.x+lungeState.direction.x*travel;
-   tom.position.z=lungeState.origin.z+lungeState.direction.z*travel;
-   tom.position.y=lungeState.origin.y+lift;
-  }
-  // Resolve solid collisions and slide along furniture instead of walking through it.
+ // Resolve solid collisions and slide along furniture instead of walking through it.
  const speed=velocity.length();cartoonAudioFrame(now,speed);
  const radius=player===tom?.105:.035;
  for(const c of colliders){
@@ -914,6 +894,15 @@ function animate(now){
  if(onStair){const progress=THREE.MathUtils.clamp((stairStart-player.position.z)/4.6,0,1);player.position.y=progress*upperY;if(progress>=.995)upstairs=true;else if(progress<=.005)upstairs=false;}
  else if(upstairs){player.position.y=upperY;if(Math.abs(player.position.x-stairX)<.58&&Math.abs(player.position.z)<2.3){player.position.x=stairX-.62;}}
  else player.position.y=0;
+ // Apply pounce root motion AFTER ground resolution so the leap remains airborne.
+ if(player===tom&&lungeState&&lungeState.actor===tom&&lungeState.origin&&lungeState.direction){
+  const t=Math.max(0,(now-lungeState.start)/1000);
+  const launch=THREE.MathUtils.clamp((t-.34)/.48,0,1),eased=launch*launch*(3-2*launch);
+  const travel=1.62*eased,lift=t<1.02?Math.sin(Math.PI*launch)*.88:0;
+  tom.position.x=lungeState.origin.x+lungeState.direction.x*travel;
+  tom.position.z=lungeState.origin.z+lungeState.direction.z*travel;
+  tom.position.y=lungeState.origin.y+lift;
+ }
  mobilityClimb(dt,pad,px,py,speed);
  if(player===jerry&&now>wallPortalCooldown&&player.position.x<-6.73&&Math.abs(player.position.z-3.15)<.13&&player.position.y<.15){enterWall(now);return;}
  // Only furniture and movable props deform on contact, then spring back with a soft wobble.
