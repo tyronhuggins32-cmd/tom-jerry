@@ -17,13 +17,14 @@
 .hint{position:fixed;z-index:5;right:20px;bottom:28px;color:#fff;text-align:right;font-size:11px;line-height:1.55;text-shadow:0 2px 8px #000}
 .hint strong{color:#ffdc97}
 @media(max-width:600px){.hud{top:12px;left:13px;right:13px}.logo{font-size:15px}.pill{font-size:9px;padding:8px 10px}#joystick{width:126px;height:126px;left:16px;bottom:17px}#stick{width:52px;height:52px}.label{left:18px;bottom:150px}.hint{right:12px;bottom:22px;font-size:10px}}
-</style>
+#switchCharacter{position:fixed;z-index:9;right:18px;top:65px;padding:12px 18px;border:1px solid #fff8;border-radius:24px;background:#182235e8;color:#fff;font-weight:800;touch-action:manipulation}#switchCharacter:active{background:#98672e}</style>
 </head>
 <body>
-<div id="game"></div>
+<div id="game"></div><button id="switchCharacter" aria-label="Switch playable character">Switch to Jerry</button>
+
 <header class="hud"><div><div class="logo">TOM <span>&</span> JERRY</div><div class="sub">A LITTLE WORLD IN 3D</div></div><div class="pill">THIRD-PERSON CAMERA · JERRY</div></header>
 <div class="label">MOVE JERRY</div><div id="joystick" aria-label="Movement joystick"><div id="stick"></div></div>
-<div class="hint"><strong>DRAG TO MOVE</strong><br>Camera follows Jerry through<br>the furnished house</div>
+<div class="hint"><strong>DRAG LEFT TO MOVE</strong><br>Drag screen to orbit · R3 reset<br>Pinch to zoom</div>
 <script type="module">
 let THREE;
 try { THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'); }
@@ -33,7 +34,7 @@ const host=document.getElementById('game');
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x9bb3c4);
 scene.fog=new THREE.Fog(0x9bb3c4,121,231);
-const camera=new THREE.PerspectiveCamera(52,innerWidth/innerHeight,.1,400);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,400);
 let renderer;
 try { renderer=new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'}); } catch (webglError) { document.getElementById('game').innerHTML='<div style="position:absolute;inset:0;display:grid;place-items:center;color:white;text-align:center;padding:28px;font:16px system-ui"><div><h2>3D graphics unavailable</h2><p>Your browser could not start WebGL. Try opening this game in Chrome and enable hardware acceleration.</p></div></div>'; throw webglError; }
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
@@ -261,70 +262,8 @@ function makeBean(kind){
 }
 const tom=makeBean('tom');tom.scale.setScalar(5);tom.position.set(-1,0,3.2);
 // Detailed, game-ready Jerry model with independent limb pivots.
-function makeJerry(){
- const root=new THREE.Group();root.name='Jerry | detailed cartoon mouse';scene.add(root);
- const brown=mat(0x92512f,.82),mid=mat(0xad6538,.82),tan=mat(0xe8bd89,.9),earPink=mat(0xc97570,.85),innerPink=mat(0xe39996,.84);
- const ink=mat(0x2b1a19,.66),eyeWhite=mat(0xfff7e5,.32),iris=mat(0x3c241d,.35),shine=new THREE.MeshBasicMaterial({color:0xffffff}),noseMat=mat(0x38242a,.36),tailMat=mat(0x965345,.76);
- const part=(parent,name,x,y,z,sx,sy,sz,material)=>{const o=sphere(parent,x,y,z,sx,sy,sz,material);o.name=name;return o};
- const tube=(parent,name,points,r,material)=>{const o=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p))),32,r,8,false),material);o.name=name;o.castShadow=true;parent.add(o);return o};
- // Broad upper skull with a small narrowing chin; ears stay behind face.
- part(root,'pear-shaped torso',0,.62,-.02,.31,.42,.245,brown);
- part(root,'warm cream belly',0,.57,.217,.227,.312,.065,tan);
- part(root,'neck and cheeks',0,1.12,.025,.365,.36,.306,brown);
- part(root,'high rounded forehead',0,1.30,-.025,.345,.275,.293,mid);
- part(root,'left cheek',-.245,1.035,.225,.19,.175,.16,mid);
- part(root,'right cheek',.245,1.035,.225,.19,.175,.16,mid);
- // Jerry's huge circular ears have brown rims and recessed rose-colored centers.
- for(const side of [-1,1]){
-  const ear=new THREE.Group();ear.name=side<0?'left ear':'right ear';ear.position.set(side*.405,1.51,-.075);ear.rotation.z=-side*.15;root.add(ear);
-  part(ear,'ear outer',side*.105,.09,0,.295,.332,.085,brown);
-  part(ear,'ear inner',side*.11,.09,.075,.225,.262,.035,earPink);
-  part(ear,'ear center',side*.115,.073,.102,.175,.205,.012,innerPink);
- }
- // Warm tapered muzzle, raised nose and characteristic mouth.
- part(root,'left cream muzzle',-.12,1.065,.29,.17,.115,.135,tan);
- part(root,'right cream muzzle',.12,1.065,.29,.17,.115,.135,tan);
- part(root,'lower jaw',0,.97,.28,.16,.10,.105,tan);
- part(root,'nose bridge',0,1.12,.367,.06,.08,.062,mid);
- part(root,'oval dark nose',0,1.115,.435,.078,.052,.052,noseMat);
- tube(root,'mouth left',[[-.02,1.04,.41],[-.085,.982,.403],[-.155,1.00,.365]],.011,ink);
- tube(root,'mouth right',[[.02,1.04,.41],[.085,.982,.403],[.155,1.00,.365]],.011,ink);
- // Tall, slightly slanted cartoon eyes and tiny catchlights.
- for(const side of [-1,1]){
-  const x=side*.148;
-  const eye=part(root,'white eye',x,1.255,.277,.118,.163,.073,eyeWhite);eye.rotation.z=-side*.09;
-  part(root,'iris',x-side*.015,1.237,.339,.052,.094,.024,iris);
-  part(root,'pupil',x-side*.016,1.238,.36,.027,.07,.012,ink);
-  part(root,'eye sparkle',x-side*.029,1.284,.376,.019,.024,.01,shine);
-  // Distinct whiskers fan sideways instead of forming a black beard.
-  for(let i=0;i<3;i++){
-   const dy=(i-1)*.044;
-   tube(root,'whisker '+side+' '+i,[[side*.245,1.05+dy,.33],[side*.40,1.05+dy*1.4,.39],[side*(.56+.025*(2-i)),1.05+dy*2,.38]],.0048,ink);
-  }
- }
- // Articulated shoulders, elbows and four-fingered paws.
- const arms=[];
- for(const side of [-1,1]){
-  const shoulder=new THREE.Group();shoulder.name=side<0?'Jerry left arm pivot':'Jerry right arm pivot';shoulder.position.set(side*.283,.88,.005);shoulder.rotation.z=-side*.23;root.add(shoulder);arms.push(shoulder);
-  part(shoulder,'upper arm',side*.095,-.105,.025,.095,.19,.095,brown);
-  part(shoulder,'lower arm',side*.17,-.285,.07,.083,.17,.076,brown);
-  part(shoulder,'wrist',side*.21,-.42,.09,.09,.09,.083,mid);
-  part(shoulder,'palm',side*.23,-.48,.105,.108,.098,.069,tan);
-  for(let i=0;i<3;i++)part(shoulder,'finger '+i,side*(.165+i*.066),-.565+(i===1?-.016:0),.12,.034,.083,.036,tan);
- }
- const legs=[];
- for(const side of [-1,1]){
-  const hip=new THREE.Group();hip.name=side<0?'Jerry left leg pivot':'Jerry right leg pivot';hip.position.set(side*.15,.35,.015);root.add(hip);legs.push(hip);
-  part(hip,'thigh',0,-.085,0,.113,.17,.114,brown);
-  part(hip,'shin',0,-.20,.016,.079,.10,.08,mid);
-  part(hip,'bare mouse foot',side*.022,-.273,.115,.135,.069,.215,tan);
-  for(let i=0;i<3;i++)part(hip,'toe '+i,side*.02+(i-1)*.068,-.286,.285,.048,.045,.075,tan);
- }
- const tailPoints=[[0,.44,-.21],[.08,.36,-.42],[.23,.27,-.66],[.39,.28,-.87],[.57,.43,-1.01]];
- const tail=tube(root,'long expressive curved tail',tailPoints,.027,tailMat);
- root.userData={arms,legs,tail,rigged:true};
- return root;
-}
+const {createJerryModel,animateJerry}=await import("./models/jerry-model.js");
+function makeJerry(){const model=createJerryModel(THREE);scene.add(model);return model;}
 const jerry=makeJerry();jerry.position.set(1.4,0,-.2);jerry.scale.setScalar(1.56);
 // A soft shadow contact plane under the characters.
 const shadowMat=new THREE.MeshBasicMaterial({color:0x1c2025,transparent:true,opacity:.16,depthWrite:false});
@@ -351,50 +290,104 @@ joy.addEventListener('pointerup',e=>{if(e.pointerId===pointerId)resetStick()});
 joy.addEventListener('pointercancel',resetStick);
 let upstairs=false;
 const clock=new THREE.Clock();
-const cameraOffset=new THREE.Vector3(0,7.5,12.5);
-camera.position.copy(jerry.position).add(cameraOffset);camera.lookAt(jerry.position.x,1.4,jerry.position.z);
-const desiredCam=new THREE.Vector3();
-const forward=new THREE.Vector3(),right=new THREE.Vector3();
+let player=jerry,other=tom,moveCap=12, switchHeld=false;
+let yaw=Math.PI,pitch=.22,zoom=6.5,manualAt=-10000;
+function switchCharacter(){
+ player.userData.upstairs=upstairs;player=player===tom?jerry:tom;upstairs=!!player.userData.upstairs;other=player===tom?jerry:tom;
+ moveCap=player===tom?moveSpeed:12;velocity.set(0,0,0);resetStick();
+ const name=player===tom?'Tom':'Jerry';
+ document.querySelector('.pill').textContent='THIRD-PERSON CAMERA · '+name.toUpperCase();
+ document.querySelector('.label').textContent='MOVE '+name.toUpperCase();
+ document.getElementById('switchCharacter').textContent='Switch to '+(player===tom?'Jerry':'Tom');
+ yaw=player.rotation.y+Math.PI;pitch=.22;zoom=player===tom?16:6.5;
+ focus.copy(player.position);focus.y+=player===tom?4.3:1.65;boomLength=zoom;manualAt=performance.now();
+}
+document.getElementById("switchCharacter").textContent="Switch to Tom";
+document.getElementById('switchCharacter').addEventListener('click',switchCharacter);
+addEventListener('keydown',e=>{if(e.code==='KeyC'&&!e.repeat)switchCharacter();});
+const focus=new THREE.Vector3().copy(player.position).add(new THREE.Vector3(0,1.65,0));
+const desiredCam=new THREE.Vector3(),boom=new THREE.Vector3(),look=new THREE.Vector3(),forward=new THREE.Vector3(),right=new THREE.Vector3();
+const ray=new THREE.Raycaster(),up=new THREE.Vector3(0,1,0);
+let boomLength=zoom;
+camera.position.copy(focus).add(new THREE.Vector3(0,1.5,-6.5));camera.lookAt(focus);
+const pointers=new Map();let pinch=0;
+const canvas=renderer.domElement;
+canvas.style.touchAction='none';
+canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});manualAt=performance.now();});
+canvas.addEventListener('pointermove',e=>{
+ const p=pointers.get(e.pointerId);if(!p)return;
+ const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+ if(pointers.size===2){const [a,b]=[...pointers.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch)zoom=THREE.MathUtils.clamp(zoom-(d-pinch)*.065,player===tom?9:3.5,player===tom?26:13);pinch=d;}
+ else {yaw-=dx*.006;pitch=THREE.MathUtils.clamp(pitch+dy*.005,-.12,.85);}
+ manualAt=performance.now();
+});
+function releaseOrbit(e){pointers.delete(e.pointerId);pinch=0;}
+canvas.addEventListener('pointerup',releaseOrbit);canvas.addEventListener('pointercancel',releaseOrbit);canvas.addEventListener('lostpointercapture',releaseOrbit);
+canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=THREE.MathUtils.clamp(zoom+e.deltaY*.015,player===tom?9:3.5,player===tom?26:13);},{passive:false});
+let resetHeld=false;
+function updateFollowCamera(dt,now,speed){
+ const pad=Array.from(navigator.getGamepads?.()||[]).find(Boolean);
+ if(pad){const x=pad.axes[2]||0,y=pad.axes[3]||0;if(Math.abs(x)>.15||Math.abs(y)>.15){yaw-=x*2.5*dt;pitch=THREE.MathUtils.clamp(pitch+y*1.7*dt,-.12,.85);manualAt=now;}
+ const reset=!!pad.buttons[11]?.pressed;if(reset&&!resetHeld){yaw=player.rotation.y+Math.PI;pitch=.22;manualAt=now;}resetHeld=reset;}
+ if(speed>2&&now-manualAt>1800){const target=player.rotation.y+Math.PI;const delta=Math.atan2(Math.sin(target-yaw),Math.cos(target-yaw));yaw+=delta*(1-Math.exp(-1.8*dt));}
+ const targetFocus=new THREE.Vector3(player.position.x,player.position.y+(player===tom?4.3:1.65),player.position.z);
+ focus.lerp(targetFocus,1-Math.exp(-10*dt));
+ boom.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).normalize();
+ // Cast against actual room geometry; pull in immediately and recover smoothly.
+ ray.set(focus,boom);ray.near=.1;ray.far=zoom+.5;
+ const hits=ray.intersectObjects(room.children,true).filter(h=>h.object.isMesh&&!/floor plank seam|rug inset|window glass/.test(h.object.name));
+ const allowed=hits.length?Math.max(.6,hits[0].distance-.65):zoom;
+ boomLength=allowed<boomLength?allowed:THREE.MathUtils.damp(boomLength,allowed,5,dt);
+ desiredCam.copy(focus).addScaledVector(boom,boomLength);desiredCam.y=Math.max(.55,desiredCam.y);
+ camera.position.copy(desiredCam);
+ look.copy(focus);look.y+=player===tom?.35:.12;camera.lookAt(look);
+ const fov=65+Math.min(speed/moveCap,1)*5;
+ camera.fov=THREE.MathUtils.damp(camera.fov,fov,4,dt);camera.updateProjectionMatrix();
+}
 function animate(now){
  requestAnimationFrame(animate);
  const dt=Math.min(clock.getDelta(),.04);
  // Camera-relative input feeds damped velocity for smooth acceleration and stopping.
  camera.getWorldDirection(forward);forward.y=0;forward.normalize();
  right.crossVectors(forward,new THREE.Vector3(0,1,0)).normalize();
- const move=new THREE.Vector3().addScaledVector(right,inputX).addScaledVector(forward,-inputY);
+ const pad=Array.from(navigator.getGamepads?.()||[]).find(Boolean);
+ const pressed=!!pad?.buttons[3]?.pressed;if(pressed&&!switchHeld)switchCharacter();switchHeld=pressed;
+ const px=pad&&Math.abs(pad.axes[0])>.15?pad.axes[0]:inputX,py=pad&&Math.abs(pad.axes[1])>.15?pad.axes[1]:inputY;
+ const move=new THREE.Vector3().addScaledVector(right,px).addScaledVector(forward,-py);
+
  if(move.lengthSq()>.025){move.normalize();velocity.addScaledVector(move,acceleration*dt);}
- if(velocity.length()>moveSpeed)velocity.setLength(moveSpeed);
+ if(velocity.length()>moveCap)velocity.setLength(moveCap);
  if(move.lengthSq()<.025)velocity.multiplyScalar(Math.exp(-drag*dt));
- previousPosition.copy(jerry.position);
- jerry.position.x+=velocity.x*dt;jerry.position.z+=velocity.z*dt;
+ previousPosition.copy(player.position);
+ player.position.x+=velocity.x*dt;player.position.z+=velocity.z*dt;
  // Resolve solid collisions and slide along furniture instead of walking through it.
  const speed=velocity.length();
- const radius=2.45;
+ const radius=player===tom?2.45:.65;
  for(const c of colliders){
-  if(c.maxY<jerry.position.y+.45||c.minY>jerry.position.y+6.8)continue;
-  const nx=THREE.MathUtils.clamp(jerry.position.x,c.minX,c.maxX);
-  const nz=THREE.MathUtils.clamp(jerry.position.z,c.minZ,c.maxZ);
-  const dx=jerry.position.x-nx,dz=jerry.position.z-nz;
+  if(c.maxY<player.position.y+.45||c.minY>player.position.y+(player===tom?6.8:2.6))continue;
+  const nx=THREE.MathUtils.clamp(player.position.x,c.minX,c.maxX);
+  const nz=THREE.MathUtils.clamp(player.position.z,c.minZ,c.maxZ);
+  const dx=player.position.x-nx,dz=player.position.z-nz;
   if(dx*dx+dz*dz<radius*radius){
    const ox=radius-Math.abs(dx),oz=radius-Math.abs(dz);
-   if(ox<oz){jerry.position.x+=Math.sign(dx||velocity.x||1)*ox;velocity.x*=-.22;}
-   else{jerry.position.z+=Math.sign(dz||velocity.z||1)*oz;velocity.z*=-.22;}
-   if(c.soft&&c.squish<.12)c.squish=Math.min(1.25,.55+Math.min(speed/moveSpeed,.8)*.7);
+   if(ox<oz){player.position.x+=Math.sign(dx||velocity.x||1)*ox;velocity.x*=-.22;}
+   else{player.position.z+=Math.sign(dz||velocity.z||1)*oz;velocity.z*=-.22;}
+   if(c.soft&&c.squish<.12)c.squish=Math.min(1.25,.55+Math.min(speed/moveCap,.8)*.7);
   }
  }
- const oldX=jerry.position.x,oldZ=jerry.position.z;
- jerry.position.x=THREE.MathUtils.clamp(jerry.position.x,-96.5,96.5);
- jerry.position.z=THREE.MathUtils.clamp(jerry.position.z,-73.5,73.5);
- if(oldX!==jerry.position.x)velocity.x*=-.2;
- if(oldZ!==jerry.position.z)velocity.z*=-.2;
+ const oldX=player.position.x,oldZ=player.position.z;
+ player.position.x=THREE.MathUtils.clamp(player.position.x,-96.5,96.5);
+ player.position.z=THREE.MathUtils.clamp(player.position.z,-73.5,73.5);
+ if(oldX!==player.position.x)velocity.x*=-.2;
+ if(oldZ!==player.position.z)velocity.z*=-.2;
  // Jerry cannot pass through Tom; the controlled mouse is pushed back softly.
- const dx=jerry.position.x-tom.position.x,dz=jerry.position.z-tom.position.z,dist=Math.hypot(dx,dz),minDist=3.1;
- if(dist<minDist){const nx=dx/(dist||1),nz=dz/(dist||1),push=minDist-dist;jerry.position.x+=nx*push;jerry.position.z+=nz*push;velocity.x+=nx*2.8;velocity.z+=nz*2.8;}
- if(speed>.18)jerry.rotation.y=Math.atan2(velocity.x,velocity.z);
+ const dx=player.position.x-other.position.x,dz=player.position.z-other.position.z,dist=Math.hypot(dx,dz),minDist=3.1;
+ if(dist<minDist&&Math.abs(player.position.y-other.position.y)<2){const nx=dx/(dist||1),nz=dz/(dist||1),push=minDist-dist;player.position.x+=nx*push;player.position.z+=nz*push;velocity.x+=nx*2.8;velocity.z+=nz*2.8;}
+ if(speed>.18)player.rotation.y=Math.atan2(velocity.x,velocity.z);
  // Keep both beans rigid. The ramp lets Tom climb to the upper landing.
- const onStairs=jerry.position.x>54&&jerry.position.x<93&&jerry.position.z>8&&jerry.position.z<72;
- if(onStairs){jerry.position.y=THREE.MathUtils.clamp((70.4-jerry.position.z)/61.4,0,1)*29.4;if(jerry.position.z<12)upstairs=true;if(jerry.position.z>68)upstairs=false;}
- else jerry.position.y=upstairs?29.4:0;
+ const onStairs=player.position.x>54&&player.position.x<93&&player.position.z>8&&player.position.z<72;
+ if(onStairs){player.position.y=THREE.MathUtils.clamp((70.4-player.position.z)/61.4,0,1)*29.4;if(player.position.z<12)upstairs=true;if(player.position.z>68)upstairs=false;}
+ else player.position.y=upstairs?29.4:0;
  // Only furniture and movable props deform on contact, then spring back with a soft wobble.
  for(const c of colliders){
   if(!c.soft)continue;
@@ -433,10 +426,9 @@ function animate(now){
    c.mesh.rotation.x=c.baseRotation.x+Math.cos(now*.02+c.phase)*amount*.07;
   }
  }
- // Smooth follow camera and grounded contact shadows.
- desiredCam.copy(jerry.position).add(cameraOffset);camera.position.lerp(desiredCam,1-Math.exp(-4.6*dt));
- camera.lookAt(jerry.position.x,jerry.position.y+1.65,jerry.position.z-.15);
- tomShadow.position.set(tom.position.x,.014,tom.position.z);jerryShadow.position.set(jerry.position.x,.014,jerry.position.z);
+ if(player===jerry){const ground=player.position.y;animateJerry(jerry,now*.001,speed>6?"run":speed>.3?"walk":"idle");jerry.position.y+=ground;}else{const ground=jerry.position.y;animateJerry(jerry,now*.001,"idle");jerry.position.y=ground;}
+ updateFollowCamera(dt,now,speed);
+ tomShadow.position.set(tom.position.x,tom.position.y+.014,tom.position.z);jerryShadow.position.set(jerry.position.x,jerry.position.y+.014,jerry.position.z);
  renderer.render(scene,camera);
 }
 requestAnimationFrame(animate);
