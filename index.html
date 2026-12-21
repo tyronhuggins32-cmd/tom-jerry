@@ -786,9 +786,21 @@ for(let j=0;j<5;j++)wb('salvaged books',-.6+j*.06,.07,1.03,.045,.14,.18,j%2?red:
 const denMallet=new THREE.Group();denMallet.position.set(pocketX+1.48,.06,.78);wallWorld.add(denMallet);
 box(denMallet,'toy mallet handle',0,.055,0,.025,.11,.025,woodLight);
 box(denMallet,'toy mallet head',0,.12,0,.12,.065,.065,wood);
-let malletOwned=false,malletReady=0,malletHeld=false;
-function collectMallet(){if(!malletOwned&&jerry.position.distanceTo(denMallet.position)<.17){malletOwned=true;cartoonSfx('pickup');denMallet.visible=false;const slot=document.querySelectorAll('#jerryHotbar button')[1];if(slot){slot.textContent='🔨';slot.title='Cartoon mallet';}}}
-function cartoonMallet(now,pad){const held=!!pad?.buttons[7]?.pressed;if(held&&!malletHeld&&malletOwned&&player===jerry&&now>malletReady&&!mpActive&&jerry.position.distanceTo(tom.position)<.34){cartoonSfx('mallet');malletReady=now+5000;tom.userData.toonBonkUntil=now+3000;}malletHeld=held;if(now<(tom.userData.toonBonkUntil||0)){const t=(3000-(tom.userData.toonBonkUntil-now))*.001,w=Math.min(1,(3-t)*4);const rig=tom.userData;rig.head.rotation.z=Math.sin(t*19)*.23*w;rig.torso.rotation.z=.22*Math.sin(t*10)*w;const lift=Math.abs(Math.sin(t*11))*.065*w;tom.position.y+=lift;const leg=rig.legs[0];if(leg){leg.leg.rotation.x=-.85*w;leg.knee.rotation.x=1.1*w;}if(player===tom)velocity.set(0,0,0);}}
+let malletOwned=false,malletReady=0,malletHeld=false,malletKey=false,malletSwing=0;
+const heldMallet=denMallet.clone();heldMallet.visible=false;jerry.add(heldMallet);heldMallet.position.set(.65,.65,.3);heldMallet.scale.setScalar(8);
+addEventListener('keydown',e=>{if(e.code==='KeyR')malletKey=true;});addEventListener('keyup',e=>{if(e.code==='KeyR')malletKey=false;});
+const malletNotice=document.createElement('div');Object.assign(malletNotice.style,{position:'fixed',bottom:'90px',left:'50%',transform:'translateX(-50%)',background:'#fff1cf',color:'#38251c',border:'3px solid #38251c',borderRadius:'12px',padding:'6px 12px',font:'bold 13px system-ui',display:'none',zIndex:42});document.body.appendChild(malletNotice);
+let noticeUntil=0;function malletMessage(t){malletNotice.textContent=t;malletNotice.style.display='block';noticeUntil=performance.now()+2200;}
+function collectMallet(){if(!malletOwned&&jerry.position.distanceTo(denMallet.position)<.20){malletOwned=true;cartoonSfx('pickup');denMallet.visible=false;const slot=document.querySelectorAll('#jerryHotbar button')[1];if(slot){slot.textContent='🔨';slot.title='Cartoon mallet';}malletMessage('Mallet found! Select pocket 2 · R2 to bonk');}}
+function cartoonMallet(now,pad){
+ if(now>noticeUntil)malletNotice.style.display='none';
+ const slot=document.querySelectorAll('#jerryHotbar button')[1],equipped=malletOwned&&player===jerry&&slot?.getAttribute('aria-pressed')==='true';
+ heldMallet.visible=!!equipped;const held=!!pad?.buttons[7]?.pressed||malletKey;
+ if(held&&!malletHeld&&equipped&&!inWall&&now>malletReady){malletSwing=now+350;malletReady=now+600;const near=Math.hypot(jerry.position.x-tom.position.x,jerry.position.z-tom.position.z)<.34&&Math.abs(jerry.position.y-tom.position.y)<.15;
+ if(near&&!mpActive){cartoonSfx('mallet');malletReady=now+5000;tom.userData.toonBonkUntil=now+3000;malletMessage('BONK!');}}
+ malletHeld=held;heldMallet.rotation.x=now<malletSwing?-1.5*Math.sin((malletSwing-now)/350*Math.PI):0;
+ if(now<(tom.userData.toonBonkUntil||0)){const t=(3000-(tom.userData.toonBonkUntil-now))*.001,w=Math.min(1,(3-t)*4),rig=tom.userData;rig.head.rotation.z=Math.sin(t*19)*.23*w;rig.torso.rotation.z=.22*Math.sin(t*10)*w;const leg=rig.legs?.[0];if(leg){leg.leg.rotation.x=-.85*w;leg.knee.rotation.x=1.1*w;}if(player===tom)velocity.set(0,0,0);}
+}
 // A second cavity beyond the den, joined by a narrow stud passage.
 wb('passage floor',2.25,-.04,0,.95,.08,.52,woodLight);
 wb('passage north',2.25,.32,-.29,.95,.64,.07,darkWood);
@@ -802,12 +814,24 @@ for(const z of [-.79,.79])wb('doorway timber',1.8,.45,z,.08,.9,1.02,wood);
 wb('storage crate',3.7,.13,-.55,.32,.26,.32,woodLight);
 wb('storage shelf',3.8,.42,.68,.8,.055,.22,wood);
 const storeLight=new THREE.PointLight(0xffbd75,1.8,2.5);storeLight.position.set(pocketX+3.5,.65,0);wallWorld.add(storeLight);
+// Layered wall construction, irregular plaster edges, joists and salvaged mouse furnishings.
+for(let x=-1.55;x<1.8;x+=.45){wb('overhead joist',x,.94,0,.095,.14,2.6,darkWood);for(let k=0;k<4;k++){const tuft=sphere(wallWorld,pocketX+x+.045*Math.sin(k*5),.18+k*.16,1.10,.13,.12,.075,mat(0xd3a19a));tuft.name='insulation tuft';}}
+for(let k=0;k<15;k++){const x=-1.65+k*.23;wb('broken plaster edge',x,.83+.035*Math.sin(k*3),-1.08,.20,.10,.045,cream);}
+for(let k=0;k<5;k++){const ring=new THREE.Mesh(new THREE.TorusGeometry(.069,.009,8,20),gold);ring.rotation.x=Math.PI/2;ring.position.set(pocketX+1.53,.12+k*.16,.97);wallWorld.add(ring);}
+wb('matchbox bed frame',-.95,.035,-.85,.54,.07,.38,woodLight);
+wb('fabric blanket',-.88,.14,-.85,.30,.025,.33,green);
+for(let k=0;k<5;k++)wb('blanket stitch',-.99+k*.05,.155,-.70,.018,.004,.012,ivory);
+cylinder(wallWorld,pocketX+.85,.12,-.75,.09,.09,.22,woodLight);
+cylinder(wallWorld,pocketX+.85,.255,-.75,.17,.17,.025,wood);
+cylinder(wallWorld,pocketX+.87,.28,-.75,.045,.045,.025,gold);
+wb('hidden crate lid',3.7,.28,-.55,.36,.045,.36,woodLight);
+denMallet.position.set(pocketX+3.95,.06,-.55);
 const denLight=new THREE.PointLight(0xffc37b,3,4);denLight.position.set(pocketX,.7,0);wallWorld.add(denLight);
 let inWall=false,wallPortalCooldown=0;
 function enterWall(now){cartoonSfx('door');inWall=true;wallPortalCooldown=now+1100;wallWorld.visible=true;room.visible=false;tom.visible=false;jerry.position.set(pocketX-1.35,0,0);velocity.set(0,0,0);focus.copy(jerry.position);focus.y+=.125;roomCurrent='';}
 function leaveWall(now){cartoonSfx('door');inWall=false;wallPortalCooldown=now+1100;wallWorld.visible=false;room.visible=true;tom.visible=true;jerry.position.set(-6.55,0,3.15);velocity.set(0,0,0);focus.copy(jerry.position);focus.y+=.125;roomCurrent='';}
 function wallPocketFrame(now,dt,pad){
- collectMallet();
+ collectMallet();cartoonMallet(now,pad);
  const px=pad&&Math.abs(pad.axes[0])>.15?pad.axes[0]:inputX,py=pad&&Math.abs(pad.axes[1])>.15?pad.axes[1]:inputY;
  camera.getWorldDirection(forward);forward.y=0;forward.normalize();right.crossVectors(forward,new THREE.Vector3(0,1,0)).normalize();
  const v=new THREE.Vector3().addScaledVector(right,px).addScaledVector(forward,-py);if(v.length()>1)v.normalize();v.multiplyScalar(.55);velocity.lerp(v,1-Math.exp(-12*dt));
@@ -829,7 +853,7 @@ mpEl('mpToggle').onclick=()=>mpEl('mpOptions').hidden=!mpEl('mpOptions').hidden;
 let mpLib;
 function mpLoad(){if(window.Peer)return Promise.resolve();return mpLib??=new Promise((resolve,reject)=>{const tag=document.createElement('script');tag.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';tag.onload=resolve;tag.onerror=()=>{mpLib=null;tag.remove();reject(Error('Network library unavailable'));};document.head.appendChild(tag);});}
 function mpLeave(){mpEpoch++;mpActive=false;mpRemote=null;const p=mpPeer;mpPeer=null;mpConn=null;if(p)p.destroy();other.visible=!inWall;mpStatus('Solo mode');}
-function mpBind(c){if(mpConn&&mpConn!==c){c.close();return;}mpConn=c;c.on('open',()=>{if(mpConn!==c)return;const wanted=(mpHost?mpHostCharacter==='Tom':mpHostCharacter==='Jerry')?tom:jerry;if(player!==wanted){if(inWall)leaveWall(performance.now());switchCharacter();}mpActive=true;if(mpHost)c.send({type:'role',host:mpHostCharacter});mpStatus('Connected · '+(player===tom?'Tom':'Jerry'));});c.on('data',d=>{if(mpConn===c&&!mpHost&&d?.type==='role'&&['Tom','Jerry'].includes(d.host)){mpHostCharacter=d.host;mpActive=false;const wanted=d.host==='Tom'?jerry:tom;if(player!==wanted){if(inWall)leaveWall(performance.now());switchCharacter();}mpActive=true;mpStatus('Connected · '+(player===tom?'Tom':'Jerry'));return;}if(mpConn!==c||!d||d.type!=='pose'||!Array.isArray(d.p)||d.p.length!==3||!d.p.every(Number.isFinite)||!Number.isFinite(d.yaw)||!Number.isFinite(d.speed))return;const den=!!d.den&&other===jerry;if(Math.abs(d.p[0])>(den?26:7)||Math.abs(d.p[2])>5||Math.abs(d.p[1])>6)return;mpRemote={...d,den,at:performance.now()};});c.on('close',()=>{if(mpConn===c){mpLeave();mpStatus('Friend disconnected');}});c.on('error',()=>mpStatus('Connection error'));}
+function mpBind(c){if(mpConn&&mpConn!==c){c.close();return;}mpConn=c;c.on('open',()=>{if(mpConn!==c)return;const wanted=(mpHost?mpHostCharacter==='Tom':mpHostCharacter==='Jerry')?tom:jerry;if(player!==wanted){if(inWall)leaveWall(performance.now());switchCharacter();}mpActive=true;if(mpHost)c.send({type:'role',host:mpHostCharacter});mpStatus('Connected · '+(player===tom?'Tom':'Jerry'));});c.on('data',d=>{if(mpConn===c&&!mpHost&&d?.type==='role'&&['Tom','Jerry'].includes(d.host)){mpHostCharacter=d.host;mpActive=false;const wanted=d.host==='Tom'?jerry:tom;if(player!==wanted){if(inWall)leaveWall(performance.now());switchCharacter();}mpActive=true;mpStatus('Connected · '+(player===tom?'Tom':'Jerry'));return;}if(mpConn!==c||!d||d.type!=='pose'||!Array.isArray(d.p)||d.p.length!==3||!d.p.every(Number.isFinite)||!Number.isFinite(d.yaw)||!Number.isFinite(d.speed))return;const den=!!d.den&&other===jerry;if(Math.abs(d.p[0])>(den?29:7)||Math.abs(d.p[2])>5||Math.abs(d.p[1])>6)return;mpRemote={...d,den,at:performance.now()};});c.on('close',()=>{if(mpConn===c){mpLeave();mpStatus('Friend disconnected');}});c.on('error',()=>mpStatus('Connection error'));}
 async function mpStart(host,character='Tom'){mpLeave();mpHostCharacter=character;const epoch=mpEpoch;mpHost=host;const code=host?Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n%32]).join(''):mpEl('mpCode').value.trim().toUpperCase();if(!/^[A-Z2-9]{6}$/.test(code)){mpStatus('Enter six-character code');return;}mpEl('mpCode').value=code;mpStatus('Connecting…');try{await mpLoad();if(epoch!==mpEpoch)return;const p=mpPeer=host?new window.Peer('tj-bean-'+code):new window.Peer();p.on('open',()=>{if(mpPeer!==p)return;if(host)mpStatus('Waiting for friend · '+code);else mpBind(p.connect('tj-bean-'+code,{reliable:true}));});p.on('connection',c=>{if(mpPeer===p&&host)mpBind(c);else c.close();});p.on('error',e=>{if(mpPeer===p)mpStatus('Connection failed: '+e.type);});}catch(e){if(epoch===mpEpoch)mpStatus(e.message);}}
 mpEl('mpHost').onclick=()=>mpStart(true,'Tom');mpEl('mpHostJerry').onclick=()=>mpStart(true,'Jerry');mpEl('mpJoin').onclick=()=>mpStart(false);mpEl('mpLeave').onclick=mpLeave;mpEl('mpCopy').onclick=()=>{const code=mpEl('mpCode').value;if(navigator.clipboard)navigator.clipboard.writeText(code).then(()=>mpStatus('Copied '+code)).catch(()=>mpStatus('Copy code manually'));};
 const mpHalo=birdHalo.cloneNode(true);document.body.appendChild(mpHalo);
