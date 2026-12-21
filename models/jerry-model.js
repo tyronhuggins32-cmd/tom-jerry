@@ -167,6 +167,7 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  const style=styles[speed<.18?2:Math.floor(st.walkClock/5)%5];
  st.gait??=styles[0].slice();for(let j=0;j<5;j++)st.gait[j]=smooth(st.gait[j],style[j]*(1-r)+styles[0][j]*r,3);
  const [stride,lift,arm,posture,twist]=st.gait;
+ const joy=b*(1-r)*Math.min(1,speed/.24), bounce=(1-Math.cos(2*p-.35))*.5;
  const yaw=root.rotation.y;
  const turn=Math.atan2(Math.sin(yaw-(st.yaw??yaw)),Math.cos(yaw-(st.yaw??yaw)))/Math.max(dt,.001);
  const accel=(speed-(st.speed??speed))/Math.max(dt,.001);
@@ -181,14 +182,14 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
 
  for(let i=0;i<2;i++){
  const side=i?1:-1,q=p+i*Math.PI;
- const u=((q/(2*Math.PI))%1+1)%1,stance=.65-.10*r;
+ const u=((q/(2*Math.PI))%1+1)%1,stance=.59-.04*r;
  const swing=u>=stance, f=swing?(u-stance)/(1-stance):u/stance;
  const ease=f*f*(3-2*f);
  // Two-link inverse kinematics: the ankle target stays at sole height during stance.
  const reach=(.145+.018*r)*Math.min(stride,1.12)*b;
  const z=(swing?-1+2*ease:1-2*f)*reach;
- const stepLift=swing?Math.sin(Math.PI*f)*(lift+.035*r)*b:0;
- const hipY=.52-(.037+.010*r)*b;
+ const stepLift=swing?Math.sin(Math.PI*f)*((lift+.035*r)*b+.075*joy):0;
+ const hipY=.52-(.037+.010*r)*b+.022*bounce*joy;
  legs[i].position.y=hipY;
  const y=.057+stepLift-hipY;
  const l1=LEG_UPPER,l2=LEG_LOWER;
@@ -198,15 +199,15 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  legs[i].rotation.set(hip,0,0);
  knees[i].rotation.x=bend;
  ankles[i].rotation.set(-hip-bend+(swing?.11*Math.sin(2*Math.PI*f)*b:0),side*.085,0);
- arms[i].rotation.x=Math.cos(q)*(arm+.28*r)*b;
- arms[i].rotation.z=side*(.23-.07*b+.045*r);
- elbows[i].rotation.x=-.12-.40*r-.24*Math.max(0,Math.cos(q))*b;
- ears[i].rotation.x=Math.sin(q-.6)*.018*b-lean*.8; ears[i].rotation.y=lag*.18;
+ arms[i].rotation.x=Math.cos(q+.22)*(arm+.28*r)*b+.24*Math.cos(q+.22)*joy;
+ arms[i].rotation.z=side*(.23-.07*b+.045*r+.075*joy*(1+Math.sin(q)));
+ elbows[i].rotation.x=-.12-.40*r-.24*Math.max(0,Math.cos(q))*b-.28*joy*(.5+.5*Math.cos(q+.4));
+ ears[i].rotation.x=Math.sin(q-.6)*(.018*b+.065*joy)-lean*.8; ears[i].rotation.y=lag*.18;
  eyes[i].scale.y=1-.94*Math.pow(Math.max(0,Math.cos(time*1.6)),110);
  }
- body.position.set(Math.sin(p)*.009*b,.39+(.008+.008*r)*(1-Math.cos(2*p))*b,0);
- body.rotation.set((posture+.12*r)*b+lean,Math.sin(p)*twist*b,-Math.sin(p)*.025*b+bank);
- tailPivot.rotation.y=Math.sin(p-.8)*(.08+.06*r)*b+lag;
+ body.position.set(Math.sin(p)*(.009*b+.013*joy),.39+(.008+.008*r)*(1-Math.cos(2*p))*b+.022*bounce*joy,0);
+ body.rotation.set((posture+.12*r)*b+lean,Math.sin(p)*(twist*b+.055*joy),-Math.sin(p)*(.025*b+.065*joy)+bank);
+ tailPivot.rotation.y=Math.sin(p-.8)*(.08+.06*r)*b+.15*Math.sin(p-1.2)*joy+lag;
  tailPivot.rotation.x=Math.cos(p)*.025*b;
  // Shuffle-bag idle gestures: no repeats until all twenty have played.
  if(!st.idleBag)st.idleBag=[];
@@ -218,7 +219,9 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  }
  const t=st.idleTime??0,k=st.idleIndex,pose=idlePoses[k],w=Math.sin(Math.PI*Math.min(1,t/3.8))**2*(st.idleWeight??0)*(1-b);
  head.rotation.x+=pose[0]*w;head.rotation.y+=pose[1]*w;head.rotation.z+=pose[2]*w;
- body.scale.y=1+.012*Math.sin(time*2)*(1-b);
+ body.scale.y=1+.012*Math.sin(time*2)*(1-b)+.018*Math.sin(2*p-.4)*joy;
+ head.rotation.x-=.075*joy+.035*Math.sin(2*p-.8)*joy;
+ head.rotation.z+=.065*Math.sin(p-.55)*joy;
  body.rotation.z+=(k===18?.10:0)*w;body.rotation.x+=(k===19?.22:k===17?.12:0)*w;
  for(let i=0;i<2;i++){arms[i].rotation.x+=pose[3+i]*w;elbows[i].rotation.x-=(k>=10&&k<=15?.65:0)*w*(pose[3+i]!==0?1:0);ears[i].rotation.x+=pose[5]*w*Math.sin(t*9+i);if(k===6)eyes[i].scale.y*=1-.9*Math.pow(Math.max(0,Math.cos(t*7)),24)*w;}
  if(k===14)arms[0].rotation.z+=Math.sin(t*9)*.25*w;
@@ -234,7 +237,7 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  const surprise=.72*envelope*(mood===3?1:0)*(1-b);
  const exertion=(.38+.23*Math.sin(time*10))*r*b;
  const hurt=Math.max(0,(root.userData.hurtUntil??0)-time);
- const desired=Math.max(pant,.12*b*(1+Math.sin(p)),yawn,happy,curious,chatter,grin,surprise,exertion,Math.min(.85,hurt*2));
+ const desired=Math.max(pant,.12*b*(1+Math.sin(p)),joy*(.28+.14*Math.sin(p)),yawn,happy,curious,chatter,grin,surprise,exertion,Math.min(.85,hurt*2));
  for(let i=0;i<2;i++){
   const side=i?1:-1, brow=root.userData.brows[i], pupil=root.userData.pupils[i];
   brow.position.y=smooth(brow.position.y,.055*surprise+.035*curious-.035*r*b-.045*Math.min(1,hurt*3),10);
@@ -245,7 +248,7 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  }
  head.rotation.z+=.045*Math.sin(time*2)*envelope*(1-b);
  st.mouthOpen=smooth(st.mouthOpen??0,desired,9);
- st.mouthWide=smooth(st.mouthWide??1,1+.25*happy+.32*grin-.25*yawn-.22*surprise-.16*curious,7);
+ st.mouthWide=smooth(st.mouthWide??1,1+.23*joy+.25*happy+.32*grin-.25*yawn-.22*surprise-.16*curious,7);
  poseMouseMouth(mouthRig,st.mouthOpen,st.mouthWide);
  for(const deform of armSurfaces)deform();
  for(const deform of legSurfaces)deform();
