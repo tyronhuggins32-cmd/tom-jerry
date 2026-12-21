@@ -66,7 +66,8 @@ const room=new THREE.Group();scene.add(room);
 const plaster=mat(0xf5dfaa),green=mat(0x9fb99a),red=mat(0xa34c38),ivory=mat(0xffedce);
 const B=(n,x,y,z,w,h,d,m)=>box(room,n,x,y,z,w,h,d,m);
 B('wood floor',0,-.09,0,14,.18,10,woodLight);
-for(let x=-6.9;x<7;x+=.19)B('floor plank seam',x,.001,0,.005,.002,10,darkWood);
+B('ceiling',0,2.87,0,14,.14,10,ivory);
+for(let x=-6.9;x<7;x+=.19)B('floor plank seam',x,.0003,0,.0015,.0006,10,wood);
 function wallX(x,z,w,m){B('wall',x,1.4,z,w,2.8,.14,m);B('baseboard',x,.065,z+.08,w,.13,.035,ivory);}
 function wallZ(x,z,d,m){B('wall',x,1.4,z,.14,2.8,d,m);B('baseboard',x+.08,.065,z,.035,.13,d,ivory);}
 wallX(0,-5,14,plaster);wallX(0,5,14,plaster);wallZ(-7,0,10,green);wallZ(7,0,10,green);
@@ -78,7 +79,7 @@ for(const x of [-4.5,.35,4.4]){B('doorway header',x,2.45,0,1.05,.7,.18,plaster);
 function windowAt(x,z){B('window glass',x,1.65,z,1.65,1.25,.035,mat(0x9acde1));for(const dx of [-.84,0,.84])B('window trim',x+dx,1.65,z+.04,.055,1.34,.06,ivory);for(const y of [1.0,1.65,2.3])B('window trim',x,y,z+.04,1.75,.055,.06,ivory);for(const side of [-1,1])for(let i=0;i<5;i++)B('curtain',x+side*(.67+i*.055),1.65,z+.11,.07,1.48,.09,red);}
 windowAt(-4,-4.91);windowAt(3.8,-4.91);
 // Living room: upholstered sofa with clearance, coffee table, radio, rug.
-B('living room rug',-3.7,.012,2.5,4.5,.024,3.1,red);
+B('living room rug',-3.7,.002,2.5,4.5,.004,3.1,red);
 function legs(x,z,w,d,h){for(const dx of [-w/2,w/2])for(const dz of [-d/2,d/2])B('table leg',x+dx,h/2,z+dz,.055,h,.055,darkWood);}
 legs(-4.7,4.25,1.8,.6,.18);B('sofa base',-4.7,.32,4.25,2.2,.28,.85,green);B('sofa seat',-4.7,.51,4.2,1.9,.12,.7,green);B('sofa back',-4.7,.8,4.62,2.2,.68,.17,green);for(const x of [-5.75,-3.65])B('sofa arm',x,.57,4.25,.18,.45,.85,green);
 legs(-4.5,2.7,1.05,.5,.43);B('table top',-4.5,.46,2.7,1.25,.06,.7,wood);
@@ -279,7 +280,7 @@ const tom=makeTom();tom.scale.setScalar(.205);
  const TOM_FOOT_CLEARANCE=.058;
  tom.position.set(-1,.052,2);
 // Detailed, game-ready Jerry model with independent limb pivots.
-const {createJerryModel,animateJerry}=await import("./models/jerry-model.js?v=eyes-20261221-2");
+const {createJerryModel,animateJerry}=await import("./models/jerry-model.js?v=locomotion4");
 function makeJerry(){const model=createJerryModel(THREE);scene.add(model);return model;}
 const jerry=makeJerry();jerry.position.set(-6.1,0,3.15);jerry.scale.setScalar(.075);
 // A soft shadow contact plane under the characters.
@@ -346,7 +347,7 @@ function updateFollowCamera(dt,now,speed){
  const pad=Array.from(navigator.getGamepads?.()||[]).find(Boolean);
  if(pad){const x=pad.axes[2]||0,y=pad.axes[3]||0;if(Math.abs(x)>.15||Math.abs(y)>.15){yaw-=x*2.5*dt;pitch=THREE.MathUtils.clamp(pitch+y*1.7*dt,-.12,.85);manualAt=now;}
  const reset=!!pad.buttons[11]?.pressed;if(reset&&!resetHeld){yaw=player.rotation.y+Math.PI;pitch=.22;manualAt=now;}resetHeld=reset;}
- if(speed>2&&now-manualAt>1800){const target=player.rotation.y+Math.PI;const delta=Math.atan2(Math.sin(target-yaw),Math.cos(target-yaw));yaw+=delta*(1-Math.exp(-1.8*dt));}
+ if(speed>.15&&now-manualAt>1800){const target=player.rotation.y+Math.PI;const delta=Math.atan2(Math.sin(target-yaw),Math.cos(target-yaw));yaw+=delta*(1-Math.exp(-1.8*dt));}
  const targetFocus=new THREE.Vector3(player.position.x,player.position.y+(player===tom?.36:.10),player.position.z);
  focus.lerp(targetFocus,1-Math.exp(-10*dt));
  boom.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).normalize();
@@ -372,9 +373,9 @@ function animate(now){
  const px=pad&&Math.abs(pad.axes[0])>.15?pad.axes[0]:inputX,py=pad&&Math.abs(pad.axes[1])>.15?pad.axes[1]:inputY;
  const move=new THREE.Vector3().addScaledVector(right,px).addScaledVector(forward,-py);
 
- if(move.lengthSq()>.025){move.normalize();velocity.addScaledVector(move,acceleration*dt);}
+ const magnitude=Math.min(1,move.length()); if(magnitude>.12){move.normalize().multiplyScalar(moveCap*magnitude);velocity.lerp(move,1-Math.exp(-12*dt));}
  if(velocity.length()>moveCap)velocity.setLength(moveCap);
- if(move.lengthSq()<.025)velocity.multiplyScalar(Math.exp(-drag*dt));
+ if(magnitude<=.12)velocity.multiplyScalar(Math.exp(-drag*dt));
  previousPosition.copy(player.position);
  player.position.x+=velocity.x*dt;player.position.z+=velocity.z*dt;
  // Resolve solid collisions and slide along furniture instead of walking through it.
@@ -400,9 +401,9 @@ function animate(now){
  // Jerry cannot pass through Tom; the controlled mouse is pushed back softly.
  const dx=player.position.x-other.position.x,dz=player.position.z-other.position.z,dist=Math.hypot(dx,dz),minDist=.15;
  if(dist<minDist&&Math.abs(player.position.y-other.position.y)<2){const nx=dx/(dist||1),nz=dz/(dist||1),push=minDist-dist;player.position.x+=nx*push;player.position.z+=nz*push;velocity.x+=nx*.15;velocity.z+=nz*.15;}
- if(speed>.025)player.rotation.y=Math.atan2(velocity.x,velocity.z);
+ if(speed>.025){const target=Math.atan2(velocity.x,velocity.z);player.rotation.y+=Math.atan2(Math.sin(target-player.rotation.y),Math.cos(target-player.rotation.y))*(1-Math.exp(-18*dt));}
  // Keep both beans rigid. The ramp lets Tom climb to the upper landing.
- player.position.y=0;
+ player.position.y=(player.position.x>-5.95&&player.position.x<-1.45&&player.position.z>.95&&player.position.z<4.05)?.004:0;
  // Only furniture and movable props deform on contact, then spring back with a soft wobble.
  for(const c of colliders){
   if(!c.soft)continue;
