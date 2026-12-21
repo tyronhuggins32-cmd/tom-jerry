@@ -164,7 +164,7 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  const p=st.phase,b=st.blend,r=st.run;
  st.walkClock=(st.walkClock??0)+(moving?dt:0);
  const styles=[[1,.065,.38,.025,.07],[1.12,.085,.48,-.025,.09],[.78,.10,.22,.14,.035],[.92,.045,.27,.06,.045],[1.06,.075,.42,.02,.08]];
- const style=speed<.10?styles[2]:[1.12,.10,.62,-.10,.13];
+ const style=speed<.10?styles[2]:[.92,.065,.38,-.045,.09];
  st.gait??=styles[0].slice();for(let j=0;j<5;j++)st.gait[j]=smooth(st.gait[j],style[j]*(1-r)+styles[0][j]*r,3);
  const [stride,lift,arm,posture,twist]=st.gait;
  const joy=b*(1-r)*Math.min(1,speed/.24), bounce=(1-Math.cos(2*p-.35))*.5;
@@ -186,9 +186,9 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  const swing=u>=stance, f=swing?(u-stance)/(1-stance):u/stance;
  const ease=f*f*(3-2*f);
  // Two-link inverse kinematics: the ankle target stays at sole height during stance.
- const reach=(.19-.027*r)*Math.min(stride,1.12)*b;
+ const reach=(.145+.018*r)*Math.min(stride,1.12)*b;
  const z=(swing?-1+2*ease:1-2*f)*reach;
- const stepLift=swing?Math.sin(Math.PI*f)*((lift+.035*r)*b+.055*joy):0;
+ const stepLift=swing?Math.sin(Math.PI*f)*((lift+.035*r)*b+.025*joy):0;
  const hipY=.52-(.037+.010*r)*b+.035*bounce*joy;
  legs[i].position.y=hipY;
  const y=.057+stepLift-hipY;
@@ -209,33 +209,23 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  body.rotation.set((posture+.12*r)*b+lean,Math.sin(p)*(twist*b+.055*joy),-Math.sin(p)*(.025*b+.065*joy)+bank);
  tailPivot.rotation.y=Math.sin(p-.8)*(.08+.06*r)*b+.15*Math.sin(p-1.2)*joy+lag;
  tailPivot.rotation.x=Math.cos(p-.65)*(.025*b+.12*joy);
- // Carefree shrug walk: sustained raised shoulders, bent elbows and open outward palms.
- const shrug=joy, sway=Math.sin(p), rise=.012*(1-Math.cos(2*p));
- const mix=(a,b)=>a+(b-a)*shrug;
+ // Side-to-side strut: transfer weight over the planted foot, counter-rotate shoulders.
+ const strut=joy, sway=Math.sin(p-.45), roll=.115*sway*strut;
+ body.position.x+=.035*sway*strut;
+ body.position.y-=.018*bounce*strut;
+ body.rotation.z=bank-roll;
+ body.rotation.y=Math.sin(p-.8)*(.10*strut+.07*r*b);
+ head.rotation.z+=roll*.72;
+ head.rotation.y-=.045*Math.sin(p-.8)*strut;
  for(let i=0;i<2;i++){
-  const side=i?1:-1,q=p+i*Math.PI,u=((q/(2*Math.PI))%1+1)%1;
-  const stance=.62, swing=u>=stance,f=swing?(u-stance)/(1-stance):u/stance;
-  const ease=f*f*(3-2*f), z=.115*(swing?-1+2*ease:1-2*f);
-  const baseY=.49+rise,y=.057+(swing?.065*Math.sin(Math.PI*f):0)-baseY;
-  const d=Math.min(LEG_UPPER+LEG_LOWER-.001,Math.hypot(y,z));
-  const knee=Math.acos(Math.max(-1,Math.min(1,(d*d-LEG_UPPER**2-LEG_LOWER**2)/(2*LEG_UPPER*LEG_LOWER))));
-  const hip=-Math.atan2(z,-y)-Math.atan2(LEG_LOWER*Math.sin(knee),LEG_UPPER+LEG_LOWER*Math.cos(knee));
-  legs[i].position.y=mix(legs[i].position.y,baseY);
-  legs[i].rotation.x=mix(legs[i].rotation.x,hip);
-  knees[i].rotation.x=mix(knees[i].rotation.x,knee);
-  ankles[i].rotation.x=mix(ankles[i].rotation.x,-hip-knee);
-  arms[i].position.y=1.005+shrug*(.055+.014*Math.sin(q));
-  arms[i].rotation.x=mix(arms[i].rotation.x,-.18+.13*Math.sin(q));
-  arms[i].rotation.z=mix(arms[i].rotation.z,side*(.65+.09*Math.cos(q)));
-  arms[i].rotation.y=side*.35*shrug;
-  elbows[i].rotation.x=mix(elbows[i].rotation.x,-1.10+.12*Math.cos(q));
-  elbows[i].rotation.z=side*.38*shrug;
+  const side=i?1:-1,q=p+i*Math.PI;
+  arms[i].rotation.x=Math.cos(q+.22)*(.38+.28*r)*b;
+  arms[i].rotation.z=side*(.23-.07*b+.045*r);
+  elbows[i].rotation.x=-.12-.40*r-.24*Math.max(0,Math.cos(q))*b;
+  legs[i].position.x=side*.136+.018*sway*strut;
+  legs[i].rotation.z=side*.035*strut;
+  ankles[i].rotation.z=-legs[i].rotation.z;
  }
- body.position.y=mix(body.position.y,.39+rise);
- body.rotation.x=mix(body.rotation.x,-.065);
- body.rotation.z=mix(body.rotation.z,.045*sway);
- body.rotation.y=mix(body.rotation.y,.07*sway);
- head.rotation.x=mix(head.rotation.x,-.13);
  // Shuffle-bag idle gestures: no repeats until all twenty have played.
  if(!st.idleBag)st.idleBag=[];
  if(moving){st.idleTime=0;st.idleWeight=smooth(st.idleWeight??0,0,12);}
@@ -248,7 +238,7 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  head.rotation.x+=pose[0]*w;head.rotation.y+=pose[1]*w;head.rotation.z+=pose[2]*w;
  body.scale.y=1+.012*Math.sin(time*2)*(1-b)+.018*Math.sin(2*p-.4)*joy;
  head.rotation.x-=.035*joy;
- head.rotation.z+=.065*Math.sin(p-.55)*joy;
+ head.rotation.z+=.018*Math.sin(p-.55)*joy;
  body.rotation.z+=(k===18?.10:0)*w;body.rotation.x+=(k===19?.22:k===17?.12:0)*w;
  for(let i=0;i<2;i++){arms[i].rotation.x+=pose[3+i]*w;elbows[i].rotation.x-=(k>=10&&k<=15?.65:0)*w*(pose[3+i]!==0?1:0);ears[i].rotation.x+=pose[5]*w*Math.sin(t*9+i);if(k===6)eyes[i].scale.y*=1-.9*Math.pow(Math.max(0,Math.cos(t*7)),24)*w;}
  if(k===14)arms[0].rotation.z+=Math.sin(t*9)*.25*w;
