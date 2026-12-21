@@ -525,7 +525,7 @@ const tom=makeTom();tom.scale.setScalar(.205);
  const TOM_FOOT_CLEARANCE=.058;
  tom.position.set(-1,-.006,2);
 // Detailed, game-ready Jerry model with independent limb pivots.
-const {createJerryModel,animateJerry}=await import("./models/jerry-model.js?v=fix45");
+const {createJerryModel,animateJerry}=await import("./models/jerry-model.js?v=mallet49");
 function makeJerry(){const model=createJerryModel(THREE);scene.add(model);return model;}
 const jerry=makeJerry();jerry.position.set(-6.1,0,3.15);jerry.scale.setScalar(.075);
 // A soft shadow contact plane under the characters.
@@ -805,10 +805,14 @@ wb('matchbox stash',1.25,.07,.78,.35,.14,.28,red);
 wb('matchbox label',1.25,.145,.78,.30,.012,.23,ivory);
 for(let j=0;j<5;j++)wb('salvaged books',-.6+j*.06,.07,1.03,.045,.14,.18,j%2?red:green);
 const denMallet=new THREE.Group();denMallet.position.set(pocketX+1.48,.06,.78);wallWorld.add(denMallet);
-box(denMallet,'toy mallet handle',0,.055,0,.025,.11,.025,woodLight);
-box(denMallet,'toy mallet head',0,.12,0,.12,.065,.065,wood);
+// Rounded vintage cartoon toy mallet, with turned handle and painted end caps.
+const malletWood=mat(0xc88b48),malletTrim=mat(0x754328),malletPaint=mat(0xb84432);
+cylinder(denMallet,0,.065,0,.013,.018,.13,malletWood,20);
+sphere(denMallet,0,.007,0,.023,.018,.023,malletTrim);
+const malletHead=cylinder(denMallet,0,.135,0,.042,.042,.12,malletWood,32);malletHead.rotation.z=Math.PI/2;
+for(const side of [-1,1]){const cap=cylinder(denMallet,side*.063,.135,0,.045,.045,.016,malletPaint,32);cap.rotation.z=Math.PI/2;const band=cylinder(denMallet,side*.045,.135,0,.044,.044,.009,malletTrim,32);band.rotation.z=Math.PI/2;}
 let malletOwned=false,malletReady=0,malletHeld=false,malletKey=false,malletSwing=0;
-const heldMallet=denMallet.clone();heldMallet.visible=false;jerry.add(heldMallet);heldMallet.position.set(.65,.65,.3);heldMallet.scale.setScalar(8);
+const heldMallet=denMallet.clone();heldMallet.visible=false;const gripHand=jerry.userData.elbows[1].children.find(c=>c.isGroup);(gripHand||jerry.userData.elbows[1]).add(heldMallet);heldMallet.position.set(0,-.07,.045);heldMallet.scale.setScalar(8);heldMallet.rotation.x=Math.PI/2;
 addEventListener('keydown',e=>{if(e.code==='KeyR')malletKey=true;});addEventListener('keyup',e=>{if(e.code==='KeyR')malletKey=false;});
 const malletNotice=document.createElement('div');Object.assign(malletNotice.style,{position:'fixed',bottom:'90px',left:'50%',transform:'translateX(-50%)',background:'#fff1cf',color:'#38251c',border:'3px solid #38251c',borderRadius:'12px',padding:'6px 12px',font:'bold 13px system-ui',display:'none',zIndex:42});document.body.appendChild(malletNotice);
 let noticeUntil=0;function malletMessage(t){malletNotice.textContent=t;malletNotice.style.display='block';noticeUntil=performance.now()+2200;}
@@ -816,10 +820,10 @@ function collectMallet(){if(!malletOwned&&jerry.position.distanceTo(denMallet.po
 function cartoonMallet(now,pad){
  if(now>noticeUntil)malletNotice.style.display='none';
  const slot=document.querySelectorAll('#jerryHotbar button')[1],equipped=malletOwned&&player===jerry&&slot?.getAttribute('aria-pressed')==='true';
- heldMallet.visible=!!equipped;const held=!!pad?.buttons[7]?.pressed||malletKey;
+ heldMallet.visible=!!equipped;jerry.userData.malletEquipped=!!equipped;jerry.userData.malletSwing=now<malletSwing?1-(malletSwing-now)/350:0;const held=!!pad?.buttons[7]?.pressed||malletKey;
  if(held&&!malletHeld&&equipped&&!inWall&&now>malletReady){malletSwing=now+350;malletReady=now+600;const near=Math.hypot(jerry.position.x-tom.position.x,jerry.position.z-tom.position.z)<.34&&Math.abs(jerry.position.y-tom.position.y)<.15;
  if(near&&!mpActive){cartoonSfx('mallet');malletReady=now+5000;tom.userData.toonBonkUntil=now+3000;malletMessage('BONK!');}}
- malletHeld=held;heldMallet.rotation.x=now<malletSwing?-1.5*Math.sin((malletSwing-now)/350*Math.PI):0;
+ malletHeld=held;heldMallet.rotation.x=Math.PI/2;
  if(now<(tom.userData.toonBonkUntil||0)){const t=(3000-(tom.userData.toonBonkUntil-now))*.001,w=Math.min(1,(3-t)*4),rig=tom.userData;rig.head.rotation.z=Math.sin(t*19)*.23*w;rig.torso.rotation.z=.22*Math.sin(t*10)*w;const leg=rig.legs?.[0];if(leg){leg.leg.rotation.x=-.85*w;leg.knee.rotation.x=1.1*w;}if(player===tom)velocity.set(0,0,0);}
 }
 // A second cavity beyond the den, joined by a narrow stud passage.
