@@ -17,10 +17,10 @@
 .hint{position:fixed;z-index:5;right:20px;bottom:28px;color:#fff;text-align:right;font-size:11px;line-height:1.55;text-shadow:0 2px 8px #000}
 .hint strong{color:#ffdc97}
 @media(max-width:600px){.hud{top:12px;left:13px;right:13px}.logo{font-size:15px}.pill{font-size:9px;padding:8px 10px}#joystick{width:126px;height:126px;left:16px;bottom:17px}#stick{width:52px;height:52px}.label{left:18px;bottom:150px}.hint{right:12px;bottom:22px;font-size:10px}}
-</style>
+#switchCharacter{position:fixed;z-index:9;right:18px;top:65px;padding:12px 18px;border:1px solid #fff8;border-radius:24px;background:#182235e8;color:#fff;font-weight:800;touch-action:manipulation}#switchCharacter:active{background:#98672e}</style>
 </head>
 <body>
-<div id="game"></div>
+<div id="game"></div><button id="switchCharacter" aria-label="Switch playable character">Switch to Jerry</button>
 <header class="hud"><div><div class="logo">TOM <span>&</span> JERRY</div><div class="sub">A LITTLE WORLD IN 3D</div></div><div class="pill">THIRD-PERSON CAMERA · TOM</div></header>
 <div class="label">MOVE TOM</div><div id="joystick" aria-label="Movement joystick"><div id="stick"></div></div>
 <div class="hint"><strong>DRAG LEFT TO MOVE</strong><br>Drag right to orbit · R3 to reset<br>Scroll or pinch to zoom</div>
@@ -194,7 +194,20 @@ joy.addEventListener('pointerup',e=>{if(e.pointerId===pointerId)resetStick()});
 joy.addEventListener('pointercancel',resetStick);
 const clock=new THREE.Clock();
 // GTA-inspired independent orbit camera, with a damped player-relative boom.
+let player=tom,other=jerry,moveCap=moveSpeed, switchHeld=false;
 let yaw=Math.PI,pitch=.22,zoom=16,manualAt=-10000;
+function switchCharacter(){
+ player=player===tom?jerry:tom;other=player===tom?jerry:tom;
+ moveCap=player===tom?moveSpeed:12;velocity.set(0,0,0);resetStick();
+ const name=player===tom?'Tom':'Jerry';
+ document.querySelector('.pill').textContent='THIRD-PERSON CAMERA · '+name.toUpperCase();
+ document.querySelector('.label').textContent='MOVE '+name.toUpperCase();
+ document.getElementById('switchCharacter').textContent='Switch to '+(player===tom?'Jerry':'Tom');
+ yaw=player.rotation.y+Math.PI;pitch=.22;zoom=player===tom?16:6.5;
+ focus.copy(player.position);focus.y+=player===tom?4.3:1.65;boomLength=zoom;manualAt=performance.now();
+}
+document.getElementById('switchCharacter').addEventListener('click',switchCharacter);
+addEventListener('keydown',e=>{if(e.code==='KeyC'&&!e.repeat)switchCharacter();});
 const focus=new THREE.Vector3().copy(tom.position).add(new THREE.Vector3(0,4.3,0));
 const desiredCam=new THREE.Vector3(),boom=new THREE.Vector3(),look=new THREE.Vector3(),forward=new THREE.Vector3(),right=new THREE.Vector3();
 const ray=new THREE.Raycaster(),up=new THREE.Vector3(0,1,0);
@@ -207,20 +220,20 @@ canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);
 canvas.addEventListener('pointermove',e=>{
  const p=pointers.get(e.pointerId);if(!p)return;
  const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
- if(pointers.size===2){const [a,b]=[...pointers.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch)zoom=THREE.MathUtils.clamp(zoom-(d-pinch)*.065,9,26);pinch=d;}
+ if(pointers.size===2){const [a,b]=[...pointers.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch)zoom=THREE.MathUtils.clamp(zoom-(d-pinch)*.065,player===tom?9:3.5,player===tom?26:13);pinch=d;}
  else {yaw-=dx*.006;pitch=THREE.MathUtils.clamp(pitch+dy*.005,-.12,.85);}
  manualAt=performance.now();
 });
 function releaseOrbit(e){pointers.delete(e.pointerId);pinch=0;}
 canvas.addEventListener('pointerup',releaseOrbit);canvas.addEventListener('pointercancel',releaseOrbit);canvas.addEventListener('lostpointercapture',releaseOrbit);
-canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=THREE.MathUtils.clamp(zoom+e.deltaY*.015,9,26);},{passive:false});
+canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=THREE.MathUtils.clamp(zoom+e.deltaY*.015,player===tom?9:3.5,player===tom?26:13);},{passive:false});
 let resetHeld=false;
 function updateFollowCamera(dt,now,speed){
  const pad=Array.from(navigator.getGamepads?.()||[]).find(Boolean);
  if(pad){const x=pad.axes[2]||0,y=pad.axes[3]||0;if(Math.abs(x)>.15||Math.abs(y)>.15){yaw-=x*2.5*dt;pitch=THREE.MathUtils.clamp(pitch+y*1.7*dt,-.12,.85);manualAt=now;}
- const reset=!!pad.buttons[11]?.pressed;if(reset&&!resetHeld){yaw=tom.rotation.y+Math.PI;pitch=.22;manualAt=now;}resetHeld=reset;}
- if(speed>2&&now-manualAt>1800){const target=tom.rotation.y+Math.PI;const delta=Math.atan2(Math.sin(target-yaw),Math.cos(target-yaw));yaw+=delta*(1-Math.exp(-1.8*dt));}
- const targetFocus=new THREE.Vector3(tom.position.x,4.3,tom.position.z);
+ const reset=!!pad.buttons[11]?.pressed;if(reset&&!resetHeld){yaw=player.rotation.y+Math.PI;pitch=.22;manualAt=now;}resetHeld=reset;}
+ if(speed>2&&now-manualAt>1800){const target=player.rotation.y+Math.PI;const delta=Math.atan2(Math.sin(target-yaw),Math.cos(target-yaw));yaw+=delta*(1-Math.exp(-1.8*dt));}
+ const targetFocus=new THREE.Vector3(player.position.x,player.position.y+(player===tom?4.3:1.65),player.position.z);
  focus.lerp(targetFocus,1-Math.exp(-10*dt));
  boom.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).normalize();
  // Cast against actual room geometry; pull in immediately and recover smoothly.
@@ -230,8 +243,8 @@ function updateFollowCamera(dt,now,speed){
  boomLength=allowed<boomLength?allowed:THREE.MathUtils.damp(boomLength,allowed,5,dt);
  desiredCam.copy(focus).addScaledVector(boom,boomLength);desiredCam.y=Math.max(.55,desiredCam.y);
  camera.position.copy(desiredCam);
- look.copy(focus);look.y+=.35;camera.lookAt(look);
- const fov=65+Math.min(speed/moveSpeed,1)*5;
+ look.copy(focus);look.y+=player===tom?.35:.12;camera.lookAt(look);
+ const fov=65+Math.min(speed/moveCap,1)*5;
  camera.fov=THREE.MathUtils.damp(camera.fov,fov,4,dt);camera.updateProjectionMatrix();
 }
 function animate(now){
@@ -241,37 +254,40 @@ function animate(now){
  // Camera-relative input feeds damped velocity for smooth acceleration and stopping.
  camera.getWorldDirection(forward);forward.y=0;forward.normalize();
  right.crossVectors(forward,new THREE.Vector3(0,1,0)).normalize();
- const move=new THREE.Vector3().addScaledVector(right,inputX).addScaledVector(forward,-inputY);
+ const pad=Array.from(navigator.getGamepads?.()||[]).find(Boolean);
+ const pressed=!!pad?.buttons[3]?.pressed;if(pressed&&!switchHeld)switchCharacter();switchHeld=pressed;
+ const px=pad&&Math.abs(pad.axes[0])>.15?pad.axes[0]:inputX,py=pad&&Math.abs(pad.axes[1])>.15?pad.axes[1]:inputY;
+ const move=new THREE.Vector3().addScaledVector(right,px).addScaledVector(forward,-py);
  if(move.lengthSq()>.025){move.normalize();velocity.addScaledVector(move,acceleration*dt);}
- if(velocity.length()>moveSpeed)velocity.setLength(moveSpeed);
+ if(velocity.length()>moveCap)velocity.setLength(moveCap);
  if(move.lengthSq()<.025)velocity.multiplyScalar(Math.exp(-drag*dt));
- previousPosition.copy(tom.position);
- tom.position.x+=velocity.x*dt;tom.position.z+=velocity.z*dt;
+ previousPosition.copy(player.position);
+ player.position.x+=velocity.x*dt;player.position.z+=velocity.z*dt;
  // Resolve solid collisions and slide along furniture instead of walking through it.
- const radius=2.45;
+ const radius=player===tom?2.45:.65;
  for(const c of colliders){
-  if(c.maxY<.45||c.minY>6.8)continue;
-  const nx=THREE.MathUtils.clamp(tom.position.x,c.minX,c.maxX);
-  const nz=THREE.MathUtils.clamp(tom.position.z,c.minZ,c.maxZ);
-  const dx=tom.position.x-nx,dz=tom.position.z-nz;
+  if(c.maxY<.25||c.minY>(player===tom?6.8:2.6))continue;
+  const nx=THREE.MathUtils.clamp(player.position.x,c.minX,c.maxX);
+  const nz=THREE.MathUtils.clamp(player.position.z,c.minZ,c.maxZ);
+  const dx=player.position.x-nx,dz=player.position.z-nz;
   if(dx*dx+dz*dz<radius*radius){
    const ox=radius-Math.abs(dx),oz=radius-Math.abs(dz);
-   if(ox<oz){tom.position.x+=Math.sign(dx||velocity.x||1)*ox;velocity.x*=-.22;}
-   else{tom.position.z+=Math.sign(dz||velocity.z||1)*oz;velocity.z*=-.22;}
-   if(c.soft&&c.squish<.12)c.squish=Math.min(1.25,.55+Math.min(speedBeforeCollision/moveSpeed,.8)*.7);
+   if(ox<oz){player.position.x+=Math.sign(dx||velocity.x||1)*ox;velocity.x*=-.22;}
+   else{player.position.z+=Math.sign(dz||velocity.z||1)*oz;velocity.z*=-.22;}
+   if(c.soft&&c.squish<.12)c.squish=Math.min(1.25,.55+Math.min(speedBeforeCollision/moveCap,.8)*.7);
   }
  }
- const oldX=tom.position.x,oldZ=tom.position.z;
- tom.position.x=THREE.MathUtils.clamp(tom.position.x,-46.3,46.3);
- tom.position.z=THREE.MathUtils.clamp(tom.position.z,-35.2,35.2);
- if(oldX!==tom.position.x)velocity.x*=-.2;
- if(oldZ!==tom.position.z)velocity.z*=-.2;
+ const oldX=player.position.x,oldZ=player.position.z;
+ player.position.x=THREE.MathUtils.clamp(player.position.x,-46.3,46.3);
+ player.position.z=THREE.MathUtils.clamp(player.position.z,-35.2,35.2);
+ if(oldX!==player.position.x)velocity.x*=-.2;
+ if(oldZ!==player.position.z)velocity.z*=-.2;
  // Soft body-to-body collision with Jerry.
- const dx=tom.position.x-jerry.position.x,dz=tom.position.z-jerry.position.z,dist=Math.hypot(dx,dz),minDist=3.1;
- if(dist<minDist){const nx=dx/(dist||1),nz=dz/(dist||1),push=minDist-dist;tom.position.x+=nx*push;tom.position.z+=nz*push;velocity.x+=nx*2.8;velocity.z+=nz*2.8;}
- const speed=velocity.length();if(speed>.18)tom.rotation.y=Math.atan2(velocity.x,velocity.z);
+ const dx=player.position.x-other.position.x,dz=player.position.z-other.position.z,dist=Math.hypot(dx,dz),minDist=3.1;
+ if(dist<minDist){const nx=dx/(dist||1),nz=dz/(dist||1),push=minDist-dist;player.position.x+=nx*push;player.position.z+=nz*push;velocity.x+=nx*2.8;velocity.z+=nz*2.8;}
+ const speed=velocity.length();if(speed>.18)player.rotation.y=Math.atan2(velocity.x,velocity.z);
  // Keep both beans completely rigid: no squash, stretch, wobble or jelly animation.
- tom.position.y=0;
+ player.position.y=0;
  // Only furniture and movable props deform on contact, then spring back with a soft wobble.
  for(const c of colliders){
   if(!c.soft)continue;
@@ -313,11 +329,11 @@ function animate(now){
  // Jerry reacts to nearby Tom with animated movement.
  const away=new THREE.Vector3().subVectors(jerry.position,tom.position);away.y=0;
  const distance=away.length();let jerryMode="idle";
- if(distance<12 && distance>.01){away.normalize();const pace=distance<6?7:3;const nx=jerry.position.x+away.x*pace*dt,nz=jerry.position.z+away.z*pace*dt;
+ if(player===tom && distance<12 && distance>.01){away.normalize();const pace=distance<6?7:3;const nx=jerry.position.x+away.x*pace*dt,nz=jerry.position.z+away.z*pace*dt;
  const blocked=colliders.some(c=>c.minY<2.5&&c.maxY>.25&&nx>c.minX-.55&&nx<c.maxX+.55&&nz>c.minZ-.55&&nz<c.maxZ+.55);
  if(!blocked&&Math.abs(nx)<46&&Math.abs(nz)<35){jerry.position.x=nx;jerry.position.z=nz;jerry.rotation.y=Math.atan2(away.x,away.z);jerryMode=distance<6?"run":"walk";}}
  const jump=jerryMode==="run"&&Math.sin(now*.002)> .93;
- animateJerry(jerry,now*.001,jump?"jump":jerryMode,jump?Math.max(0,(Math.sin(now*.002)-.93)*8):0);
+ if(player===jerry)animateJerry(jerry,now*.001,speed>6?"run":speed>.3?"walk":"idle");else animateJerry(jerry,now*.001,jump?"jump":jerryMode,jump?Math.max(0,(Math.sin(now*.002)-.93)*8):0);
  // Smooth follow camera and grounded contact shadows.
  updateFollowCamera(dt,now,speed);
  tomShadow.position.set(tom.position.x,.014,tom.position.z);jerryShadow.position.set(jerry.position.x,.014,jerry.position.z);
