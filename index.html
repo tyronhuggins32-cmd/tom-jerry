@@ -33,7 +33,7 @@ catch (firstError) { try { THREE = await import('https://unpkg.com/three@0.160.0
 const host=document.getElementById('game');
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x9bb3c4);
-scene.fog=new THREE.Fog(0x9bb3c4,121,231);
+scene.fog=new THREE.Fog(0x9bb3c4,150,290);
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,400);
 let renderer;
 try { renderer=new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'}); } catch (webglError) { document.getElementById('game').innerHTML='<div style="position:absolute;inset:0;display:grid;place-items:center;color:white;text-align:center;padding:28px;font:16px system-ui"><div><h2>3D graphics unavailable</h2><p>Your browser could not start WebGL. Try opening this game in Chrome and enable hardware acceleration.</p></div></div>'; throw webglError; }
@@ -61,7 +61,8 @@ function sphere(parent,x,y,z,sx,sy,sz,material){const m=new THREE.Mesh(new THREE
 function cylinder(parent,x,y,z,rt,rb,h,material,segments=16){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,segments),material);m.name='soft prop';m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 
 // Expanded two-storey house. Ground floor: living room, kitchen, dining room and hall.
-const room=new THREE.Group();room.scale.setScalar(1);scene.add(room);
+const HOUSE_SCALE=1.85;
+const room=new THREE.Group();room.scale.setScalar(HOUSE_SCALE);scene.add(room);
 box(room,'wood floor',0,-.18,0,36,.36,28,wood);
 for(let i=-17;i<18;i++)box(room,'floor plank seam',i,-.0,0,.025,.006,27.8,darkWood,false,false);
 box(room,'back wall',0,2.6,-14,36,5.2,.28,wallMat);
@@ -284,11 +285,11 @@ function makeBean(kind){
  }
  return g;
 }
-const tom=makeBean('tom');tom.scale.setScalar(3.12);tom.position.set(-1,0,3.2);
+const tom=makeBean('tom');tom.scale.setScalar(3.12);tom.position.set(-1*HOUSE_SCALE,0,3.2*HOUSE_SCALE);
 // Detailed, game-ready Jerry model with independent limb pivots.
 const {createJerryModel,animateJerry}=await import("./models/jerry-model.js?v=eyes-20261221-2");
 function makeJerry(){const model=createJerryModel(THREE);scene.add(model);return model;}
-const jerry=makeJerry();jerry.position.set(1.4,0,-.2);jerry.scale.setScalar(1.56);
+const jerry=makeJerry();jerry.position.set(1.4*HOUSE_SCALE,0,-.2*HOUSE_SCALE);jerry.scale.setScalar(1.56);
 // A soft shadow contact plane under the characters.
 const shadowMat=new THREE.MeshBasicMaterial({color:0x1c2025,transparent:true,opacity:.16,depthWrite:false});
 const tomShadow=new THREE.Mesh(new THREE.CircleGeometry(.58,32),shadowMat);tomShadow.scale.setScalar(3.12);tomShadow.rotation.x=-Math.PI/2;tomShadow.position.y=.012;scene.add(tomShadow);
@@ -314,8 +315,8 @@ joy.addEventListener('pointerup',e=>{if(e.pointerId===pointerId)resetStick()});
 joy.addEventListener('pointercancel',resetStick);
 let upstairs=false;
 const clock=new THREE.Clock();
-let player=jerry,other=tom,moveCap=12, switchHeld=false;
-let yaw=Math.PI,pitch=.22,zoom=6.5,manualAt=-10000;
+let player=jerry,other=tom,moveCap=4.8, switchHeld=false;
+let yaw=Math.PI,pitch=.22,zoom=4.5,manualAt=-10000;
 function switchCharacter(){
  player.userData.upstairs=upstairs;player=player===tom?jerry:tom;upstairs=!!player.userData.upstairs;other=player===tom?jerry:tom;
  moveCap=player===tom?moveSpeed:4.8;velocity.set(0,0,0);resetStick();
@@ -324,7 +325,7 @@ function switchCharacter(){
  document.querySelector('.label').textContent='MOVE '+name.toUpperCase();
  document.getElementById('switchCharacter').textContent='Switch to '+(player===tom?'Jerry':'Tom');
  yaw=player.rotation.y+Math.PI;pitch=.22;zoom=player===tom?9.5:4.5;
- focus.copy(player.position);focus.y+=player===tom?4.3:1.65;boomLength=zoom;manualAt=performance.now();
+ focus.copy(player.position);focus.y+=player===tom?2.8:1.55;boomLength=zoom;manualAt=performance.now();
 }
 document.getElementById("switchCharacter").textContent="Switch to Tom";
 document.getElementById('switchCharacter').addEventListener('click',switchCharacter);
@@ -386,9 +387,9 @@ function animate(now){
  player.position.x+=velocity.x*dt;player.position.z+=velocity.z*dt;
  // Resolve solid collisions and slide along furniture instead of walking through it.
  const speed=velocity.length();
- const radius=player===tom?1.45:.65;
+ const radius=player===tom?1.15:.42;
  for(const c of colliders){
-  if(c.maxY<player.position.y+.45||c.minY>player.position.y+(player===tom?6.8:2.6))continue;
+  if(c.maxY<player.position.y+.45||c.minY>player.position.y+(player===tom?3.8:2.6))continue;
   const nx=THREE.MathUtils.clamp(player.position.x,c.minX,c.maxX);
   const nz=THREE.MathUtils.clamp(player.position.z,c.minZ,c.maxZ);
   const dx=player.position.x-nx,dz=player.position.z-nz;
@@ -400,18 +401,19 @@ function animate(now){
   }
  }
  const oldX=player.position.x,oldZ=player.position.z;
- player.position.x=THREE.MathUtils.clamp(player.position.x,-17.5,17.5);
- player.position.z=THREE.MathUtils.clamp(player.position.z,-13.5,13.5);
+ player.position.x=THREE.MathUtils.clamp(player.position.x,-17.5*HOUSE_SCALE,17.5*HOUSE_SCALE);
+ player.position.z=THREE.MathUtils.clamp(player.position.z,-13.5*HOUSE_SCALE,13.5*HOUSE_SCALE);
  if(oldX!==player.position.x)velocity.x*=-.2;
  if(oldZ!==player.position.z)velocity.z*=-.2;
  // Jerry cannot pass through Tom; the controlled mouse is pushed back softly.
- const dx=player.position.x-other.position.x,dz=player.position.z-other.position.z,dist=Math.hypot(dx,dz),minDist=3.1;
+ const dx=player.position.x-other.position.x,dz=player.position.z-other.position.z,dist=Math.hypot(dx,dz),minDist=1.65;
  if(dist<minDist&&Math.abs(player.position.y-other.position.y)<2){const nx=dx/(dist||1),nz=dz/(dist||1),push=minDist-dist;player.position.x+=nx*push;player.position.z+=nz*push;velocity.x+=nx*2.8;velocity.z+=nz*2.8;}
  if(speed>.18)player.rotation.y=Math.atan2(velocity.x,velocity.z);
  // Keep both beans rigid. The ramp lets Tom climb to the upper landing.
- const onStairs=player.position.x>11.5&&player.position.x<15.5&&player.position.z>1.8&&player.position.z<12.8;
- if(onStairs){player.position.y=THREE.MathUtils.clamp((12.2-player.position.z)/10.12,0,1)*5.35;if(player.position.z<2.5)upstairs=true;if(player.position.z>11.8)upstairs=false;}
- else player.position.y=upstairs?5.525:0;
+ const localX=player.position.x/HOUSE_SCALE,localZ=player.position.z/HOUSE_SCALE;
+ const onStairs=localX>11.5&&localX<15.5&&localZ>1.8&&localZ<12.8;
+ if(onStairs){player.position.y=THREE.MathUtils.clamp((12.2-localZ)/10.12,0,1)*5.525*HOUSE_SCALE;if(localZ<2.5)upstairs=true;if(localZ>11.8)upstairs=false;}
+ else player.position.y=upstairs?5.525*HOUSE_SCALE:0;
  // Only furniture and movable props deform on contact, then spring back with a soft wobble.
  for(const c of colliders){
   if(!c.soft)continue;
