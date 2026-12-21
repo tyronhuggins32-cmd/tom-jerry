@@ -650,19 +650,24 @@ function mobilityClimb(dt,pad,px,py,speed){
  climbTime+=dt;if(!cheesePower&&climbTime>2){climbSide=null;jerry.rotation.x=0;return;}
  const [axis,value,yaw]=climbSide;climbY=THREE.MathUtils.clamp(climbY-py*dt*.9,0,2.55);p[axis]=value;p.y=(upstairs?upperY:0)+climbY;jerry.rotation.set(-Math.PI/2,yaw,0,'YXZ');
 }
-// Cartoon impact reaction, using a lightweight screen-space bird halo.
-let staggerUntil=0,staggerStart=0;
-const birdHalo=document.createElement('div');Object.assign(birdHalo.style,{position:'fixed',zIndex:24,pointerEvents:'none',display:'none',width:'80px',height:'36px'});document.body.appendChild(birdHalo);
-const birds=Array.from({length:3},()=>{const b=document.createElement('span');b.textContent='🐤';Object.assign(b.style,{position:'absolute',fontSize:'17px',filter:'drop-shadow(0 1px 1px #543)'});birdHalo.appendChild(b);return b;});
+// Hand-drawn cartoon impact halo shared by both characters.
+let staggerUntil=0,staggerStart=0,staggerActor=null;
+const birdHalo=document.createElement('div');Object.assign(birdHalo.style,{position:'fixed',zIndex:24,pointerEvents:'none',display:'none',width:'132px',height:'64px'});document.body.appendChild(birdHalo);
+const ring=document.createElement('div');Object.assign(ring.style,{position:'absolute',left:'12px',top:'22px',width:'106px',height:'30px',border:'2px solid #ffda67',borderRadius:'50%',boxShadow:'0 0 4px #fff4b4',opacity:'.75'});birdHalo.appendChild(ring);
+const birds=Array.from({length:4},()=>{const b=document.createElement('span');b.innerHTML='<svg viewBox="0 0 48 40" width="38" height="32"><g stroke="#513719" stroke-width="1.7" stroke-linejoin="round"><path d="M12 26L2 19L5 30L16 32" fill="#f7c42c"/><ellipse cx="23" cy="26" rx="14" ry="10" fill="#ffd43e"/><circle cx="32" cy="15" r="12" fill="#ffe45c"/><path d="M26 4Q28 -2 32 5M31 4Q37 -1 38 7" fill="none"/><ellipse cx="35" cy="13" rx="4" ry="6" fill="white"/><ellipse cx="36" cy="14" rx="1.8" ry="3" fill="#253547"/><path d="M41 17L47 20L40 23Z" fill="#ef8c25"/><path class="flap" d="M22 25Q7 8 8 22Q10 31 22 29Z" fill="#fff18a"/><path d="M25 35l-3 4m8-4 3 4" stroke="#ef8c25"/></g></svg>';Object.assign(b.style,{position:'absolute',filter:'drop-shadow(1px 2px 0 #392c2344)'});birdHalo.appendChild(b);return b;});
+const stars=Array.from({length:3},()=>{const e=document.createElement('span');e.textContent='✦';Object.assign(e.style,{position:'absolute',color:'#fff1a0',fontSize:'19px',textShadow:'1px 1px #9d6225'});birdHalo.appendChild(e);return e;});
 const birdProjection=new THREE.Vector3();
-function staggerJerry(now){if(now<staggerUntil)return;staggerStart=now;staggerUntil=now+1150;velocity.set(0,0,0);}
+function staggerJerry(now){if(now<staggerUntil&&staggerActor===player)return;staggerActor=player;staggerStart=now;staggerUntil=now+1450;velocity.set(0,0,0);}
 function updateStagger(now){
- const active=player===jerry&&now<staggerUntil;birdHalo.style.display=active?'block':'none';if(!active)return;
- const t=(now-staggerStart)/1000,fade=Math.min(1,(staggerUntil-now)/220);
- const rig=jerry.userData;rig.body.rotation.z+=Math.sin(t*22)*.18*fade;rig.head.rotation.z+=Math.sin(t*19+.5)*.22*fade;
- birdProjection.copy(jerry.position);birdProjection.y+=.19;birdProjection.project(camera);
- birdHalo.style.left=((birdProjection.x+1)*innerWidth/2-40)+'px';birdHalo.style.top=((1-birdProjection.y)*innerHeight/2-36)+'px';birdHalo.style.opacity=String(fade);
- birds.forEach((b,i)=>{const a=t*7+i*Math.PI*2/3;b.style.left=(32+30*Math.cos(a))+'px';b.style.top=(10+10*Math.sin(a))+'px';b.style.transform='scaleX('+(Math.sin(a)>0?1:-1)+')';});
+ const active=player===staggerActor&&now<staggerUntil;birdHalo.style.display=active?'block':'none';if(!active)return;
+ const t=(now-staggerStart)/1000,fade=Math.min(1,(staggerUntil-now)/300);
+ const rig=player.userData,body=player===jerry?rig.body:rig.torso;
+ if(body)body.rotation.z=Math.sin(t*19)*.15*fade;
+ if(rig.head){rig.head.rotation.z=Math.sin(t*23+.5)*.24*fade;rig.head.rotation.x=Math.sin(t*14)*.10*fade;}
+ birdProjection.copy(player.position);birdProjection.y+=player===tom?.52:.19;birdProjection.project(camera);
+ birdHalo.style.left=((birdProjection.x+1)*innerWidth/2-66)+'px';birdHalo.style.top=((1-birdProjection.y)*innerHeight/2-52)+'px';birdHalo.style.opacity=String(fade);
+ birds.forEach((b,i)=>{const a=t*6.5+i*Math.PI/2;b.style.left=(47+49*Math.cos(a))+'px';b.style.top=(17+14*Math.sin(a)+3*Math.sin(t*24+i))+'px';b.style.zIndex=Math.sin(a)>0?'3':'1';b.style.transform='scale('+ (Math.sin(a)>0?1:.78)+') scaleX('+(Math.sin(a)>0?-1:1)+')';const wing=b.querySelector('.flap');wing.setAttribute('transform','rotate('+Math.sin(t*32+i)*28+' 22 25)');});
+ stars.forEach((e,i)=>{const a=-t*4+i*2.094;e.style.left=(58+57*Math.cos(a))+'px';e.style.top=(22+23*Math.sin(a))+'px';e.style.opacity=String(.45+.55*Math.abs(Math.sin(t*9+i)));});
 }
 // Mouse-only wall interior: isolated pocket scene, entered through the living-room hole.
 const wallWorld=new THREE.Group();scene.add(wallWorld);wallWorld.visible=false;
@@ -699,13 +704,13 @@ function animate(now){
  camera.getWorldDirection(forward);forward.y=0;forward.normalize();
  right.crossVectors(forward,new THREE.Vector3(0,1,0)).normalize();
  const pad=Array.from(navigator.getGamepads?.()||[]).find(Boolean);
- if(inWall){wallPocketFrame(now,dt,pad);return;}
+ if(inWall){birdHalo.style.display='none';wallPocketFrame(now,dt,pad);return;}
  const pressed=!!pad?.buttons[3]?.pressed;if(pressed&&!switchHeld)switchCharacter();switchHeld=pressed;
  const px=pad&&Math.abs(pad.axes[0])>.15?pad.axes[0]:inputX,py=pad&&Math.abs(pad.axes[1])>.15?pad.axes[1]:inputY;
  const move=new THREE.Vector3().addScaledVector(right,px).addScaledVector(forward,-py);
  mobilityUpdate(now,pad);const activeMoveCap=(runHeld?(player===tom?2.35:2.61):moveCap)*(player===jerry&&cheesePower?3:1);
 
- const magnitude=player===jerry&&now<staggerUntil?0:Math.min(1,move.length()); if(magnitude>.12){move.normalize().multiplyScalar(activeMoveCap*magnitude);velocity.lerp(move,1-Math.exp(-12*dt));}
+ const magnitude=player===staggerActor&&now<staggerUntil?0:Math.min(1,move.length()); if(magnitude>.12){move.normalize().multiplyScalar(activeMoveCap*magnitude);velocity.lerp(move,1-Math.exp(-12*dt));}
  if(velocity.length()>activeMoveCap)velocity.setLength(activeMoveCap);
  if(magnitude<=.12)velocity.multiplyScalar(Math.exp(-drag*dt));
  previousPosition.copy(player.position);
@@ -719,7 +724,7 @@ function animate(now){
   const nz=THREE.MathUtils.clamp(player.position.z,c.minZ,c.maxZ);
   const dx=player.position.x-nx,dz=player.position.z-nz;
   if(dx*dx+dz*dz<radius*radius){
-   if(player===jerry&&speed>.52&&!climbSide&&!(xHeld||pad?.buttons[0]?.pressed)){const normalLength=Math.hypot(dx,dz);const approach=normalLength>0?-(velocity.x*dx+velocity.z*dz)/(normalLength*Math.max(speed,.001)):1;if(approach>.65)staggerJerry(now);}
+   if(speed>(player===tom?1.2:.52)&&(player===tom||(!climbSide&&!(xHeld||pad?.buttons[0]?.pressed)))){const normalLength=Math.hypot(dx,dz);const approach=normalLength>0?-(velocity.x*dx+velocity.z*dz)/(normalLength*Math.max(speed,.001)):1;if(approach>.65)staggerJerry(now);}
    const ox=radius-Math.abs(dx),oz=radius-Math.abs(dz);
    if(dx===0&&dz===0){const edges=[player.position.x-c.minX,c.maxX-player.position.x,player.position.z-c.minZ,c.maxZ-player.position.z];const edge=edges.indexOf(Math.min(...edges));if(edge===0)player.position.x=c.minX-radius;else if(edge===1)player.position.x=c.maxX+radius;else if(edge===2)player.position.z=c.minZ-radius;else player.position.z=c.maxZ+radius;velocity.multiplyScalar(.35);}else if(ox<oz){player.position.x+=Math.sign(dx||velocity.x||1)*ox;velocity.x*=-.22;}
    else{player.position.z+=Math.sign(dz||velocity.z||1)*oz;velocity.z*=-.22;}
