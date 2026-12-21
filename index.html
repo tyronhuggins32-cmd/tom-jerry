@@ -462,20 +462,51 @@ function animateTom(tom,time,speed,forceRun=false){
  }
  d.tailRoot.rotation.y=Math.sin(time*1.7)*.16+Math.sin(runCycle-.8)*.24*runPose+Math.sin(phase*.5)*.13*blend;
  d.tailRoot.rotation.x=Math.sin(time*1.25)*.07+Math.cos(runCycle-1.2)*.16*runPose+Math.cos(phase)*.045*blend;
- // Ten varied lunge/catch silhouettes with anticipation, stretch, paw-first contact and follow-through.
+ // Full staged cartoon lunge: crouch, spring, reach, clap, recoil, then search on a miss.
  if(lungeState&&lungeState.actor===tom){
-  const elapsed=(performance.now()-lungeState.start)/1000,t=THREE.MathUtils.clamp(elapsed/.78,0,1),v=lungeState.variant;
-  const pulse=Math.sin(t*Math.PI),snap=Math.exp(-Math.max(0,t-.28)*8),armPose=[.9,1.15,.72,1.3,.98,.82,1.22,.68,1.08,.88][v];
-  for(const a of d.arms){const asym=(v%2?-.12:.12)*a.side;a.arm.rotation.x-=pulse*(.45+armPose*.25);a.arm.rotation.z+=a.side*pulse*(.48+(v%4)*.075)+asym*pulse;a.fore.rotation.x-=pulse*(.40+armPose*.24);a.fore.rotation.z+=a.side*pulse*(.14+(v%3)*.07);a.elbow.rotation.x+=pulse*(.12+(v%3)*.055);}
-  for(let i=0;i<d.legs.length;i++){const l=d.legs[i];l.leg.rotation.x+=pulse*(i===0?-.55:.34);l.shin.rotation.x+=pulse*(i===0?.38:.72);l.knee.rotation.x+=pulse*.22;}
-  d.torso.rotation.x-=pulse*(.24+(v%3)*.035);d.torso.rotation.z+=Math.sin(t*Math.PI*2)*.06;d.head.rotation.x-=pulse*.12;d.neck.rotation.x-=pulse*.10;
-  d.tailRoot.rotation.x+=Math.sin(t*Math.PI*2-v*.3)*.24*snap;d.torso.scale.set(1+.10*pulse,1-.055*pulse,1+.035*pulse);
-  if(t>=1)lungeState=null;
+  const elapsed=(performance.now()-lungeState.start)/1000,v=lungeState.variant,profile=[
+   {lean:.32,reach:1.05,clap:.9,tail:1.1,tilt:-.08},{lean:.42,reach:1.2,clap:1.15,tail:1.35,tilt:.12},
+   {lean:.28,reach:1.35,clap:.72,tail:1.55,tilt:-.16},{lean:.5,reach:1.1,clap:1.3,tail:1.2,tilt:.18},
+   {lean:.36,reach:1.4,clap:1.05,tail:1.45,tilt:-.12}
+  ][v%5];
+  const phase=elapsed<.20?0:elapsed<.58?1:elapsed<.82?2:elapsed<1.15?3:4;
+  const crouch=phase===0?Math.sin(elapsed/.20*Math.PI/2):0;
+  const launch=phase===1?Math.sin((elapsed-.20)/.38*Math.PI/2):0;
+  const clap=phase===2?Math.sin((elapsed-.58)/.24*Math.PI):phase===3?Math.max(0,1-(elapsed-.82)/.33):0;
+  const recoil=phase>=3?Math.max(0,1-(elapsed-.82)/.55):0;
+  const search=phase===4&&!lungeState.success?Math.min(1,(elapsed-1.15)/.22):0;
+  d.torso.rotation.x=-.10-crouch*.30+launch*profile.lean-clap*.20+recoil*.10;
+  d.torso.rotation.z=profile.tilt*(launch+clap*.6);
+  d.torso.position.y=1.18-crouch*.10+launch*.12+clap*.025;
+  d.head.rotation.x=-.12-crouch*.10+launch*.18+clap*.10;
+  d.head.rotation.z=profile.tilt*.55*(launch+clap);
+  d.neck.rotation.x=-.12+crouch*.16-launch*.20+clap*.12;
+  d.neck.rotation.z=profile.tilt*.35*(launch+clap);
+  d.arms.forEach((a,i)=>{
+   const side=a.side,outer=(i===0?-1:1);
+   // Arms sweep wide during anticipation, then both forearms arc inward to clap paws together.
+   a.arm.rotation.x=-.25-crouch*.28-launch*(.65+profile.reach*.15)+clap*.10+recoil*.18;
+   a.arm.rotation.z=side*(.22+crouch*.28-launch*.42+clap*(.58+profile.clap*.12));
+   a.fore.rotation.x=-.12-launch*(.55+profile.reach*.18)-clap*.48+recoil*.35;
+   a.fore.rotation.z=side*(.18+launch*.12-clap*(.72+profile.clap*.12));
+   a.elbow.rotation.x=.12+launch*.35+clap*.28+Math.sin(elapsed*17+i)*.025;
+  });
+  d.legs.forEach((l,i)=>{const back=i===0?1:-1;l.leg.rotation.x=-crouch*.45+launch*(back*.34)+clap*.08;l.shin.rotation.x=crouch*.35+launch*(i===0?.55:-.22)+recoil*.16;l.knee.rotation.x=crouch*.18+launch*.22;});
+  // Tail lifts high and waves behind the airborne body, then whips through the landing.
+  d.tailRoot.rotation.x=-.18-launch*profile.tail+Math.sin(elapsed*13+v)*.16+recoil*.35;
+  d.tailRoot.rotation.y=Math.sin(elapsed*10+v*1.7)*(.18+launch*.24);
+  d.tailRoot.rotation.z=profile.tilt*(launch+clap*.4);
+  if(phase===4&&lungeState.success)d.head.rotation.x+=Math.sin(elapsed*18)*.045;
+  if(elapsed>1.48)lungeState=null;
  }
  if(time*1000<missLookUntil){
-  const lookT=(missLookUntil-time*1000)/1450;
-  d.head.rotation.y+=Math.sin(time*5.5+missLookVariant)*.22*lookT;d.head.rotation.x-=.09*lookT;d.neck.rotation.y=Math.sin(time*5.5+missLookVariant)*.09*lookT;
-  d.arms.forEach((a,i)=>{a.arm.rotation.z+=a.side*(.12+.06*Math.sin(time*7+i))*lookT;a.fore.rotation.x-=.12*lookT;});d.tailRoot.rotation.y+=Math.sin(time*4)*.12*lookT;
+  const elapsed=2.5-(missLookUntil-time*1000)/1000,fade=Math.min(1,(missLookUntil-time*1000)/350);
+  const scan=Math.sin(elapsed*3.8),look=scan*.58*fade;
+  // Head leads the search; neck follows a beat later, shoulders and paws gesture in confusion.
+  d.head.rotation.y=look;d.head.rotation.x=-.10+Math.abs(scan)*.07;
+  d.neck.rotation.y=look*.58;d.neck.rotation.x=-.05+Math.sin(elapsed*3.8-.55)*.10;
+  d.arms.forEach((a,i)=>{a.arm.rotation.z=a.side*(.20+Math.max(0,scan)*.42);a.arm.rotation.x=-.12+Math.sin(elapsed*4+i)*.12;a.fore.rotation.x=-.18-Math.max(0,-scan)*.28;a.fore.rotation.z=a.side*(.22+Math.max(0,-scan)*.28);});
+  d.tailRoot.rotation.x=-.10+Math.sin(elapsed*5.4)*.28;d.tailRoot.rotation.y=Math.sin(elapsed*4.2)*.30;
  }
  if(time>d.blinkAt){d.blinkDuration=.15;d.blinkAt=time+2.3+((Math.sin(time*7.13)+1)*.5)*3.2;}
  const blinkDt=d.lastBlinkTime?Math.max(0,time-d.lastBlinkTime):.016;d.lastBlinkTime=time;
@@ -561,9 +592,9 @@ function startTomLunge(now){
  const delta=new THREE.Vector3(jerry.position.x-tom.position.x,0,jerry.position.z-tom.position.z),distance=delta.length();
  const facing=new THREE.Vector3(Math.sin(tom.rotation.y),0,Math.cos(tom.rotation.y)),success=distance<1.18&&Math.abs(jerry.position.y-tom.position.y)<.55;
  const direction=distance>.08?delta.normalize():facing,variant=lungeSerial++%10;
- lungeState={actor:tom,start:now,variant,success};velocity.copy(direction).multiplyScalar(success?2.65:2.2);
- if(success){jerry.position.copy(tom.position).add(direction.clone().multiplyScalar(.43));jerry.position.y=tom.position.y;jerry.userData.caughtUntil=now+780;jerry.userData.catchPose=variant;}
- else{missLookVariant=variant*.73;missLookUntil=now+2500;}
+ lungeState={actor:tom,start:now,variant,success,direction:direction.clone(),origin:tom.position.clone(),caught:false};
+ velocity.set(0,0,0);
+ if(!success){missLookVariant=variant*.73;missLookUntil=now+3650;}
 }
 function updateLungeButton(now){if(player!==tom)return;const left=Math.max(0,lungeReadyAt-now);runButton.textContent=left>0?'LUNGE '+Math.ceil(left/1000)+'s':'HOLD RUN · TAP LUNGE';}
 function updateHealth(){const h=player.userData.health;document.getElementById('healthName').textContent=player===tom?'TOM':'JERRY';document.getElementById('healthValue').textContent=Math.ceil(h)+' / 100';const f=document.getElementById('healthFill');f.style.width=h+'%';f.style.background=h>50?'#62cf65':h>25?'#efbd48':'#e34d4d';document.getElementById('healthTrack').setAttribute('aria-valuenow',String(Math.ceil(h)));}
@@ -800,6 +831,19 @@ function animate(now){
  if(magnitude<=.12)velocity.multiplyScalar(Math.exp(-drag*dt));
  previousPosition.copy(player.position);
  player.position.x+=velocity.x*dt;player.position.z+=velocity.z*dt;
+ // A short authored root-motion arc makes the lunge visibly leap forward, rather than merely sprint.
+ if(player===tom&&lungeState&&lungeState.actor===tom){
+  const elapsed=(now-lungeState.start)/1000,progress=THREE.MathUtils.clamp(elapsed/.88,0,1),arc=Math.sin(progress*Math.PI/2);
+  const travel=.72*arc;
+  tom.position.x=lungeState.origin.x+lungeState.direction.x*travel;
+  tom.position.z=lungeState.origin.z+lungeState.direction.z*travel;
+  tom.position.y=lungeState.origin.y+Math.sin(progress*Math.PI)*.22;
+  if(lungeState.success&&!lungeState.caught&&elapsed>=.70){
+   lungeState.caught=true;
+   jerry.position.copy(tom.position).add(lungeState.direction.clone().multiplyScalar(.42));
+   jerry.position.y=tom.position.y;jerry.userData.caughtUntil=now+850;
+  }
+ }
  // Resolve solid collisions and slide along furniture instead of walking through it.
  const speed=velocity.length();
  const radius=player===tom?.105:.035;
