@@ -59,7 +59,7 @@ function cylinder(parent,x,y,z,rt,rb,h,material,segments=16){const m=new THREE.M
 // Room: solid floor, three walls and real architectural trim.
 const room=new THREE.Group();scene.add(room);
 box(room,'wood floor',0,-.18,0,18,.36,14,wood);
-for(let i=-8;i<9;i++)box(room,'floor plank seam',i,-. -0.0,0,.025,.006,13.8,darkWood,false,false);
+for(let i=-8;i<9;i++)box(room,'floor plank seam',i,-.0,0,.025,.006,13.8,darkWood,false,false);
 box(room,'back wall',0,2.6,-7,18,5.2,.28,wallMat);
 box(room,'left wall',-9,2.6,0,.28,5.2,14,blueWall);
 box(room,'right wall',9,2.6,0,.28,5.2,14,wallMat);
@@ -184,7 +184,7 @@ function animate(now){
  // Movement is relative to the view direction, so the joystick always feels natural.
  camera.getWorldDirection(forward);forward.y=0;forward.normalize();
  right.crossVectors(forward,new THREE.Vector3(0,1,0)).normalize();
- const move=new THREE.Vector3().addScaledVector(right,inputX).addScaledVector(forward,-inputY);
+ const move=new THREE.Vector3().addScaledVector(right,inputX).addScaledVector(forward,inputY);
  if(move.lengthSq()>.025){
   move.normalize();tom.position.addScaledVector(move,velocity*dt);
   tom.position.x=THREE.MathUtils.clamp(tom.position.x,-8.1,8.1);
