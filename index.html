@@ -629,7 +629,7 @@ function updateLungeButton(){if(player===tom)runButton.textContent='HOLD SPRINT'
  function closeArmory(equip){if(equip){panState=armoryChoice==='pan'?'held':'stored';pan.visible=panState==='held';panVelocity.set(0,0,0);syncPanButtons();}armoryOpen=false;armoryStart=0;armoryUI.style.display='none';panCabinetClosing=true;}
  armoryButton.onclick=openArmory;document.getElementById('armoryBack').onclick=()=>closeArmory(false);document.getElementById('armoryNone').onclick=()=>chooseArmory('none');document.getElementById('armoryPan').onclick=()=>chooseArmory('pan');document.getElementById('armoryEquip').onclick=()=>closeArmory(true);addEventListener('keydown',e=>{if(e.code==='KeyF')openArmory();});
  function syncPanButtons(){const show=player===tom&&panState==='held';panSwipeButton.style.display=show?'block':'none';panThrowButton.style.display=show?'block':'none';}
- let panAttackStyle=-1;function panSwipe(){if(player!==tom||panState!=='held'||performance.now()<panAttackUntil)return;panAttackStyle=(panAttackStyle+1)%5;panAttackUntil=performance.now()+680;panSwipeActive=true;cartoonSfx('mallet');}
+ let tomLock=false,tomLockHeld=false;const lockBadge=document.createElement('div');lockBadge.textContent='◎ JERRY';Object.assign(lockBadge.style,{position:'fixed',display:'none',pointerEvents:'none',color:'#ffd16b',font:'bold 14px system-ui',textShadow:'0 1px 4px #000',zIndex:30,transform:'translate(-50%,-100%)'});document.body.appendChild(lockBadge);function toggleTomLock(){tomLock=player===tom&&jerry.visible&&tom.position.distanceTo(jerry.position)<1.6&&!tomLock;}addEventListener('keydown',e=>{if(e.code==='KeyQ'&&!e.repeat)toggleTomLock();});let panAttackStyle=-1;function panSwipe(){if(player!==tom||panState!=='held'||performance.now()<panAttackUntil)return;panAttackStyle=(panAttackStyle+1)%8;panAttackUntil=performance.now()+680;panSwipeActive=true;cartoonSfx('mallet');}
  function throwPan(){if(player!==tom||panState!=='held')return;panState='air';pan.position.copy(tom.position);pan.position.y+=.92;pan.position.add(new THREE.Vector3(Math.sin(tom.rotation.y),0,Math.cos(tom.rotation.y)).multiplyScalar(.48));panVelocity.set(Math.sin(tom.rotation.y)*5.1,3.0,Math.cos(tom.rotation.y)*5.1);panSpin.set(8,11,13);cartoonSfx('spring');syncPanButtons();}
  panSwipeButton.addEventListener('pointerdown',e=>{e.preventDefault();panSwipe();});
  panThrowButton.addEventListener('pointerdown',e=>{e.preventDefault();throwPan();});
@@ -1084,13 +1084,27 @@ function animate(now){
  }
  if(player===jerry){if(parkourLanding>0){jerry.userData.parkourPose=9;jerry.userData.parkourProgress=1-parkourLanding/.22;}const ground=player.position.y;animateJerry(jerry,now*.001,parkourMove?"parkour":parkourLanding>0?"parkourLand":climbMantle?"mantle":climbSide?"climb":sprinting&&speed>.12?"run":speed>.025?"walk":"idle",0,climbMantle?1.2:climbSide?Math.max(.65,Math.hypot(px,py)*.9):speed);jerry.position.y+=ground;}else if(!mpActive){const ground=jerry.position.y;animateJerry(jerry,now*.001,"idle");jerry.position.y=ground;}
  if(player===tom||!mpActive)animateTom(tom,now*.001,player===tom?speed:0,player===tom&&runHeld);
+ const lockPressed=!!pad?.buttons[11]?.pressed;if(lockPressed&&!tomLockHeld)toggleTomLock();tomLockHeld=lockPressed;
+ if(player!==tom||!jerry.visible||tom.position.distanceTo(jerry.position)>2.1||Math.abs(tom.position.y-jerry.position.y)>.45)tomLock=false;
+ if(tomLock){const angle=Math.atan2(jerry.position.x-tom.position.x,jerry.position.z-tom.position.z);tom.rotation.y+=Math.atan2(Math.sin(angle-tom.rotation.y),Math.cos(angle-tom.rotation.y))*(1-Math.exp(-18*dt));const q=jerry.position.clone();q.y+=.23;q.project(camera);lockBadge.style.display=q.z<1?'block':'none';lockBadge.style.left=(q.x+1)*innerWidth/2+'px';lockBadge.style.top=(1-q.y)*innerHeight/2+'px';}else lockBadge.style.display='none';
  if(panState==='held'){
  const rig=tom.userData,arm=rig.arms[0],active=panAttackUntil>now,t=active?1-(panAttackUntil-now)/680:0;
- const wind=active?Math.sin(Math.PI*Math.min(1,t/.30))*(t<.30?1:0):0;
- const hit=active&&t>=.30?Math.sin(Math.PI*(t-.30)/.70):0;
- const poses=[[-1.9,.12,.9,-.8,.15],[-.85,1.15,.5,-1.0,.48],[-.65,-1.05,.65,.85,-.45],[-1.45,.45,1.1,-.7,.28],[-.35,.70,.35,-1.4,.40]];
- const [pitch,roll,bend,wrist,twist]=poses[Math.max(0,panAttackStyle)];
- arm.arm.rotation.x=-.48+.7*wind+pitch*hit;arm.arm.rotation.z=.25+roll*hit;arm.elbow.rotation.x=.65+.55*wind+bend*hit;arm.fore.rotation.x=-.55+wrist*hit;arm.fore.rotation.z=.25*wind-.30*hit;rig.torso.rotation.y=twist*hit-.20*wind;rig.torso.rotation.z=-.10*hit;rig.neck.rotation.y=-twist*.35*hit;
+ // Eight distinct keyed cartoon silhouettes: ready, anticipation, swing, follow-through, recovery.
+ const ready=[-.48,.25,.65,-.55,0,0];
+ const attacks=[
+ [[-.35,-1.15,1.1,-.2,-.65,.15],[-.65,1.35,.25,-.9,.75,-.12],[-.35,1.6,.5,-.5,.85,-.15]],
+ [[-2.5,.25,1.15,-.25,-.15,-.12],[.75,.12,.2,-1.3,.1,.24],[1.05,.35,.4,-.8,.15,.28]],
+ [[-.55,1.35,.9,.4,.7,-.12],[-.6,-1.2,.25,-.65,-.65,.12],[-.2,-1.45,.45,-.4,-.8,.15]],
+ [[.65,.4,1.1,.2,-.25,.18],[-2.15,.5,.25,-.7,.3,-.18],[-2.4,.65,.55,-.3,.4,-.2]],
+ [[-1.8,-.8,1.2,.35,-.6,-.1],[.55,1.1,.25,-1.1,.6,.2],[.8,1.35,.4,-.8,.7,.22]],
+ [[-.15,.85,1.3,.1,-.3,.1],[-1.35,.1,.15,-.8,.35,-.08],[-1.55,.15,.4,-.6,.4,-.1]],
+ [[-2.1,1.0,1.15,.4,.65,-.15],[-.15,-1.35,.2,-1.2,-.7,.18],[.15,-1.5,.5,-.8,-.8,.2]],
+ [[.3,-.7,1.25,.3,-.5,.12],[-1.75,1.2,.2,-.9,.7,-.15],[-1.9,1.45,.45,-.5,.8,-.18]]
+ ];
+ const keys=[ready,...attacks[Math.max(0,panAttackStyle)],ready],times=[0,.28,.48,.70,1];let pose=ready;
+ if(active){let i=0;while(i<3&&t>times[i+1])i++;let u=THREE.MathUtils.clamp((t-times[i])/(times[i+1]-times[i]),0,1);u=u*u*(3-2*u);pose=keys[i].map((v,k)=>THREE.MathUtils.lerp(v,keys[i+1][k],u));}
+ const [pitch,roll,bend,wrist,twist,lean]=pose;arm.arm.rotation.x=pitch;arm.arm.rotation.z=roll;arm.elbow.rotation.x=bend;arm.fore.rotation.x=wrist;rig.torso.rotation.y=twist;rig.torso.rotation.z=lean;rig.neck.rotation.y=-twist*.35;
+ if(active){rig.arms[1].arm.rotation.x=-.3-Math.abs(twist)*.65;rig.arms[1].arm.rotation.z=-.3-Math.abs(lean)*2;}
  const paw=arm.fore;paw.updateWorldMatrix(true,false);const hand=paw.localToWorld(new THREE.Vector3(0,-.49,.12));pan.quaternion.copy(paw.getWorldQuaternion(new THREE.Quaternion())).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(.12,0,Math.PI)));pan.position.copy(hand).sub(new THREE.Vector3(.65,.015,0).multiplyScalar(.43).applyQuaternion(pan.quaternion));
  }
  syncPanButtons();
