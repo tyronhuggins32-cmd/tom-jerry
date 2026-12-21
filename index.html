@@ -525,7 +525,7 @@ const tom=makeTom();tom.scale.setScalar(.205);
  const TOM_FOOT_CLEARANCE=.058;
  tom.position.set(-1,-.006,2);
 // Detailed, game-ready Jerry model with independent limb pivots.
-const {createJerryModel,animateJerry}=await import("./models/jerry-model.js?v=stairs50");
+const {createJerryModel,animateJerry}=await import("./models/jerry-model.js?v=parkour52");
 function makeJerry(){const model=createJerryModel(THREE);scene.add(model);return model;}
 const jerry=makeJerry();jerry.position.set(-6.1,0,3.15);jerry.scale.setScalar(.075);
 // A soft shadow contact plane under the characters.
@@ -708,26 +708,29 @@ function mobilityUpdate(now,pad){
  if(eat&&!interactHeld)eatMobilityCheese();if(sw&&!mobilityUpdate.sw)useRoomSwitch();interactHeld=eat;mobilityUpdate.sw=sw;
  const slot=document.querySelector('#jerryHotbar button');if(slot){slot.textContent=cheeseStock?'🧀 '+cheeseStock:'·';slot.onclick=eatMobilityCheese;}
 }
-let climbBase=0,climbHeight=0,climbExhausted=false,climbFall=0,climbMantle=null;
+let parkourMove=null,parkourLanding=0;let climbBase=0,climbHeight=0,climbExhausted=false,climbFall=0,climbMantle=null;
 function furnitureSupport(p,floor){let top=floor;for(const c of colliders){if(c.maxY<=p.y+.065&&c.maxY>top&&p.x>c.minX-.018&&p.x<c.maxX+.018&&p.z>c.minZ-.018&&p.z<c.maxZ+.018)top=c.maxY;}return top;}
 let sofaBounceV=0,sofaBounceHeld=false;
-function settleJerry(dt,floor){const p=jerry.position;if(climbSide||climbMantle)return;const top=furnitureSupport(p,floor);if(sofaBounceV>0){p.y+=sofaBounceV*dt;sofaBounceV-=dt*5;return;}if(p.y>top+.005){climbFall+=dt*5;p.y=Math.max(top,p.y-climbFall*dt);}else{p.y=top;climbFall=0;}}
+function settleJerry(dt,floor){const p=jerry.position;if(climbSide||climbMantle||parkourMove)return;const top=furnitureSupport(p,floor);if(sofaBounceV>0){p.y+=sofaBounceV*dt;sofaBounceV-=dt*5;return;}if(p.y>top+.005){climbFall+=dt*5;p.y=Math.max(top,p.y-climbFall*dt);}else{p.y=top;climbFall=0;}}
 function mobilityClimb(dt,pad,px,py,speed){
  const held=player===jerry&&(xHeld||!!pad?.buttons[0]?.pressed);
+ if(player!==jerry){parkourMove=null;climbSide=null;climbMantle=null;return;}
+ if(parkourMove){const m=parkourMove;m.t=Math.min(1,m.t+dt/m.duration);const u=m.t*m.t*(3-2*m.t);jerry.position.lerpVectors(m.from,m.to,u);jerry.position.y+=Math.sin(Math.PI*m.t)*m.arc;jerry.userData.parkourPose=m.pose;jerry.userData.parkourProgress=m.t;velocity.set(0,0,0);if(m.t>=1){parkourMove=null;if(m.grab){climbSide=m.grab;climbBase=jerry.position.y;climbY=0;climbHeight=m.grab.c.maxY;}else{parkourLanding=.22;climbExhausted=true;}}return;}
+ parkourLanding=Math.max(0,parkourLanding-dt);
  if(climbMantle){const m=climbMantle;m.t=Math.min(1,m.t+dt*2.4);jerry.userData.mantleProgress=m.t;const u=m.t*m.t*(3-2*m.t);jerry.position.lerpVectors(m.from,m.to,u);jerry.position.y+=Math.sin(Math.PI*u)*.045;velocity.set(0,0,0);if(m.t>=1){climbMantle=null;climbSide=null;climbExhausted=true;}return;}
  if(!held){climbSide=null;climbTime=0;climbY=0;climbExhausted=false;jerry.rotation.x=0;return;}if(climbExhausted)return;
  const p=jerry.position;
  if(!climbSide&&climbTime<6){
  const candidates=[];
  for(const c of colliders){if(c.maxY-p.y<.09||c.minY>p.y+.15)continue;
- const x=THREE.MathUtils.clamp(p.x,c.minX,c.maxX),z=THREE.MathUtils.clamp(p.z,c.minZ,c.maxZ),d=Math.hypot(p.x-x,p.z-z);if(d>.16)continue;
+ const x=THREE.MathUtils.clamp(p.x,c.minX,c.maxX),z=THREE.MathUtils.clamp(p.z,c.minZ,c.maxZ),d=Math.hypot(p.x-x,p.z-z);if(d>(speed>.9?.46:.32)||/stair|handle|trim|piping|knob/.test(c.mesh.name.toLowerCase()))continue;
  const faces=[['x',c.minX,-1],['x',c.maxX,1],['z',c.minZ,-1],['z',c.maxZ,1]].sort((a,b)=>Math.abs(p[a[0]]-a[1])-Math.abs(p[b[0]]-b[1]));
  const [axis,value,sign]=faces[0],name=c.mesh.name.toLowerCase(),width=Math.min(c.maxX-c.minX,c.maxZ-c.minZ);
  const style=/sofa|couch|cushion|bed/.test(name)?2:/leg|post/.test(name)||width<.16?1:/sphere|round|cylinder|soft prop/.test(name)?3:/shelf|cabinet|table|counter/.test(name)?4:/stair|rail/.test(name)?5:0;
- candidates.push({axis,value,sign,c,style,d});
+ const toward=new THREE.Vector3(x-p.x,0,z-p.z);if(d>.10&&toward.normalize().dot(new THREE.Vector3(Math.sin(jerry.rotation.y),0,Math.cos(jerry.rotation.y)))<.05)continue;candidates.push({axis,value,sign,c,style,d});
  }
  candidates.sort((a,b)=>a.d-b.d);climbSide=candidates[0]||null;
- if(climbSide){climbBase=p.y;climbY=0;climbHeight=climbSide.c.maxY; jerry.userData.climbStyle=climbSide.style;}
+ if(climbSide){const q=climbSide,c=q.c,axis=q.axis,other=axis==='x'?'z':'x',height=c.maxY-p.y,depth=axis==='x'?c.maxX-c.minX:c.maxZ-c.minZ;const target=p.clone();target[axis]=q.value+q.sign*.045;target[other]=THREE.MathUtils.clamp(p[other],other==='x'?c.minX:c.minZ,other==='x'?c.maxX:c.maxZ);jerry.rotation.y=axis==='x'?-q.sign*Math.PI/2:q.sign>0?Math.PI:0;jerry.userData.climbStyle=q.style;let pose=0,grab=q,arc=.09,duration=.28;if(height<.24){pose=height<.12?1:speed>.9?3:2;target[axis]=q.value-q.sign*Math.min(depth*.5,.13);target.y=c.maxY+.006;grab=null;arc=.12;duration=.34;}else if(height<.42&&depth<.24&&speed>.7){pose=4;target[axis]=q.value-q.sign*(depth+.08);target.y=p.y;grab=null;arc=height+.10;duration=.48;}else{pose=q.style===1?5:q.style===2?6:q.style===4?7:q.style===3?8:0;target.y=p.y+Math.min(.12,height*.3);}parkourMove={from:p.clone(),to:target,t:0,duration,arc,pose,grab};climbSide=null;return;}
  }
  if(!climbSide)return;
  climbTime+=dt;if(!cheesePower&&climbTime>6){climbSide=null;climbExhausted=true;return;}
@@ -958,7 +961,7 @@ function animate(now){
  
  const radius=player===tom?.105:.035;
  for(const c of colliders){
-  if(player===jerry&&(climbSide||climbMantle))continue;
+  if(player===jerry&&(climbSide||climbMantle||parkourMove))continue;
   if(c.maxY<player.position.y+.015||c.minY>player.position.y+(player===tom?.50:.14))continue;
   const nx=THREE.MathUtils.clamp(player.position.x,c.minX,c.maxX);
   const nz=THREE.MathUtils.clamp(player.position.z,c.minZ,c.maxZ);
@@ -1030,13 +1033,13 @@ function animate(now){
    c.mesh.rotation.z=c.baseRotation.z+wave*amount*.018;
    c.mesh.position.y=c.basePosition.y+Math.sin(now*.03+c.phase)*amount*.012;
   }else{
-   const rebound=1+Math.sin(now*.025+c.phase)*amount*.1;
+   const rebound=1+Math.sin(now*.025+c.phase)*amount*.055;
    c.mesh.scale.set(c.baseScale.x*rebound,c.baseScale.y*(1-amount*.13),c.baseScale.z*rebound);
    c.mesh.rotation.z=c.baseRotation.z+wave*amount*.1;
    c.mesh.rotation.x=c.baseRotation.x+Math.cos(now*.02+c.phase)*amount*.07;
   }
  }
- if(player===jerry){const ground=player.position.y;animateJerry(jerry,now*.001,climbMantle?"mantle":climbSide?"climb":sprinting&&speed>.12?"run":speed>.025?"walk":"idle",0,climbMantle?1.2:climbSide?Math.hypot(px,py)*.9:speed);jerry.position.y+=ground;}else if(!mpActive){const ground=jerry.position.y;animateJerry(jerry,now*.001,"idle");jerry.position.y=ground;}
+ if(player===jerry){if(parkourLanding>0){jerry.userData.parkourPose=9;jerry.userData.parkourProgress=1-parkourLanding/.22;}const ground=player.position.y;animateJerry(jerry,now*.001,parkourMove?"parkour":parkourLanding>0?"parkourLand":climbMantle?"mantle":climbSide?"climb":sprinting&&speed>.12?"run":speed>.025?"walk":"idle",0,climbMantle?1.2:climbSide?Math.hypot(px,py)*.9:speed);jerry.position.y+=ground;}else if(!mpActive){const ground=jerry.position.y;animateJerry(jerry,now*.001,"idle");jerry.position.y=ground;}
  if(player===tom||!mpActive)animateTom(tom,now*.001,player===tom?speed:0,player===tom&&runHeld);
  if(player===tom&&panState==='held'&&panAttackUntil>now){
   const t=1-(panAttackUntil-now)/680;
