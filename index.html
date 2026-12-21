@@ -488,7 +488,7 @@ const tom=makeTom();tom.scale.setScalar(.205);
  const TOM_FOOT_CLEARANCE=.058;
  tom.position.set(-1,-.006,2);
 // Detailed, game-ready Jerry model with independent limb pivots.
-const {createJerryModel,animateJerry}=await import("./models/jerry-model.js?v=impact34");
+const {createJerryModel,animateJerry}=await import("./models/jerry-model.js?v=climb38");
 function makeJerry(){const model=createJerryModel(THREE);scene.add(model);return model;}
 const jerry=makeJerry();jerry.position.set(-6.1,0,3.15);jerry.scale.setScalar(.075);
 // A soft shadow contact plane under the characters.
@@ -674,7 +674,7 @@ function mobilityClimb(dt,pad,px,py,speed){
  if(!climbSide&&speed>.30&&climbTime<2){climbSide=[['x',-6.85,-Math.PI/2],['x',6.85,Math.PI/2],['z',-4.85,Math.PI],['z',4.85,0]].find(c=>Math.abs(p[c[0]]-c[1])<.18)||null;}
  if(!climbSide)return;
  climbTime+=dt;if(!cheesePower&&climbTime>2){climbSide=null;jerry.rotation.x=0;return;}
- const [axis,value,yaw]=climbSide;climbY=THREE.MathUtils.clamp(climbY-py*dt*.9,0,2.55);p[axis]=value;p.y=(upstairs?upperY:0)+climbY;jerry.rotation.set(-Math.PI/2,yaw,0,'YXZ');
+ const [axis,value,yaw]=climbSide;climbY=THREE.MathUtils.clamp(climbY-py*dt*.9,0,2.55);p[axis]=value;p.y=(upstairs?upperY:0)+climbY;jerry.rotation.set(0,yaw,0,'YXZ');
 }
 // Hand-drawn cartoon impact halo shared by both characters.
 let staggerUntil=0,staggerStart=0,staggerActor=null,staggerVariant=0,staggerBag=[];
@@ -849,7 +849,7 @@ function animate(now){
    c.mesh.rotation.x=c.baseRotation.x+Math.cos(now*.02+c.phase)*amount*.07;
   }
  }
- if(player===jerry){const ground=player.position.y;animateJerry(jerry,now*.001,(runHeld&&speed>.12)||speed>.52?"run":speed>.025?"walk":"idle",0,speed);jerry.position.y+=ground;}else if(!mpActive){const ground=jerry.position.y;animateJerry(jerry,now*.001,"idle");jerry.position.y=ground;}
+ if(player===jerry){const ground=player.position.y;animateJerry(jerry,now*.001,climbSide?"climb":(runHeld&&speed>.12)||speed>.52?"run":speed>.025?"walk":"idle",0,climbSide?Math.abs(py)*.9:speed);jerry.position.y+=ground;}else if(!mpActive){const ground=jerry.position.y;animateJerry(jerry,now*.001,"idle");jerry.position.y=ground;}
  if(player===tom||!mpActive)animateTom(tom,now*.001,player===tom?speed:0,player===tom&&runHeld);
  // Keep Tom's lowest paw geometry on the floor; gait bounce is upward only.
  const tomMoving=player===tom&&speed>.055;
