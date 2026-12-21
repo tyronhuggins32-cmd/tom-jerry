@@ -1078,7 +1078,7 @@ addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updat
 function select(i){selected=(i+slots.length)%slots.length;slots.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===selected)));}
 for(let i=0;i<5;i++){const b=document.createElement('button');b.type='button';b.textContent='·';b.dataset.slot=String(i+1);b.setAttribute('aria-label','Empty inventory slot '+(i+1));b.addEventListener('click',()=>select(i));bar.appendChild(b);slots.push(b);}select(0);
 addEventListener('keydown',e=>{if(/^[1-5]$/.test(e.key))select(Number(e.key)-1);});
-let left=false,right=false;setInterval(()=>{const switcher=Array.from(document.querySelectorAll('button')).find(b=>/Switch to (Tom|Jerry)/.test(b.textContent));bar.style.display=switcher&&switcher.textContent.includes('Switch to Jerry')?'none':'flex';const pad=Array.from(navigator.getGamepads?.()||[]).find(Boolean);const l=!!pad?.buttons[14]?.pressed,r=!!pad?.buttons[15]?.pressed;if(l&&!left)select(selected-1);if(r&&!right)select(selected+1);left=l;right=r;},100);
+let left=false,right=false;setInterval(()=>{const switcher=Array.from(document.querySelectorAll('button')).find(b=>/Switch to (Tom|Jerry)/.test(b.textContent));bar.style.display=switcher&&switcher.textContent.includes('Switch to Jerry')?'none':'flex';const pad=Array.from(navigator.getGamepads?.()||[]).find(Boolean);const l=!!pad?.buttons[4]?.pressed||!!pad?.buttons[14]?.pressed,r=!!pad?.buttons[5]?.pressed||!!pad?.buttons[15]?.pressed;if(bar.style.display!=='none'){if(l&&!left)select(selected-1);if(r&&!right)select(selected+1);}left=l;right=r;},16);
 })();
 </script>
 </body>
