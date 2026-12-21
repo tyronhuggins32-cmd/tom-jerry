@@ -307,13 +307,13 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  poseMouseMouth(mouthRig,st.mouthOpen,st.mouthWide);
  // Fast cartoon gallop: paired forelimb reach, hindlimb recovery and airborne extension.
  const g=st.gallop=smooth(st.gallop??0,mode==="run"?1:0,9);
- const gp=st.gallopPhase=((st.gallopPhase??0)+dt*(2.8+Math.min(speed,1.6)*1.5)*2*Math.PI*g)%(2*Math.PI);
+ const gp=st.gallopPhase=((st.gallopPhase??0)+dt*(3.4+Math.min(speed,2.61)*1.15)*2*Math.PI*g)%(2*Math.PI);
  const stretch=Math.cos(gp), flight=Math.max(0,Math.sin(gp)), blendPose=(a,b)=>a+(b-a)*g;
- body.rotation.x=blendPose(body.rotation.x,1.20+.13*stretch);
+ body.rotation.x=blendPose(body.rotation.x,1.08+.08*stretch);
  body.rotation.y*=1-g;body.rotation.z*=1-g;
  body.position.y=blendPose(body.position.y,.22+.085*flight);
  body.position.z=blendPose(body.position.z,-.13+.045*stretch);
- body.scale.y=blendPose(body.scale.y,1+.035*stretch);
+ body.scale.y=blendPose(body.scale.y,1+.015*stretch);
  head.rotation.x=blendPose(head.rotation.x,-1.12-.13*stretch);
  head.rotation.z*=1-g;
  for(let i=0;i<2;i++){
@@ -321,7 +321,7 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  arms[i].rotation.x=blendPose(arms[i].rotation.x,-.72+.85*fore);
  arms[i].rotation.z=blendPose(arms[i].rotation.z,side*.10);
  elbows[i].rotation.x=blendPose(elbows[i].rotation.x,-.15-.95*Math.max(0,Math.cos(q)));
- const hipLocal=legs[i].position.clone().set(side*.136,.13,-.035);body.updateMatrix();hipLocal.applyMatrix4(body.matrix);legs[i].position.lerp(hipLocal,g);
+ const hipLocal=legs[i].position.clone().set(side*.136,.13,-.035);body.updateMatrix();hipLocal.applyMatrix4(body.matrix);legs[i].position.lerp(hipLocal,g); legs[i].rotation.z*=1-g;
  legs[i].rotation.x=blendPose(legs[i].rotation.x,.35+1.05*hind);
  knees[i].rotation.x=blendPose(knees[i].rotation.x,.38+1.05*Math.max(0,Math.cos(q+Math.PI*.82)));
  ankles[i].rotation.x=blendPose(ankles[i].rotation.x,-legs[i].rotation.x-knees[i].rotation.x+.18*hind);
