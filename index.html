@@ -625,11 +625,11 @@ function updateLungeButton(){if(player===tom)runButton.textContent='HOLD SPRINT'
  const armoryUI=document.createElement('div');Object.assign(armoryUI.style,{position:'fixed',inset:'0',zIndex:80,display:'none',pointerEvents:'none',color:'#fff0cf',fontFamily:'system-ui'});armoryUI.innerHTML='<div style="padding:18px;background:#35271fe8"><b style="font-size:24px">TOM’S ARMORY</b><button id="armoryBack" style="float:right;pointer-events:auto">Back</button></div><div style="position:absolute;bottom:0;left:0;right:0;background:#35271ff2;padding:16px;pointer-events:auto"><b>WEAPONS</b><div style="display:flex;gap:10px;margin:10px 0"><button id="armoryNone">Empty hands</button><button id="armoryPan">Frying pan</button><button disabled>🔒 Skins</button></div><button id="armoryEquip">Equip selected</button></div>';document.body.appendChild(armoryUI);
  const previewScene=new THREE.Scene();previewScene.background=new THREE.Color(0x594638);previewScene.add(new THREE.HemisphereLight(0xffecd2,0x534034,2.8));const previewLight=new THREE.DirectionalLight(0xffffff,3);previewLight.position.set(2,4,3);previewScene.add(previewLight);const previewCamera=new THREE.PerspectiveCamera(35,1,.01,30);previewCamera.position.set(0,.85,2.8);previewCamera.lookAt(0,.48,0);
  function openArmory(){if(player!==tom||armoryStart||armoryOpen||Math.hypot(tom.position.x+5.7,tom.position.z+3.95)>.95)return;armoryStart=performance.now();velocity.set(0,0,0);cartoonSfx('door');}
- function chooseArmory(choice){armoryChoice=choice;if(armoryPreview){previewScene.remove(armoryPreview);}armoryPreview=makeTom();armoryPreview.scale.setScalar(.205);armoryPreview.position.set(0,0,0);previewScene.add(armoryPreview);if(choice==='pan'){const prop=pan.clone();prop.visible=true;prop.position.set(.25,.45,.15);prop.rotation.set(0,0,-.8);prop.scale.setScalar(.43);armoryPreview.add(prop);prop.position.multiplyScalar(1/.205);prop.scale.multiplyScalar(1/.205);}document.getElementById('armoryEquip').textContent='Equip '+(choice==='pan'?'frying pan':'empty hands');}
+ function chooseArmory(choice){armoryChoice=choice;if(armoryPreview){previewScene.remove(armoryPreview);}armoryPreview=makeTom();armoryPreview.scale.setScalar(.205);armoryPreview.position.set(0,0,0);previewScene.add(armoryPreview);if(choice==='pan'){const prop=pan.clone();prop.visible=true;const rig=armoryPreview.userData;rig.arms[0].arm.rotation.x=-.48;rig.arms[0].arm.rotation.z=.25;rig.arms[0].elbow.rotation.x=.65;rig.arms[0].fore.rotation.x=-.55;const paw=rig.arms[0].fore;paw.add(prop);prop.scale.setScalar(.43/.205);prop.rotation.set(.12,0,Math.PI);prop.position.set(0,-.49,.12).sub(new THREE.Vector3(.65,.015,0).multiplyScalar(.43/.205).applyQuaternion(prop.quaternion));}document.getElementById('armoryEquip').textContent='Equip '+(choice==='pan'?'frying pan':'empty hands');}
  function closeArmory(equip){if(equip){panState=armoryChoice==='pan'?'held':'stored';pan.visible=panState==='held';panVelocity.set(0,0,0);syncPanButtons();}armoryOpen=false;armoryStart=0;armoryUI.style.display='none';panCabinetClosing=true;}
  armoryButton.onclick=openArmory;document.getElementById('armoryBack').onclick=()=>closeArmory(false);document.getElementById('armoryNone').onclick=()=>chooseArmory('none');document.getElementById('armoryPan').onclick=()=>chooseArmory('pan');document.getElementById('armoryEquip').onclick=()=>closeArmory(true);addEventListener('keydown',e=>{if(e.code==='KeyF')openArmory();});
  function syncPanButtons(){const show=player===tom&&panState==='held';panSwipeButton.style.display=show?'block':'none';panThrowButton.style.display=show?'block':'none';}
- function panSwipe(){if(player!==tom||panState!=='held'||performance.now()<panAttackUntil)return;panAttackUntil=performance.now()+680;panSwipeActive=true;cartoonSfx('mallet');}
+ let panAttackStyle=-1;function panSwipe(){if(player!==tom||panState!=='held'||performance.now()<panAttackUntil)return;panAttackStyle=(panAttackStyle+1)%5;panAttackUntil=performance.now()+680;panSwipeActive=true;cartoonSfx('mallet');}
  function throwPan(){if(player!==tom||panState!=='held')return;panState='air';pan.position.copy(tom.position);pan.position.y+=.92;pan.position.add(new THREE.Vector3(Math.sin(tom.rotation.y),0,Math.cos(tom.rotation.y)).multiplyScalar(.48));panVelocity.set(Math.sin(tom.rotation.y)*5.1,3.0,Math.cos(tom.rotation.y)*5.1);panSpin.set(8,11,13);cartoonSfx('spring');syncPanButtons();}
  panSwipeButton.addEventListener('pointerdown',e=>{e.preventDefault();panSwipe();});
  panThrowButton.addEventListener('pointerdown',e=>{e.preventDefault();throwPan();});
@@ -988,11 +988,7 @@ function animate(now){
   pan.quaternion.copy(handQuat).multiply(gripAlign);
   const gripOffset=new THREE.Vector3(.65,.015,0).multiplyScalar(.43).applyQuaternion(pan.quaternion);
   pan.position.copy(handWorld).sub(gripOffset);
-  pan.rotateX(.12+swipe*.42);
-  pan.rotateZ(-.08+swipe*1.15+Math.sin(now*.018)*.035);
   if(panAttackUntil<=now)panSwipeActive=false;
-  const rig=tom.userData;
-  if(panAttackUntil>now&&rig.arms){rig.arms[0].arm.rotation.x=-1.1-swipe*.5;rig.arms[0].elbow.rotation.x=.75+swipe*.25;rig.arms[0].fore.rotation.x=-1.15-swipe*.8;rig.torso.rotation.y=.18*swipe;rig.torso.rotation.z=-.08*swipe;}
  }else if(panState==='air'){
   panVelocity.y-=9.8*dt;const old=pan.position.clone();pan.position.addScaledVector(panVelocity,dt);
   pan.rotation.x+=panSpin.x*dt;pan.rotation.y+=panSpin.y*dt;pan.rotation.z+=panSpin.z*dt;
@@ -1085,17 +1081,14 @@ function animate(now){
  }
  if(player===jerry){if(parkourLanding>0){jerry.userData.parkourPose=9;jerry.userData.parkourProgress=1-parkourLanding/.22;}const ground=player.position.y;animateJerry(jerry,now*.001,parkourMove?"parkour":parkourLanding>0?"parkourLand":climbMantle?"mantle":climbSide?"climb":sprinting&&speed>.12?"run":speed>.025?"walk":"idle",0,climbMantle?1.2:climbSide?Math.hypot(px,py)*.9:speed);jerry.position.y+=ground;}else if(!mpActive){const ground=jerry.position.y;animateJerry(jerry,now*.001,"idle");jerry.position.y=ground;}
  if(player===tom||!mpActive)animateTom(tom,now*.001,player===tom?speed:0,player===tom&&runHeld);
- if(player===tom&&panState==='held'&&panAttackUntil>now){
-  const t=1-(panAttackUntil-now)/680;
-  const strike=Math.sin(Math.min(1,t*1.35)*Math.PI);
-  const rig=tom.userData;
-  rig.arms[0].arm.rotation.x=-.85-strike*.85;
-  rig.arms[0].elbow.rotation.x=.48+strike*.55;
-  rig.arms[0].fore.rotation.x=-.82-strike*1.05;
-  rig.arms[0].fore.rotation.z=-.25-strike*.28;
-  rig.torso.rotation.y=.12+strike*.22;
-  rig.torso.rotation.z=-.045-strike*.08;
-  rig.neck.rotation.y=-strike*.07;
+ if(panState==='held'){
+ const rig=tom.userData,arm=rig.arms[0],active=panAttackUntil>now,t=active?1-(panAttackUntil-now)/680:0;
+ const wind=active?Math.sin(Math.PI*Math.min(1,t/.30))*(t<.30?1:0):0;
+ const hit=active&&t>=.30?Math.sin(Math.PI*(t-.30)/.70):0;
+ const poses=[[-1.9,.12,.9,-.8,.15],[-.85,1.15,.5,-1.0,.48],[-.65,-1.05,.65,.85,-.45],[-1.45,.45,1.1,-.7,.28],[-.35,.70,.35,-1.4,.40]];
+ const [pitch,roll,bend,wrist,twist]=poses[Math.max(0,panAttackStyle)];
+ arm.arm.rotation.x=-.48+.7*wind+pitch*hit;arm.arm.rotation.z=.25+roll*hit;arm.elbow.rotation.x=.65+.55*wind+bend*hit;arm.fore.rotation.x=-.55+wrist*hit;arm.fore.rotation.z=.25*wind-.30*hit;rig.torso.rotation.y=twist*hit-.20*wind;rig.torso.rotation.z=-.10*hit;rig.neck.rotation.y=-twist*.35*hit;
+ const paw=arm.fore;paw.updateWorldMatrix(true,false);const hand=paw.localToWorld(new THREE.Vector3(0,-.49,.12));pan.quaternion.copy(paw.getWorldQuaternion(new THREE.Quaternion())).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(.12,0,Math.PI)));pan.position.copy(hand).sub(new THREE.Vector3(.65,.015,0).multiplyScalar(.43).applyQuaternion(pan.quaternion));
  }
  syncPanButtons();
  if(player!==tom)syncPanButtons();
