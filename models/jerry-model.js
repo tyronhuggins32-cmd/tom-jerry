@@ -209,6 +209,40 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  body.rotation.set((posture+.12*r)*b+lean,Math.sin(p)*(twist*b+.055*joy),-Math.sin(p)*(.025*b+.065*joy)+bank);
  tailPivot.rotation.y=Math.sin(p-.8)*(.08+.06*r)*b+.15*Math.sin(p-1.2)*joy+lag;
  tailPivot.rotation.x=Math.cos(p-.65)*(.025*b+.12*joy);
+ // Reference-derived pose cycle: contact, recoil, passing, high point, reach.
+ // Each row: ankle forward, ankle lift, arm pitch, elbow pitch, torso pitch, body height.
+ const strutKeys=[
+ [.225,0,.83,-.48,-.12,-.025],
+ [.125,0,.56,-.65,-.04,-.045],
+ [-.035,0,.05,-.88,-.10,.035],
+ [-.20,0,-.58,-.45,-.20,.055],
+ [-.15,.085,-.72,-.25,-.10,.015],
+ [.015,.155,-.12,-.60,-.04,-.015],
+ [.19,.065,.65,-.62,-.13,.005],
+ [.225,0,.83,-.48,-.12,-.025]
+ ];
+ const sample=(u,j)=>{const x=((u%1+1)%1)*7,i=Math.floor(x),f=x-i,t=f*f*(3-2*f);return strutKeys[i][j]*(1-t)+strutKeys[i+1][j]*t;};
+ const strut=joy;
+ const baseY=.49+sample(p/(2*Math.PI)*2,5);
+ for(let i=0;i<2;i++){
+  const u=p/(2*Math.PI)+i*.5,side=i?1:-1;
+  const z=sample(u,0),y=.057+sample(u,1)-baseY;
+  const d=Math.min(LEG_UPPER+LEG_LOWER-.001,Math.hypot(y,z));
+  const knee=Math.acos(Math.max(-1,Math.min(1,(d*d-LEG_UPPER**2-LEG_LOWER**2)/(2*LEG_UPPER*LEG_LOWER))));
+  const hip=-Math.atan2(z,-y)-Math.atan2(LEG_LOWER*Math.sin(knee),LEG_UPPER+LEG_LOWER*Math.cos(knee));
+  const mix=(a,b)=>a+(b-a)*strut;
+  legs[i].position.y=mix(legs[i].position.y,baseY);
+  legs[i].rotation.x=mix(legs[i].rotation.x,hip);
+  knees[i].rotation.x=mix(knees[i].rotation.x,knee);
+  ankles[i].rotation.x=mix(ankles[i].rotation.x,-hip-knee+.22*Math.sin(u*2*Math.PI));
+  arms[i].rotation.x=mix(arms[i].rotation.x,sample(u,2));
+  arms[i].rotation.z=mix(arms[i].rotation.z,side*.16);
+  elbows[i].rotation.x=mix(elbows[i].rotation.x,sample(u,3));
+ }
+ body.position.y=body.position.y*(1-strut)+(.39+baseY-.52)*strut;
+ body.rotation.x=body.rotation.x*(1-strut)+sample(p/(2*Math.PI)*2,4)*strut;
+ body.rotation.z*=1-.65*strut;
+ head.rotation.x-=.06*strut;
  // Shuffle-bag idle gestures: no repeats until all twenty have played.
  if(!st.idleBag)st.idleBag=[];
  if(moving){st.idleTime=0;st.idleWeight=smooth(st.idleWeight??0,0,12);}
@@ -237,7 +271,7 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  const surprise=.72*envelope*(mood===3?1:0)*(1-b);
  const exertion=(.38+.23*Math.sin(time*10))*r*b;
  const hurt=Math.max(0,(root.userData.hurtUntil??0)-time);
- const desired=Math.max(pant,.12*b*(1+Math.sin(p)),joy*(.13+.055*Math.sin(p)),yawn,happy,curious,chatter,grin,surprise,exertion,Math.min(.85,hurt*2));
+ const desired=Math.max(pant,.12*b*(1+Math.sin(p)),joy*.035,yawn,happy,curious,chatter,grin,surprise,exertion,Math.min(.85,hurt*2));
  for(let i=0;i<2;i++){
   const side=i?1:-1, brow=root.userData.brows[i], pupil=root.userData.pupils[i];
   brow.position.y=smooth(brow.position.y,.055*surprise+.035*curious-.035*r*b-.045*Math.min(1,hurt*3),10);
