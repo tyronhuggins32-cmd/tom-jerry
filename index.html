@@ -196,7 +196,7 @@ function makeTom(){
    const finger=spherePart(fore,k*.082,-.51,.145,.047,.108,.057,whiteFur);
    finger.rotation.z=-k*.12;
    const claw=new THREE.Mesh(new THREE.ConeGeometry(.018,.075,10),mat(0xe7e4dc,.34));
-   claw.position.set(k*.082,-.625,.19);claw.rotation.x=Math.PI/2;claw.rotation.z=Math.PI;claw.castShadow=true;fore.add(claw);
+   claw.position.set(k*.082,-.625,.19);claw.rotation.x=Math.PI/2;claw.castShadow=true;fore.add(claw);
   }
   const thumb=spherePart(fore,side*.145,-.435,.11,.052,.085,.08,whiteFur);thumb.rotation.z=side*-.55;
   spherePart(fore,0,-.445,.19,.075,.05,.014,mat(0xc8cbd0,.8));
