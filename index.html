@@ -593,6 +593,27 @@ function updateFollowCamera(dt,now,speed){
  const fov=65+Math.min(speed/(player===tom&&runHeld?2.35:moveCap),1)*5;
  camera.fov=THREE.MathUtils.damp(camera.fov,fov,4,dt);camera.updateProjectionMatrix();
 }
+// Floating cartoon room-entry title, independent of world geometry.
+const roomTitle=document.createElement('div');
+Object.assign(roomTitle.style,{position:'fixed',left:'0',top:'0',zIndex:'30',pointerEvents:'none',whiteSpace:'nowrap',fontFamily:'"Trebuchet MS",system-ui,sans-serif',fontWeight:'900',fontStyle:'italic',fontSize:'clamp(15px,2.5vw,23px)',color:'#fff2c6',webkitTextStroke:'.65px #442719',textShadow:'1px 2px 0 #442719,0 0 5px #442719',opacity:'0',transform:'translate(-50%,-100%)'});
+document.body.appendChild(roomTitle);
+let roomCurrent='',roomCandidate='',roomSince=0,roomShown=-Infinity,roomPlayer=null;
+const roomProjection=new THREE.Vector3();
+function updateRoomTitle(now){
+ const {x,y,z}=player.position;
+ const stair=Math.abs(x-stairX)<.58&&Math.abs(z)<2.3;
+ let name=stair?'Staircase':upstairs||y>2.8?(z>0?'Upstairs Hallway':x<-2.45?'Guest Bedroom':x<1.1?'Study':'Upstairs Bedroom'):(z<0?(x<0?'Kitchen':'Dining Room'):(x<0?'Living Room':x<2.5?'Hallway':'Bedroom'));
+ if(roomPlayer!==player){roomPlayer=player;roomCurrent='';roomCandidate='';}
+ if(name!==roomCandidate){roomCandidate=name;roomSince=now;}
+ if(name!==roomCurrent&&now-roomSince>180){roomCurrent=name;roomShown=now;roomTitle.textContent=name;}
+ const age=(now-roomShown)/1000;
+ roomProjection.set(x,y+(player===tom?.48:.19),z).project(camera);
+ const opacity=Math.max(0,Math.min(1,age/.16,(2.25-age)/.65));
+ roomTitle.style.opacity=roomProjection.z>1||roomProjection.z< -1?'0':String(opacity);
+ roomTitle.style.left=((roomProjection.x+1)*innerWidth/2)+'px';
+ roomTitle.style.top=((1-roomProjection.y)*innerHeight/2-8-Math.min(1,Math.max(0,age))*12)+'px';
+ roomTitle.style.transform='translate(-50%,-100%) scale('+ (1+.12*Math.max(0,1-age/.22))+')';
+}
 function animate(now){
  requestAnimationFrame(animate);
  const dt=Math.min(clock.getDelta(),.04);
@@ -687,6 +708,7 @@ function animate(now){
  updateFollowCamera(dt,now,speed);
  tomShadow.position.set(tom.position.x,.003,tom.position.z);jerryShadow.position.set(jerry.position.x,.003,jerry.position.z);
  updateHealth();
+ camera.updateMatrixWorld();updateRoomTitle(now);
  renderer.render(scene,camera);
 }
 requestAnimationFrame(animate);
