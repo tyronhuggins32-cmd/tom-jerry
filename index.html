@@ -648,14 +648,21 @@ function updateRoomTitle(now){
 // Mobility and room lighting, isolated from model animation.
 let cheeseStock=0,cheesePower=false,cheeseStart=null,cheeseNext=180000,climbTime=0,climbY=0,climbSide=null,xHeld=false,interactHeld=false;
 const cheeseItems=[],roomLights=[];
-const roomAreas=[[-3.5,0,2.5],[-3.5,0,-2.5],[3.5,0,-2.5],[1.25,0,2.5],[4.1,0,3.5],[-3.5,2.94,-2.5],[0,2.94,-2.5],[3.5,2.94,-2.5],[0,2.94,2.5]];
-for(const [x,y,z] of roomAreas){
- const light=new THREE.PointLight(0xffe4b5,5,4);light.position.set(x,y+2.45,z);scene.add(light);
- const plate=new THREE.Mesh(new THREE.BoxGeometry(.09,.14,.025),mat(0xffedce));plate.position.set(x,y+.95,z<0?-.085:.085);scene.add(plate);
- const lever=new THREE.Mesh(new THREE.BoxGeometry(.025,.055,.025),mat(0x8b6949));lever.position.copy(plate.position);lever.position.z+=z<0?-.025:.025;scene.add(lever);
- roomLights.push({x,y,z,light,plate,lever,on:true});
+const roomAreas=[[-3.5,0,2.5,-4.65,.085],[-3.5,0,-2.5,-3.35,-.085],[3.5,0,-2.5,3.35,-.085],[1.25,0,2.5,1.05,.085],[4.1,0,3.5,3.35,.085],[-3.5,2.94,-2.5,-3.15,-.085],[0,2.94,-2.5,-1.7,-.085],[3.5,2.94,-2.5,1.85,-.085],[0,2.94,2.5,-1.7,.085]];
+for(const [x,y,z,sx,sz] of roomAreas){
+ const light=new THREE.PointLight(0xffe4b5,4,4);light.position.set(x,y+2.28,z);room.add(light);
+ const fan=new THREE.Group();fan.position.set(x,y+2.53,z);room.add(fan);
+ const rotor=new THREE.Group();fan.add(rotor);
+ cylinder(fan,0,.13,0,.055,.055,.26,iron);
+ cylinder(fan,0,0,0,.14,.14,.13,gold);
+ for(let k=0;k<5;k++){const blade=new THREE.Group();blade.rotation.y=k*Math.PI*2/5;rotor.add(blade);box(blade,'fan blade',.37,0,0,.58,.025,.15,woodLight);}
+ const globe=sphere(fan,0,-.13,0,.13,.09,.13,new THREE.MeshStandardMaterial({color:0xffe6b4,emissive:0xffc47b,emissiveIntensity:.65}));
+ const plate=box(room,'switch plate',sx,y+.95,sz,.09,.14,.025,ivory);
+ const lever=box(room,'switch toggle',sx,y+.95,sz+Math.sign(sz)*.025,.025,.055,.025,iron);
+ roomLights.push({x,y,z,light,plate,lever,rotor,globe,on:true,spin:0});
 }
-function useRoomSwitch(){const p=player.position;const candidates=roomLights.filter(l=>Math.abs(p.y-l.y)<.6);candidates.sort((a,b)=>Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(p.x-b.x,p.z-b.z));const l=candidates[0];if(l){l.on=!l.on;l.light.intensity=l.on?5:0;l.lever.rotation.x=l.on?0:.5;}}
+function useRoomSwitch(){const p=player.position;const candidates=roomLights.filter(l=>Math.abs(p.y-l.y)<.6);candidates.sort((a,b)=>Math.hypot(p.x-a.plate.position.x,p.z-a.plate.position.z)-Math.hypot(p.x-b.plate.position.x,p.z-b.plate.position.z));const l=candidates[0];if(l){l.on=!l.on;l.light.intensity=l.on?4:0;l.globe.material.emissiveIntensity=l.on?.65:0;l.lever.rotation.x=l.on?0:.5;}}
+function updateFans(dt){for(const l of roomLights){l.spin=THREE.MathUtils.damp(l.spin,l.on?5:0,2,dt);l.rotor.rotation.y+=l.spin*dt;}}
 function eatMobilityCheese(){if(player===jerry&&cheeseStock){cheeseStock--;cheesePower=true;}}
 addEventListener('keydown',e=>{if(e.code==='KeyX')xHeld=true;if(!e.repeat&&e.code==='KeyE')eatMobilityCheese();if(!e.repeat&&e.code==='KeyF')useRoomSwitch();});
 addEventListener('keyup',e=>{if(e.code==='KeyX')xHeld=false;});addEventListener('blur',()=>xHeld=false);
@@ -730,11 +737,27 @@ wb('spool table',.85,.12,-.75,.24,.24,.24,wood);wb('spool tabletop',.85,.25,-.75
 wb('scrap rug',0,.006,0,.85,.012,.62,green);
 for(let j=0;j<4;j++)wb('matchbox shelf',1.45,.16+j*.13,-.9,.30,.04,.32,wood);
 wb('tunnel exit',-1.74,.11,0,.025,.22,.25,darkWood);
+// Exposed construction, salvaged furnishings and hidden collectible.
+for(let x=-1.5;x<1.7;x+=.35){wb('insulation batting',x,.42,1.19,.25,.68,.075,mat(0xd8a19a));wb('lath strip',x,.83,-1.15,.29,.045,.10,woodLight);}
+for(let y=.15;y<.85;y+=.17)wb('plaster lath',0,y,-1.17,3.5,.035,.035,woodLight);
+const pipeMat=mat(0x9a633b,.45,.45);
+cylinder(wallWorld,pocketX+1.53,.44,.97,.065,.065,.88,pipeMat);
+for(let j=0;j<3;j++)wb('electrical cable',0,.73+j*.035,1.12,3.3,.018,.018,mat(j===0?0x4c4033:0x9c5741));
+wb('matchbox stash',1.25,.07,.78,.35,.14,.28,red);
+wb('matchbox label',1.25,.145,.78,.30,.012,.23,ivory);
+for(let j=0;j<5;j++)wb('salvaged books',-.6+j*.06,.07,1.03,.045,.14,.18,j%2?red:green);
+const denMallet=new THREE.Group();denMallet.position.set(pocketX+1.48,.06,.78);wallWorld.add(denMallet);
+box(denMallet,'toy mallet handle',0,.055,0,.025,.11,.025,woodLight);
+box(denMallet,'toy mallet head',0,.12,0,.12,.065,.065,wood);
+let malletOwned=false,malletReady=0,malletHeld=false;
+function collectMallet(){if(!malletOwned&&jerry.position.distanceTo(denMallet.position)<.17){malletOwned=true;denMallet.visible=false;const slot=document.querySelectorAll('#jerryHotbar button')[1];if(slot){slot.textContent='🔨';slot.title='Cartoon mallet';}}}
+function cartoonMallet(now,pad){const held=!!pad?.buttons[7]?.pressed;if(held&&!malletHeld&&malletOwned&&player===jerry&&now>malletReady&&!mpActive&&jerry.position.distanceTo(tom.position)<.34){malletReady=now+5000;tom.userData.toonBonkUntil=now+3000;}malletHeld=held;if(now<(tom.userData.toonBonkUntil||0)){tom.userData.head.rotation.z=Math.sin(now*.022)*.23;tom.userData.torso.rotation.z=Math.sin(now*.012)*.15;}}
 const denLight=new THREE.PointLight(0xffc37b,3,4);denLight.position.set(pocketX,.7,0);wallWorld.add(denLight);
 let inWall=false,wallPortalCooldown=0;
 function enterWall(now){inWall=true;wallPortalCooldown=now+1100;wallWorld.visible=true;room.visible=false;tom.visible=false;jerry.position.set(pocketX-1.35,0,0);velocity.set(0,0,0);focus.copy(jerry.position);focus.y+=.125;roomCurrent='';}
 function leaveWall(now){inWall=false;wallPortalCooldown=now+1100;wallWorld.visible=false;room.visible=true;tom.visible=true;jerry.position.set(-6.55,0,3.15);velocity.set(0,0,0);focus.copy(jerry.position);focus.y+=.125;roomCurrent='';}
 function wallPocketFrame(now,dt,pad){
+ collectMallet();
  const px=pad&&Math.abs(pad.axes[0])>.15?pad.axes[0]:inputX,py=pad&&Math.abs(pad.axes[1])>.15?pad.axes[1]:inputY;
  camera.getWorldDirection(forward);forward.y=0;forward.normalize();right.crossVectors(forward,new THREE.Vector3(0,1,0)).normalize();
  const v=new THREE.Vector3().addScaledVector(right,px).addScaledVector(forward,-py);if(v.length()>1)v.normalize();v.multiplyScalar(.55);velocity.lerp(v,1-Math.exp(-12*dt));
@@ -770,7 +793,7 @@ function animate(now){
  const pressed=!!pad?.buttons[3]?.pressed;if(pressed&&!switchHeld)switchCharacter();switchHeld=pressed;
  const px=pad&&Math.abs(pad.axes[0])>.15?pad.axes[0]:inputX,py=pad&&Math.abs(pad.axes[1])>.15?pad.axes[1]:inputY;
  const move=new THREE.Vector3().addScaledVector(right,px).addScaledVector(forward,-py);
- updateLungeButton(now);mobilityUpdate(now,pad);const activeMoveCap=(runHeld?(player===tom?2.35:2.61):moveCap)*(player===jerry&&cheesePower?3:1);
+ updateFans(dt);updateLungeButton(now);mobilityUpdate(now,pad);const activeMoveCap=(runHeld?(player===tom?2.35:2.61):moveCap)*(player===jerry&&cheesePower?3:1);
 
  const magnitude=player===staggerActor&&now<staggerUntil?0:Math.min(1,move.length()); if(magnitude>.12){move.normalize().multiplyScalar(activeMoveCap*magnitude);velocity.lerp(move,1-Math.exp(-12*dt));}
  if(velocity.length()>activeMoveCap)velocity.setLength(activeMoveCap);
@@ -859,7 +882,7 @@ function animate(now){
  updateFollowCamera(dt,now,speed);
  tomShadow.position.set(tom.position.x,.003,tom.position.z);jerryShadow.position.set(jerry.position.x,.003,jerry.position.z);
  updateHealth();
- camera.updateMatrixWorld();updateRoomTitle(now);updateStagger(now);
+ cartoonMallet(now,pad);camera.updateMatrixWorld();updateRoomTitle(now);updateStagger(now);
  renderer.render(scene,camera);
 }
 requestAnimationFrame(animate);
