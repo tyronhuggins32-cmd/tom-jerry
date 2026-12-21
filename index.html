@@ -69,16 +69,16 @@ const room=new THREE.Group();scene.add(room);
 const plaster=mat(0xf5dfaa),green=mat(0x9fb99a),red=mat(0xa34c38),ivory=mat(0xffedce);
 const B=(n,x,y,z,w,h,d,m)=>box(room,n,x,y,z,w,h,d,m);
 B('wood floor',0,-.09,0,14,.18,10,woodLight);
-B('ceiling',0,2.87,0,14,.14,10,ivory);
+B('upstairs floor west',-1.1,2.87,0,11.8,.14,10,woodLight); B('upstairs floor east',6.45,2.87,0,1.1,.14,10,woodLight); B('upstairs floor landing',5.35,2.87,-3.65,1.1,.14,2.7,woodLight); B('upstairs floor south',5.35,2.87,3.65,1.1,.14,2.7,woodLight); B('upper ceiling',0,5.87,0,14,.14,10,ivory);
 for(let x=-6.9;x<7;x+=.19)B('floor plank seam',x,.0003,0,.0015,.0006,10,wood);
 function wallX(x,z,w,m){B('wall',x,1.4,z,w,2.8,.14,m);B('baseboard',x,.065,z+.08,w,.13,.035,ivory);}
 function wallZ(x,z,d,m){B('wall',x,1.4,z,.14,2.8,d,m);B('baseboard',x+.08,.065,z,.035,.13,d,ivory);}
 wallX(0,-5,14,plaster);wallX(0,5,14,plaster);wallZ(-7,0,10,green);wallZ(7,0,10,green);
 // Interior walls with human-sized doorways.
-for(const [x,w] of [[-5.75,2.5],[-1.8,3.4],[2.2,2.6],[6.1,1.8]])wallX(x,0,w,plaster);
+for(const [x,w] of [[-5.75,2.5],[-1.8,3.4],[2.2,2.6],[6.65,.7]])wallX(x,0,w,plaster);
 wallZ(0,-3.7,2.6,green);wallZ(0,-.55,1.1,green);
-wallZ(2.5,2.8,4.4,plaster);
-for(const x of [-4.5,.35,4.4]){B('doorway header',x,2.45,0,1.05,.7,.18,plaster);for(const side of [-1,1])B('door casing',x+side*.53,1.05,0,.07,2.1,.2,ivory);}
+wallZ(2.5,3.5,3,plaster);
+for(const x of [-4.5,.35,4.4,5.85]){B('doorway header',x,2.45,0,1.05,.7,.18,plaster);for(const side of [-1,1])B('door casing',x+side*.53,1.05,0,.07,2.1,.2,ivory);}
 function windowAt(x,z){B('window glass',x,1.65,z,1.65,1.25,.035,mat(0x9acde1));for(const dx of [-.84,0,.84])B('window trim',x+dx,1.65,z+.04,.055,1.34,.06,ivory);for(const y of [1.0,1.65,2.3])B('window trim',x,y,z+.04,1.75,.055,.06,ivory);for(const side of [-1,1])for(let i=0;i<5;i++)B('curtain',x+side*(.67+i*.055),1.65,z+.11,.07,1.48,.09,red);}
 windowAt(-4,-4.91);windowAt(3.8,-4.91);
 // Living room: upholstered sofa with clearance, coffee table, radio, rug.
@@ -97,7 +97,7 @@ for(const x of [-2.8,-2.4])for(const z of [-4.7,-4.4])cylinder(room,x,.94,z,.12,
 legs(3.5,-2.6,1.45,.7,.73);B('dining table top',3.5,.77,-2.6,1.7,.08,.95,wood);
 for(const x of [2.9,4.1])for(const z of [-3.45,-1.75]){legs(x,z,.35,.35,.43);B('chair seat',x,.46,z,.43,.06,.43,wood);B('chair back',x,.73,z+(z<-2.6?-.19:.19),.43,.52,.055,wood);}
  // Bedroom and hall.
-legs(4.65,3.5,1.2,1.7,.23);B('bed frame',4.65,.29,3.5,1.4,.12,2,wood);B('bed mattress',4.65,.47,3.5,1.4,.24,2,ivory);B('bed duvet',4.65,.61,3.8,1.42,.08,1.45,red);B('bed pillow',4.65,.65,2.75,.85,.13,.4,ivory);B('bed headboard',4.65,.65,2.48,1.45,.85,.09,wood);
+legs(3.65,3.5,1.2,1.7,.23);B('bed frame',3.65,.29,3.5,1.4,.12,2,wood);B('bed mattress',3.65,.47,3.5,1.4,.24,2,ivory);B('bed duvet',3.65,.61,3.8,1.42,.08,1.45,red);B('bed pillow',3.65,.65,2.75,.85,.13,.4,ivory);B('bed headboard',3.65,.65,2.48,1.45,.85,.09,wood);
 B('wardrobe',6.45,1.05,4.3,.75,2.1,1.1,wood);
  // Mouse-sized alcove with arched black entrance and tiny furniture.
 const hole=new THREE.Group();hole.position.set(-6.88,0,3.15);hole.rotation.y=Math.PI/2;room.add(hole);
@@ -123,6 +123,28 @@ B('mantel',-1.8,1.13,4.66,1.55,.12,.48,wood);
 B('hearth',-1.8,.035,4.35,1.45,.07,.65,mat(0xb89579));
 for(let i=0;i<8;i++)B('mantel clock tick',-1.8+Math.cos(i*Math.PI/4)*.11,1.36+Math.sin(i*Math.PI/4)*.11,4.46,.012,.012,.012,darkWood);
 B('mantel clock',-1.8,1.36,4.50,.31,.31,.13,ivory);
+// Connected second floor and open staircase.
+const stairX=5.35, stairStart=2.30, stairEnd=-2.30, upperY=2.94;
+for(let i=0;i<18;i++){const z=stairStart-(i+.5)*(4.6/18),y=(i+1)*upperY/18;B('stair riser',stairX,y/2,z,1.02,y,4.6/18,ivory);B('stair tread',stairX,y-.022,z,1.10,.044,4.6/18+.025,wood);for(const side of [-1,1])B('stair baluster',stairX+side*.53,y+.39,z,.035,.78,.035,ivory);}
+for(const side of [-1,1]){const rail=B('stair handrail',stairX+side*.53,upperY/2+.79,0,.065,.065,Math.hypot(4.6,upperY),wood);if(rail?.rotation)rail.rotation.x=Math.atan2(upperY,4.6);}
+for(const z of [-5,5])B('upper wall',0,4.4,z,14,2.92,.14,plaster);
+for(const x of [-7,7])B('upper wall',x,4.4,0,.14,2.92,10,green);
+for(const [x,w] of [[-5,4],[-.7,2.4],[3.1,2.8]])B('upper partition',x,4.4,0,w,2.92,.14,plaster);
+B('upper bedroom rug',-3.7,2.945,-2.5,3,.01,2.4,red);
+B('upper bed frame',-4.8,3.24,-3.5,1.5,.25,2.1,wood);
+B('upper mattress',-4.8,3.45,-3.5,1.5,.2,2.1,ivory);
+B('upper quilt',-4.8,3.58,-3.15,1.52,.08,1.4,green);
+B('upper pillow',-4.8,3.62,-4.2,.9,.15,.4,ivory);
+B('upper dresser',-1.5,3.42,-4.4,1.2,.96,.65,wood);
+for(let i=0;i<3;i++)B('drawer pull',-1.5,3.15+i*.28,-4.04,.24,.045,.05,gold);
+B('upper hall runner',0,2.947,1.2,8,.012,.8,red);
+for(let i=0;i<8;i++){B('bookcase shelf',-6.5, .18+i*.22,-.9,.65,.045,.7,wood);for(let j=0;j<5;j++)B('book',-6.5,.27+i*.22,-1.15+j*.11,.35,.15,.09,mat([0x8e4535,0x527c77,0xc59a4c][(i+j)%3]));}
+B('bookcase side',-6.5,.95,-1.28,.68,1.9,.045,wood);B('bookcase side',-6.5,.95,-.52,.68,1.9,.045,wood);
+for(const x of [-5.7,-3.7]){B('sofa back cushion',x,.83,4.46,.58,.46,.18,mat(0xadc2a0));}
+for(let i=0;i<5;i++)B('magazine',-4.5+i*.035,.505+i*.012,2.7,.23,.012,.32,mat([0xb54c36,0xe0c38a,0x527c77][i%3]));
+B('mouse tunnel cover',-5.8,.16,3.65,.65,.055,.32,wood);
+B('mouse tunnel side',-5.8,.08,3.82,.65,.16,.035,wood);
+B('mouse tunnel side',-5.8,.08,3.48,.65,.16,.035,wood);
 // Tom is rebuilt as a classic gray-blue cartoon cat: pointed ears, white muzzle and paws,
 // yellow eyes, whiskers, striped tail and articulated limbs (not a bean-shaped body).
 function makeTom(){
@@ -485,7 +507,7 @@ function animate(now){
   const dx=player.position.x-nx,dz=player.position.z-nz;
   if(dx*dx+dz*dz<radius*radius){
    const ox=radius-Math.abs(dx),oz=radius-Math.abs(dz);
-   if(ox<oz){player.position.x+=Math.sign(dx||velocity.x||1)*ox;velocity.x*=-.22;}
+   if(dx===0&&dz===0){const edges=[player.position.x-c.minX,c.maxX-player.position.x,player.position.z-c.minZ,c.maxZ-player.position.z];const edge=edges.indexOf(Math.min(...edges));if(edge===0)player.position.x=c.minX-radius;else if(edge===1)player.position.x=c.maxX+radius;else if(edge===2)player.position.z=c.minZ-radius;else player.position.z=c.maxZ+radius;velocity.multiplyScalar(.35);}else if(ox<oz){player.position.x+=Math.sign(dx||velocity.x||1)*ox;velocity.x*=-.22;}
    else{player.position.z+=Math.sign(dz||velocity.z||1)*oz;velocity.z*=-.22;}
    if(c.soft&&c.squish<.12)c.squish=Math.min(1.25,.55+Math.min(speed/moveCap,.8)*.7);
   }
@@ -497,10 +519,13 @@ function animate(now){
  if(oldZ!==player.position.z)velocity.z*=-.2;
  // Jerry cannot pass through Tom; the controlled mouse is pushed back softly.
  const dx=player.position.x-other.position.x,dz=player.position.z-other.position.z,dist=Math.hypot(dx,dz),minDist=.15;
- if(dist<minDist&&Math.abs(player.position.y-other.position.y)<2){const nx=dx/(dist||1),nz=dz/(dist||1),push=minDist-dist;player.position.x+=nx*push;player.position.z+=nz*push;velocity.x+=nx*.15;velocity.z+=nz*.15;}
+ if(dist<minDist&&Math.abs(player.position.y-other.position.y)<.5){const nx=dx/(dist||1),nz=dz/(dist||1),push=minDist-dist;player.position.x+=nx*push;player.position.z+=nz*push;velocity.x+=nx*.15;velocity.z+=nz*.15;}
  if(speed>.025){const target=Math.atan2(velocity.x,velocity.z);player.rotation.y+=Math.atan2(Math.sin(target-player.rotation.y),Math.cos(target-player.rotation.y))*(1-Math.exp(-18*dt));}
  // Keep both beans rigid. The ramp lets Tom climb to the upper landing.
- player.position.y=(player.position.x>-5.95&&player.position.x<-1.45&&player.position.z>.95&&player.position.z<4.05)?.004:0;
+ const onStair=Math.abs(player.position.x-stairX)<.49&&player.position.z<=stairStart+.14&&player.position.z>=stairEnd-.14;
+ if(onStair){const progress=THREE.MathUtils.clamp((stairStart-player.position.z)/4.6,0,1);player.position.y=progress*upperY;upstairs=progress>.5;}
+ else if(upstairs){player.position.y=upperY;if(Math.abs(player.position.x-stairX)<.58&&Math.abs(player.position.z)<2.3){player.position.x=stairX-.62;}}
+ else player.position.y=0;
  // Only furniture and movable props deform on contact, then spring back with a soft wobble.
  for(const c of colliders){
   if(!c.soft)continue;
