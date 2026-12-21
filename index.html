@@ -545,7 +545,7 @@ function setRunHeld(value){
  runButton.classList.toggle('running',runHeld);
  runButton.setAttribute('aria-pressed',String(runHeld));
 }
-runButton.addEventListener('pointerdown',e=>{e.preventDefault();runPointerAt=performance.now();runButton.setPointerCapture(e.pointerId);setRunHeld(true);});
+runButton.addEventListener('pointerdown',e=>{e.preventDefault();if(player!==tom)return;runButton.setPointerCapture(e.pointerId);setRunHeld(true);});
 runButton.addEventListener('pointerup',e=>{if(runButton.hasPointerCapture(e.pointerId))runButton.releasePointerCapture(e.pointerId);setRunHeld(false);});
 runButton.addEventListener('pointercancel',()=>setRunHeld(false));
 runButton.addEventListener('lostpointercapture',()=>setRunHeld(false));
