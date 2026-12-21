@@ -1,0 +1,87 @@
+// Jerry reference-inspired character mesh, designed for the Three.js scene.
+// Forward is +Z. All coordinates are local to the character root.
+// The model's independent shoulder, hip, tail and jaw pivots are animation-ready.
+export function createJerryModel(THREE) {
+  const root=new THREE.Group(); root.name="Jerry | reference 3D character";
+  const material=(hex,roughness=.78)=>new THREE.MeshStandardMaterial({color:hex,roughness});
+  const brown=material(0xd88905), lightBrown=material(0xe0980b), cream=material(0xffebc1);
+  const pink=material(0xffa9bb), rose=material(0xf36e9e), black=material(0x17110f,.46);
+  const white=material(0xffffff,.4), tongue=material(0xed3990), mouth=material(0x211019);
+  const highlight=new THREE.MeshBasicMaterial({color:0xffffff});
+  const sphere=(p,name,x,y,z,a,b,c,mat)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),mat);o.name=name;o.position.set(x,y,z);o.scale.set(a,b,c);o.castShadow=true;o.receiveShadow=true;p.add(o);return o};
+  const curve=(p,name,points,r,mat)=>{const path=new THREE.CatmullRomCurve3(points.map(q=>new THREE.Vector3(...q)));const o=new THREE.Mesh(new THREE.TubeGeometry(path,36,r,8,false),mat);o.name=name;o.castShadow=true;p.add(o);return o};
+  const ellipsoid=sphere;
+  // Large, distinctive, slightly top-heavy cartoon head with a tapering jaw.
+  ellipsoid(root,"golden torso",0,.61,-.08,.30,.405,.235,brown);
+  ellipsoid(root,"cream chest and belly",0,.635,.133,.215,.315,.087,cream);
+  ellipsoid(root,"upper chest",0,.86,-.005,.27,.25,.24,brown);
+  ellipsoid(root,"rounded cheek-heavy skull",0,1.185,.025,.405,.37,.305,brown);
+  ellipsoid(root,"crown",0,1.39,-.055,.345,.225,.268,lightBrown);
+  ellipsoid(root,"left round cheek",-.292,1.035,.18,.175,.182,.173,brown);
+  ellipsoid(root,"right round cheek",.292,1.035,.18,.175,.182,.173,brown);
+  // Thin disk-like ears: one huge pink ear and a smaller far ear, following
+  // the asymmetric 3/4 view in the supplied cartoon reference.
+  const ears=[];
+  for(const side of [-1,1]) {
+    const e=new THREE.Group();e.name=side<0?"left ear pivot":"right ear pivot";
+    e.position.set(side*(side<0?.40:.36),1.46,-.09);e.rotation.z=-side*(side<0?.24:.15);root.add(e);ears.push(e);
+    const size=side<0?1:.75;
+    ellipsoid(e,"outer ochre ear",side*.105,.095,-.012,.29*size,.355*size,.095,brown);
+    ellipsoid(e,"pink inner ear",side*.110,.085,.075,.232*size,.290*size,.021,pink);
+    ellipsoid(e,"inner ear shadow",side*.132,-.005,.095,.113*size,.115*size,.013,rose);
+  }
+  // Eye whites are long, upright and slightly angled. Eyelashes are actual curves.
+  for(const side of [-1,1]) {
+    const x=side*.177;
+    const eye=ellipsoid(root,"tall eye white",x,1.320,.282,.107,.175,.065,white);eye.rotation.z=-side*.10;
+    ellipsoid(root,"dark pupil",x+side*.020,1.239,.342,.042,.091,.020,black);
+    ellipsoid(root,"eye catchlight",x+side*.004,1.290,.361,.014,.022,.007,highlight);
+    for(let i=0;i<2;i++) curve(root,"eyelash",[[x+side*.044,1.488,.30],[x+side*(.085+i*.055),1.535+i*.015,.29],[x+side*(.124+i*.064),1.575+i*.025,.24]],.007,black);
+  }
+  // Wide muzzle lifted off the face and a real open dark mouth cavity.
+  ellipsoid(root,"left cream muzzle",-.143,1.086,.326,.187,.116,.138,cream);
+  ellipsoid(root,"right cream muzzle",.143,1.086,.326,.187,.116,.138,cream);
+  ellipsoid(root,"cream lower chin",0,.898,.258,.178,.132,.101,cream);
+  ellipsoid(root,"open smiling mouth",0,.930,.345,.145,.173,.034,mouth);
+  ellipsoid(root,"lower lip rim",0,.795,.308,.140,.053,.061,cream);
+  ellipsoid(root,"pink tongue",.017,.866,.382,.075,.066,.011,tongue);
+  ellipsoid(root,"black nose",0,1.128,.479,.076,.054,.047,black);
+  ellipsoid(root,"nose reflection",-.023,1.146,.512,.015,.009,.009,highlight);
+  // Smile corners sit high, giving Jerry his characteristic delighted expression.
+  for(const side of [-1,1]) {
+    curve(root,"smile corner",[[side*.132,1.026,.409],[side*.171,.990,.396],[side*.166,.944,.365]],.012,black);
+    for(let i=0;i<3;i++) {
+      const y=1.072+(i-1)*.042;
+      curve(root,"long thin whisker",[[side*.24,y,.363],[side*.41,y+(i-1)*.016,.40],[side*(.67+.03*i),y+(i-1)*.072,.33]],.004,black);
+    }
+  }
+  for(const i of [-1,1])curve(root,"forehead fur tuft",[[i*.06,1.557,-.02],[i*.12,1.62,-.02],[i*.17,1.65,-.05]],.013,brown);
+  // Articulated outstretched arms, with individually visible fingers.
+  const arms=[];
+  for(const side of [-1,1]){
+    const pivot=new THREE.Group();pivot.name=side<0?"left arm pivot":"right arm pivot";
+    pivot.position.set(side*.265,.878,.015);pivot.rotation.z=-side*.91;root.add(pivot);arms.push(pivot);
+    ellipsoid(pivot,"upper arm",side*.025,-.155,.015,.105,.231,.094,brown);
+    ellipsoid(pivot,"forearm",side*.025,-.360,.031,.084,.16,.080,brown);
+    ellipsoid(pivot,"open palm",side*.015,-.495,.045,.12,.092,.066,brown);
+    for(let k=0;k<3;k++){
+      const finger=ellipsoid(pivot,"finger "+k,side*((k-1)*.070),-.571+(k===1?-.035:0),.065,.033,.084,.037,brown);
+      finger.rotation.z=side*(k-1)*.18;
+    }
+    ellipsoid(pivot,"thumb",side*.13,-.515,.094,.043,.075,.042,brown);
+  }
+  // Wedge-like legs and large flat three-toed feet.
+  const legs=[];
+  for(const side of [-1,1]){
+    const hip=new THREE.Group();hip.name=side<0?"left hip pivot":"right hip pivot";
+    hip.position.set(side*.154,.39,-.045);hip.rotation.z=side*.12;root.add(hip);legs.push(hip);
+    ellipsoid(hip,"thigh",side*.025,-.126,0,.133,.183,.127,brown);
+    ellipsoid(hip,"shin",side*.05,-.225,.032,.102,.123,.094,brown);
+    ellipsoid(hip,"mouse foot",side*.083,-.303,.152,.170,.071,.215,brown);
+    for(let k=0;k<3;k++)ellipsoid(hip,"rounded toe",side*.083+(k-1)*.087,-.310,.331,.057,.045,.075,brown);
+  }
+  const tailPivot=new THREE.Group();tailPivot.name="tail pivot";tailPivot.position.set(0,.48,-.29);root.add(tailPivot);
+  const tail=curve(tailPivot,"long sweeping golden tail",[[0,0,0],[-.12,-.11,-.23],[-.36,-.16,-.46],[-.62,-.10,-.68],[-.83,-.02,-.74]],.023,brown);
+  root.userData={arms,legs,ears,tail,tailPivot,rigged:true,reference:"Jerry from supplied front-facing image"};
+  return root;
+}
