@@ -4,59 +4,49 @@
 export function createJerryModel(THREE) {
   const root=new THREE.Group(); root.name="Jerry | reference 3D character";
   const material=(hex,roughness=.78)=>new THREE.MeshStandardMaterial({color:hex,roughness});
-  const brown=material(0xd88905), lightBrown=material(0xe0980b), cream=material(0xffebc1);
+  const brown=material(0xb87936), lightBrown=material(0xc68b49), cream=material(0xffebc1);
   const pink=material(0xffa9bb), rose=material(0xf36e9e), black=material(0x17110f,.46);
   const white=material(0xffffff,.4), tongue=material(0xed3990), mouth=material(0x211019);
   const highlight=new THREE.MeshBasicMaterial({color:0xffffff});
   const sphere=(p,name,x,y,z,a,b,c,mat)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),mat);o.name=name;o.position.set(x,y,z);o.scale.set(a,b,c);o.castShadow=true;o.receiveShadow=true;p.add(o);return o};
   const curve=(p,name,points,r,mat)=>{const path=new THREE.CatmullRomCurve3(points.map(q=>new THREE.Vector3(...q)));const o=new THREE.Mesh(new THREE.TubeGeometry(path,36,r,8,false),mat);o.name=name;o.castShadow=true;p.add(o);return o};
   const ellipsoid=sphere;
-  // Large, distinctive, slightly top-heavy cartoon head with a tapering jaw.
-  ellipsoid(root,"golden torso",0,.61,-.08,.30,.405,.235,brown);
-  ellipsoid(root,"cream chest and belly",0,.635,.133,.215,.315,.087,cream);
-  ellipsoid(root,"upper chest",0,.86,-.005,.27,.25,.24,brown);
-  ellipsoid(root,"rounded cheek-heavy skull",0,1.185,.025,.405,.37,.305,brown);
-  ellipsoid(root,"crown",0,1.39,-.055,.345,.225,.268,lightBrown);
-  ellipsoid(root,"left round cheek",-.292,1.035,.18,.175,.182,.173,brown);
-  ellipsoid(root,"right round cheek",.292,1.035,.18,.175,.182,.173,brown);
-  // Thin disk-like ears: one huge pink ear and a smaller far ear, following
-  // the asymmetric 3/4 view in the supplied cartoon reference.
-  const ears=[], eyes=[];
-  for(const side of [-1,1]) {
-    const e=new THREE.Group();e.name=side<0?"left ear pivot":"right ear pivot";
-    e.position.set(side*(side<0?.40:.36),1.46,-.09);e.rotation.z=-side*(side<0?.24:.15);root.add(e);ears.push(e);
-    const size=side<0?1:.75;
-    ellipsoid(e,"outer ochre ear",side*.105,.095,-.012,.29*size,.355*size,.095,brown);
-    ellipsoid(e,"pink inner ear",side*.110,.085,.075,.232*size,.290*size,.021,pink);
-    ellipsoid(e,"inner ear shadow",side*.132,-.005,.095,.113*size,.115*size,.013,rose);
+  // Continuous pear-shaped skull, sculpted from a dense sphere.
+  ellipsoid(root,"golden torso",0,.60,-.055,.265,.38,.22,brown);
+  ellipsoid(root,"cream belly",0,.60,.126,.192,.29,.095,cream);
+  const head=new THREE.Group();head.position.set(0,1.22,0);root.add(head);
+  const geo=new THREE.SphereGeometry(1,64,48),pos=geo.attributes.position;
+  for(let i=0;i<pos.count;i++){
+    const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
+    const width=.365*(1-.13*y+.05*Math.exp(-Math.pow((y+.35)*3,2)));
+    pos.setXYZ(i,x*width,y*.40,z*(.30+.035*(1-y))+.025*(1-y));
   }
-  // Eye whites are long, upright and slightly angled. Eyelashes are actual curves.
-  for(const side of [-1,1]) {
-    const x=side*.177;
-    const eyeGroup=new THREE.Group();root.add(eyeGroup);eyes.push(eyeGroup);
-    const eye=ellipsoid(eyeGroup,"tall eye white",x,1.320,.282,.107,.175,.065,white);eye.rotation.z=-side*.10;
-    ellipsoid(eyeGroup,"dark pupil",x+side*.020,1.239,.342,.042,.091,.020,black);
-    ellipsoid(eyeGroup,"eye catchlight",x+side*.004,1.290,.361,.014,.022,.007,highlight);
-    for(let i=0;i<2;i++) curve(root,"eyelash",[[x+side*.044,1.488,.30],[x+side*(.085+i*.055),1.535+i*.015,.29],[x+side*(.124+i*.064),1.575+i*.025,.24]],.007,black);
+  geo.computeVertexNormals();const skull=new THREE.Mesh(geo,brown);skull.castShadow=true;head.add(skull);
+  const ears=[],eyes=[];
+  for(const side of [-1,1]){
+    const e=new THREE.Group();e.position.set(side*.315,.20,-.075);e.rotation.z=-side*.27;head.add(e);ears.push(e);
+    ellipsoid(e,"rounded ear",side*.13,.085,0,.285,.33,.09,brown);
+    ellipsoid(e,"recessed pink ear",side*.13,.085,.066,.232,.273,.035,pink);
+    // Local eye pivot is at the actual eye center, not at the character origin.
+    const eyeGroup=new THREE.Group();eyeGroup.position.set(side*.116,.105,.292);eyeGroup.rotation.y=side*.13;head.add(eyeGroup);eyes.push(eyeGroup);
+    ellipsoid(eyeGroup,"embedded eye white",0,0,0,.108,.168,.052,white);
+    ellipsoid(eyeGroup,"oval black pupil",-side*.015,-.032,.045,.047,.088,.018,black);
+    ellipsoid(eyeGroup,"pupil glint",-side*.025,.005,.061,.012,.021,.006,highlight);
+    curve(head,"expressive eyebrow",[[side*.055,.292,.23],[side*.125,.322,.245],[side*.21,.295,.205]],.013,black);
   }
-  // Wide muzzle lifted off the face and a real open dark mouth cavity.
-  ellipsoid(root,"left cream muzzle",-.143,1.086,.326,.187,.116,.138,cream);
-  ellipsoid(root,"right cream muzzle",.143,1.086,.326,.187,.116,.138,cream);
-  ellipsoid(root,"cream lower chin",0,.898,.258,.178,.132,.101,cream);
-  ellipsoid(root,"open smiling mouth",0,.930,.345,.145,.173,.034,mouth);
-  ellipsoid(root,"lower lip rim",0,.795,.308,.140,.053,.061,cream);
-  ellipsoid(root,"pink tongue",.017,.866,.382,.075,.066,.011,tongue);
-  ellipsoid(root,"black nose",0,1.128,.479,.076,.054,.047,black);
-  ellipsoid(root,"nose reflection",-.023,1.146,.512,.015,.009,.009,highlight);
-  // Smile corners sit high, giving Jerry his characteristic delighted expression.
-  for(const side of [-1,1]) {
-    curve(root,"smile corner",[[side*.132,1.026,.409],[side*.171,.990,.396],[side*.166,.944,.365]],.012,black);
-    for(let i=0;i<3;i++) {
-      const y=1.072+(i-1)*.042;
-      curve(root,"long thin whisker",[[side*.24,y,.363],[side*.41,y+(i-1)*.016,.40],[side*(.67+.03*i),y+(i-1)*.072,.33]],.004,black);
-    }
+  // Broad cream muzzle follows the lower face rather than projecting as two balls.
+  ellipsoid(head,"continuous cream muzzle",0,-.137,.267,.285,.167,.115,cream);
+  ellipsoid(head,"left muzzle contour",-.105,-.108,.31,.155,.098,.082,cream);
+  ellipsoid(head,"right muzzle contour",.105,-.108,.31,.155,.098,.082,cream);
+  ellipsoid(head,"smiling mouth",0,-.225,.333,.115,.083,.023,mouth);
+  ellipsoid(head,"tongue",0,-.259,.354,.055,.028,.009,tongue);
+  ellipsoid(head,"small black nose",0,-.092,.405,.064,.043,.042,black);
+  ellipsoid(head,"nose glint",-.018,-.077,.439,.012,.008,.006,highlight);
+  for(const side of [-1,1]){
+    curve(head,"smile line",[[0,-.17,.38],[side*.13,-.20,.365],[side*.22,-.135,.32]],.008,black);
+    for(let i=0;i<3;i++){const y=-.115+(i-1)*.033;curve(head,"whisker",[[side*.19,y,.34],[side*.33,y+(i-1)*.018,.32],[side*.48,y+(i-1)*.05,.27]],.0035,black);}
   }
-  for(const i of [-1,1])curve(root,"forehead fur tuft",[[i*.06,1.557,-.02],[i*.12,1.62,-.02],[i*.17,1.65,-.05]],.013,brown);
+  for(let i=0;i<3;i++)curve(head,"crown tuft",[[0,.365,-.035],[.045+i*.035,.423,-.04],[.075+i*.035,.437-i*.012,-.075]],.012,brown);
   // Articulated outstretched arms, with individually visible fingers.
   const arms=[], elbows=[];
   for(const side of [-1,1]){
@@ -145,7 +135,7 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
   ears[i].rotation.x=Math.sin(phase-.5+i)*(.035+.08*r)*b+Math.sin(time*2+i)*.015;
   if(mode==="jump"){arms[i].rotation.x=-.85;elbows[i].rotation.x=-.65;legs[i].rotation.x=-.35; knees[i].rotation.x=.85;ankles[i].rotation.x=-.25;}
   const blink=Math.pow(Math.max(0,Math.cos(time*1.6)),110);
-  eyes[i].scale.y=1-.94*blink;eyes[i].position.y=1.32*(1-eyes[i].scale.y);
+  eyes[i].scale.y=1-.94*blink;eyes[i].position.y=.105;
  }
  tailPivot.rotation.y=Math.sin(phase*.5-.7)*(.12+.24*r)*b*tailScale+Math.sin(time*2)*.08;
  tailPivot.rotation.x=Math.sin(phase-.8)*.08*b;
