@@ -329,6 +329,35 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  }
  tailPivot.rotation.x=blendPose(tailPivot.rotation.x,-.85+.16*Math.sin(gp-.9));
  tailPivot.rotation.y*=1-.78*g;
+ // Dedicated wall crawl: alternating diagonal grips, with hips kept attached.
+ const climb=st.climbBlend=smooth(st.climbBlend??0,mode==="climb"?1:0,12);
+ st.climbPhase=(st.climbPhase??0)+dt*Math.min(1.5,Math.max(0,speed))*22;
+ const cp=st.climbPhase, mix=(a,b)=>a+(b-a)*climb;
+ body.position.x=mix(body.position.x,.018*Math.sin(cp));
+ body.position.y=mix(body.position.y,.39);
+ body.position.z=mix(body.position.z,0);
+ body.rotation.x=mix(body.rotation.x,.06);
+ body.rotation.y=mix(body.rotation.y,.045*Math.sin(cp));
+ body.rotation.z=mix(body.rotation.z,.045*Math.sin(cp));
+ body.scale.y=mix(body.scale.y,1);
+ head.rotation.x=mix(head.rotation.x,-.12);
+ head.rotation.z=mix(head.rotation.z,-.035*Math.sin(cp));
+ body.updateMatrix();
+ for(let i=0;i<2;i++){
+ const side=i?1:-1,q=cp+i*Math.PI,reach=Math.sin(q),grip=Math.max(0,Math.cos(q));
+ arms[i].rotation.x=mix(arms[i].rotation.x,-2.35-.40*reach);
+ arms[i].rotation.z=mix(arms[i].rotation.z,side*(.48+.09*grip));
+ elbows[i].rotation.x=mix(elbows[i].rotation.x,-.38-.35*grip);
+ const hip=legs[i].position.clone().set(side*.136,.13,-.035).applyMatrix4(body.matrix);
+ legs[i].position.lerp(hip,climb);
+ legs[i].rotation.x=mix(legs[i].rotation.x,-.65+.48*reach);
+ legs[i].rotation.z=mix(legs[i].rotation.z,side*.32);
+ knees[i].rotation.x=mix(knees[i].rotation.x,.75+.30*grip);
+ ankles[i].rotation.x=mix(ankles[i].rotation.x,-.15);
+ ankles[i].rotation.z=mix(ankles[i].rotation.z,-side*.18);
+ }
+ tailPivot.rotation.x=mix(tailPivot.rotation.x,.24+.12*Math.sin(cp-.8));
+ tailPivot.rotation.y=mix(tailPivot.rotation.y,.18*Math.sin(cp-.9));
  for(const deform of armSurfaces)deform();
  for(const deform of legSurfaces)deform();
  tailPivot.rotation.y+=pose[6]*w*Math.sin(t*4);
