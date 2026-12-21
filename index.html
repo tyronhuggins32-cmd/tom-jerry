@@ -260,7 +260,8 @@ function animateTom(tom,time,speed){
  for(const {leg,knee,shin,foot,side} of d.legs){
   const swing=stride*side,lift=Math.max(0,swing);
   leg.rotation.x=THREE.MathUtils.lerp(0,swing*.50,blend);
-  leg.position.y=.78+lift*.045*blend;
+  // Keep the hip at the torso's pelvis anchor; .78 was lifting the entire leg into the chest.
+  leg.position.y=-.40+lift*.045*blend;
   shin.rotation.x=THREE.MathUtils.lerp(0,Math.max(0,-swing)*1.02,blend);
    knee.rotation.x=Math.max(0,-swing)*.34*blend;
    knee.rotation.z=side*(Math.sin(phase-.45)*.035*blend);
