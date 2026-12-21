@@ -47,7 +47,7 @@ export function createJerryModel(THREE) {
   // Continuous tapered arm silhouette, with a flexible elbow and flat cartoon hands.
   const arms=[], elbows=[], armSurfaces=[];
   for(const side of [-1,1]){
-    const pivot=new THREE.Group();pivot.position.set(side*.20,1.04,.015);root.add(pivot);arms.push(pivot);
+    const pivot=new THREE.Group();pivot.position.set(side*.155,1.015,.005);root.add(pivot);arms.push(pivot);
     const elbow=new THREE.Group();elbow.position.set(0,-.285,0);pivot.add(elbow);elbows.push(elbow);
     const hand=new THREE.Group();hand.position.set(0,-.245,.012);elbow.add(hand);
     ellipsoid(hand,"flattened palm",0,-.045,0,.105,.075,.035,brown);
@@ -98,6 +98,11 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  st.hz=smooth(st.hz??0,moving?(1.15+Math.min(1,Math.max(0,speed)/.65)*.65+st.run*.65):0,5);
  st.phase=(st.phase+dt*st.hz*2*Math.PI)%(2*Math.PI);
  const p=st.phase,b=st.blend,r=st.run;
+ st.walkClock=(st.walkClock??0)+(moving?dt:0);
+ const styles=[[1,.065,.38,.025,.07],[1.12,.085,.48,-.025,.09],[.78,.10,.22,.14,.035],[.92,.045,.27,.06,.045],[1.06,.075,.42,.02,.08]];
+ const style=styles[speed<.18?2:Math.floor(st.walkClock/5)%5];
+ st.gait??=styles[0].slice();for(let j=0;j<5;j++)st.gait[j]=smooth(st.gait[j],style[j]*(1-r)+styles[0][j]*r,3);
+ const [stride,lift,arm,posture,twist]=st.gait;
  const yaw=root.rotation.y;
  const turn=Math.atan2(Math.sin(yaw-(st.yaw??yaw)),Math.cos(yaw-(st.yaw??yaw)))/Math.max(dt,.001);
  const accel=(speed-(st.speed??speed))/Math.max(dt,.001);
@@ -107,7 +112,7 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  const bank=spring("bank",Math.max(-.10,Math.min(.10,-turn*.018)));
  const lag=spring("tailLag",Math.max(-.32,Math.min(.32,-turn*.06)));
  const squash=spring("squash",Math.max(-.035,Math.min(.035,-accel*.008)));
- head.rotation.set(-lean*.65,bank*.35,-bank*.55);
+ head.rotation.set(-lean*.65-posture*.45*b,bank*.35-Math.sin(p)*twist*.45*b,-bank*.55);
  head.scale.set(1-squash*.4,1+squash,1-squash*.4);
 
  for(let i=0;i<2;i++){
@@ -115,8 +120,8 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  const u=((q/(2*Math.PI))%1+1)%1,stance=.65-.10*r;
  const swing=u>=stance, f=swing?(u-stance)/(1-stance):u/stance;
  const ease=f*f*(3-2*f);
- const z=(swing?-.10+.20*ease:.10-.20*f)*(1+.35*r)*b;
- const y=-.435+(swing?Math.sin(Math.PI*f)*(.055+.035*r)*b:0);
+ const z=(swing?-.10+.20*ease:.10-.20*f)*(1+.35*r)*b*stride;
+ const y=-.435+(swing?Math.sin(Math.PI*f)*(lift+.035*r)*b:0);
  const l1=Math.hypot(.255,.015),l2=Math.hypot(.20,.04);
  const d=Math.min(l1+l2-.001,Math.max(.07,Math.hypot(y,z)));
  const bend=Math.acos(Math.max(-1,Math.min(1,(d*d-l1*l1-l2*l2)/(2*l1*l2))));
@@ -124,14 +129,14 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  legs[i].rotation.set(hip,0,-side*(.20-.13*b));
  knees[i].rotation.x=bend+.23;
  ankles[i].rotation.x=-hip-knees[i].rotation.x;
- arms[i].rotation.x=Math.cos(q)*(.24+.28*r)*b;
- arms[i].rotation.z=side*(.68-.46*b+.04*r);
- elbows[i].rotation.x=-.12-.48*r; armSurfaces[i]();
+ arms[i].rotation.x=Math.cos(q)*(arm+.28*r)*b;
+ arms[i].rotation.z=side*(.30-.13*b+.06*r);
+ elbows[i].rotation.x=-.18-.48*r-.18*Math.max(0,Math.cos(q))*b;
  ears[i].rotation.x=Math.sin(q-.6)*.018*b-lean*.8; ears[i].rotation.y=lag*.18;
  eyes[i].scale.y=1-.94*Math.pow(Math.max(0,Math.cos(time*1.6)),110);
  }
  body.position.set(Math.sin(p)*.009*b,.39+(.008+.008*r)*(1-Math.cos(2*p))*b,0);
- body.rotation.set((.025+.12*r)*b+lean,Math.sin(p)*.025*b,-Math.sin(p)*.018*b+bank);
+ body.rotation.set((posture+.12*r)*b+lean,Math.sin(p)*twist*b,-Math.sin(p)*.025*b+bank);
  tailPivot.rotation.y=Math.sin(p-.8)*(.08+.06*r)*b+lag;
  tailPivot.rotation.x=Math.cos(p)*.025*b;
  // Shuffle-bag idle gestures: no repeats until all twenty have played.
