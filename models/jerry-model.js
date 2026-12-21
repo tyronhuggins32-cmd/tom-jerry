@@ -336,12 +336,12 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  st.climbPhase=(st.climbPhase??0)+dt*Math.min(1.5,Math.max(0,speed))*[13,10,9,12,8,15][style];
  const cp=st.climbPhase, mix=(a,b)=>a+(b-a)*climb;
  const mantle=mode==="mantle",u=root.userData.mantleProgress||0;
- const cycle=(q)=>{const v=((q/(Math.PI*2))%1+1)%1;return v<.38?Math.sin(v/.38*Math.PI):0;};
- const pull=style===1||style===4?Math.sin(cp)*.5+.5:Math.abs(Math.sin(cp));
+ const cycle=(q)=>{const v=((q/(Math.PI*2))%1+1)%1;const a=Math.min(1,v/.22),b=Math.min(1,Math.max(0,(v-.22)/.28));return v<.22?a*a*(3-2*a):v<.50?1-b*b*(3-2*b):0;};
+ const pull=style===1||style===4?Math.pow(Math.sin(cp*.5),2):Math.pow(Math.sin(cp),2);
  body.position.x=mix(body.position.x,[.025,.008,.05,.055,.012,.035][style]*Math.sin(cp));
- body.position.y=mix(body.position.y,mantle?.39+.18*Math.sin(Math.PI*u):.36+.055*pull);
+ body.position.y=mix(body.position.y,mantle?.39+.20*Math.sin(Math.PI*u):.34+.085*pull);
  body.position.z=mix(body.position.z,mantle?.18*Math.sin(Math.PI*u):-.025);
- body.rotation.x=mix(body.rotation.x,mantle?1.25*Math.sin(Math.PI*u):[.10,.18,.42,.30,.12,.48][style]);
+ body.rotation.x=mix(body.rotation.x,mantle?1.05*Math.sin(Math.PI*u):[.18,.12,.52,.38,.22,.58][style]);
  body.rotation.y=mix(body.rotation.y,.10*Math.sin(cp));
  body.rotation.z=mix(body.rotation.z,[.08,.025,.12,.17,.04,.13][style]*Math.sin(cp));
  body.scale.y=mix(body.scale.y,1+.045*pull);
@@ -351,14 +351,14 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  for(let i=0;i<2;i++){
  const side=i?1:-1,phase=cp+(style===1||style===4?i*.30:i*Math.PI),reach=cycle(phase),step=cycle(phase+Math.PI);
  const width=[.40,.14,.75,.62,.34,.52][style],high=[2.25,2.50,1.70,2.05,2.70,1.85][style];
- arms[i].rotation.x=mix(arms[i].rotation.x,mantle?-2.65+1.8*u:-high-.55*reach+.22*pull);
+ arms[i].rotation.x=mix(arms[i].rotation.x,mantle?-2.75+2.15*u:-high-.72*reach+.38*pull);
  arms[i].rotation.z=mix(arms[i].rotation.z,side*(width+.20*reach));
- elbows[i].rotation.x=mix(elbows[i].rotation.x,mantle?-.3-1.1*Math.sin(Math.PI*u):-.35-.85*(1-reach)*pull);
+ elbows[i].rotation.x=mix(elbows[i].rotation.x,mantle?-.3-1.1*Math.sin(Math.PI*u):-.28-1.05*(1-reach)*pull);
  const hip=legs[i].position.clone().set(side*.136,.13,-.035).applyMatrix4(body.matrix);
  legs[i].position.lerp(hip,climb);
- legs[i].rotation.x=mix(legs[i].rotation.x,mantle?-1.4*Math.sin(Math.PI*u):-[.45,.85,.70,.55,.95,.60][style]-.85*step);
+ legs[i].rotation.x=mix(legs[i].rotation.x,mantle?-1.4*Math.sin(Math.PI*u):-[.45,.85,.70,.55,.95,.60][style]-1.05*step);
  legs[i].rotation.z=mix(legs[i].rotation.z,side*([.22,.10,.50,.45,.20,.35][style]+.12*step));
- knees[i].rotation.x=mix(knees[i].rotation.x,.45+1.05*step);
+ knees[i].rotation.x=mix(knees[i].rotation.x,.40+1.25*step);
  ankles[i].rotation.x=mix(ankles[i].rotation.x,-.22-.28*step);
  ankles[i].rotation.z=mix(ankles[i].rotation.z,-side*.15);
  }
@@ -366,7 +366,7 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  tailPivot.rotation.y=mix(tailPivot.rotation.y,.25*Math.sin(cp-.9));
  }
 // Held prop animation: relaxed carry, cautious walk, energetic sprint.
- if(root.userData.malletEquipped&&mode!=="climb"&&mode!=="mantle"){
+ if(root.userData.malletEquipped&&mode!=="climb"&&mode!=="mantle"&&mode!=="parkour"&&mode!=="parkourLand"){
  const carry=mode==="run"?2:mode==="walk"?1:0,phase=st.phase||0;
  const blend=st.malletBlend=smooth(st.malletBlend??0,1,12);
  const swing=root.userData.malletSwing||0,arc=swing>0?Math.sin(Math.PI*swing):0;
