@@ -140,8 +140,12 @@ function makeBean(kind){
  const smile=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(smilePts),12,.012,6,false),darkMat);g.add(smile);
  // Arms are capsule-shaped and attached at shoulder height.
  for(const side of [-1,1]){
-  const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.34,5,10),bodyMat);
-  arm.position.set(side*(isTom?.43:.35),.75,0);arm.rotation.z=side*-.55;arm.castShadow=true;g.add(arm);
+  const arm=new THREE.Group();
+  const upperArm=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.34,12),bodyMat);
+  upperArm.castShadow=true;upperArm.position.y=0;arm.add(upperArm);
+  const shoulder=new THREE.Mesh(new THREE.SphereGeometry(.078,12,10),bodyMat);shoulder.position.y=.17;shoulder.castShadow=true;arm.add(shoulder);
+  const hand=new THREE.Mesh(new THREE.SphereGeometry(.085,12,10),lightMat);hand.position.y=-.18;hand.castShadow=true;arm.add(hand);
+  arm.position.set(side*(isTom?.43:.35),.75,0);arm.rotation.z=side*-.55;g.add(arm);
   const foot=sphere(g,side*.22,.13,.08,.19,.12,.28,darkMat);
   foot.position.x=side*.22;
  }
