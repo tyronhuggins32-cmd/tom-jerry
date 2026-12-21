@@ -1017,6 +1017,19 @@ function animate(now){
  }
  if(player===jerry){const ground=player.position.y;animateJerry(jerry,now*.001,climbMantle?"mantle":climbSide?"climb":sprinting&&speed>.12?"run":speed>.025?"walk":"idle",0,climbMantle?1.2:climbSide?Math.hypot(px,py)*.9:speed);jerry.position.y+=ground;}else if(!mpActive){const ground=jerry.position.y;animateJerry(jerry,now*.001,"idle");jerry.position.y=ground;}
  if(player===tom||!mpActive)animateTom(tom,now*.001,player===tom?speed:0,player===tom&&runHeld);
+ if(player===tom&&panState==='held'&&panAttackUntil>now){
+  const t=1-(panAttackUntil-now)/680;
+  const strike=Math.sin(Math.min(1,t*1.35)*Math.PI);
+  const rig=tom.userData;
+  rig.arms[0].arm.rotation.x=-.85-strike*.85;
+  rig.arms[0].elbow.rotation.x=.48+strike*.55;
+  rig.arms[0].fore.rotation.x=-.82-strike*1.05;
+  rig.arms[0].fore.rotation.z=-.25-strike*.28;
+  rig.torso.rotation.y=.12+strike*.22;
+  rig.torso.rotation.z=-.045-strike*.08;
+  rig.neck.rotation.y=-strike*.07;
+ }
+ syncPanButtons();
  if(player!==tom)syncPanButtons();
  
  // Keep Tom's lowest paw geometry on the floor; gait bounce is upward only.
