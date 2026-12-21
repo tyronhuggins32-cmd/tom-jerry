@@ -203,7 +203,7 @@ function animate(now){
  previousPosition.copy(tom.position);
  tom.position.x+=velocity.x*dt;tom.position.z+=velocity.z*dt;
  // Resolve solid collisions and slide along furniture instead of walking through it.
- const radius=1.42;let hitX=false,hitZ=false;
+ const radius=2.45;let hitX=false,hitZ=false;
  for(const c of colliders){
   if(c.maxY<.45||c.minY>6.8)continue;
   const nx=THREE.MathUtils.clamp(tom.position.x,c.minX,c.maxX);
@@ -222,7 +222,7 @@ function animate(now){
  if(oldX!==tom.position.x){velocity.x*=-.2;impact=Math.max(impact,.75)}
  if(oldZ!==tom.position.z){velocity.z*=-.2;impact=Math.max(impact,.75)}
  // Soft body-to-body collision with Jerry.
- const dx=tom.position.x-jerry.position.x,dz=tom.position.z-jerry.position.z,dist=Math.hypot(dx,dz),minDist=2.05;
+ const dx=tom.position.x-jerry.position.x,dz=tom.position.z-jerry.position.z,dist=Math.hypot(dx,dz),minDist=3.1;
  if(dist<minDist){const nx=dx/(dist||1),nz=dz/(dist||1),push=minDist-dist;tom.position.x+=nx*push;tom.position.z+=nz*push;velocity.x+=nx*2.8;velocity.z+=nz*2.8;impact=Math.max(impact,.8)}
  const speed=velocity.length();if(speed>.18)tom.rotation.y=Math.atan2(velocity.x,velocity.z);
  // Jelly squash, stretch, arm swing and foot lift respond to stride and impact.
