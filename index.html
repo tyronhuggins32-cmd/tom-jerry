@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10131d">
+<title>Tom & Jerry — Bean House</title>
+<style>
+:root{--ink:#f5f2eb;--muted:#a9afbf;--gold:#f5c86a;--wall:#d9c5a7;--floor:#9a7050}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10131d;color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+body{background:radial-gradient(ellipse at 50% 35%,#273247 0,#151b2a 48%,#0d111a 100%)}
+.top{position:absolute;z-index:10;top:0;left:0;right:0;padding:22px 26px;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+.brand{font-weight:900;letter-spacing:.16em;font-size:clamp(16px,2vw,23px);text-transform:uppercase;text-shadow:0 3px 20px #0008}.brand span{color:var(--gold)}
+.sub{font-size:11px;letter-spacing:.18em;color:#aeb8ca;text-transform:uppercase;margin-top:5px}
+.pill{pointer-events:auto;border:1px solid #ffffff25;background:#ffffff0c;color:#f5f2eb;border-radius:999px;padding:10px 15px;font-size:12px;backdrop-filter:blur(12px)}
+.stage{position:absolute;inset:0;display:grid;place-items:center;perspective:1100px;overflow:hidden}
+.scene{position:relative;width:min(82vw,900px);height:min(70vh,610px);transform-style:preserve-3d;transform:rotateX(0deg);transition:transform .15s ease-out}
+.house{position:absolute;left:50%;top:50%;width:620px;height:420px;transform:translate(-50%,-48%) rotateX(58deg) rotateZ(-35deg);transform-style:preserve-3d}
+.floor{position:absolute;inset:0;background:repeating-linear-gradient(90deg,#0000 0 78px,#593c2d22 79px 81px),repeating-linear-gradient(0deg,#0000 0 78px,#593c2d22 79px 81px),linear-gradient(135deg,#c99c72,#9c6e4e);border:7px solid #684832;box-shadow:0 30px 50px #0008;transform:translateZ(0)}
+.wall{position:absolute;background:linear-gradient(135deg,#e7d8bf,#bca88e);border:5px solid #8d745a;transform-style:preserve-3d}
+.wall.back{width:620px;height:245px;left:0;top:0;transform-origin:bottom;transform:rotateX(-90deg) translateY(-245px);background:linear-gradient(90deg,#d8c5a7,#f0e2cb)}
+.wall.side{width:420px;height:245px;right:0;top:0;transform-origin:right;transform:rotateY(90deg) translateX(420px);background:linear-gradient(90deg,#c5b092,#e4d3b7)}
+.window{position:absolute;left:100px;top:60px;width:145px;height:105px;border:10px solid #72523b;background:linear-gradient(135deg,#a8d5e8,#e8f1ed 55%,#7fae91);box-shadow:inset 0 0 0 5px #f0e2c9;transform:translateZ(2px)}
+.window:before,.window:after{content:"";position:absolute;background:#72523b}.window:before{width:7px;height:100%;left:50%;top:0}.window:after{height:7px;width:100%;top:50%;left:0}
+.rug{position:absolute;width:260px;height:155px;left:180px;top:190px;border-radius:45%;background:radial-gradient(ellipse,#c65d45 0 52%,#e2b46e 53% 57%,#8b3e35 58% 65%,#d5a46c 66%);transform:translateZ(3px);box-shadow:0 7px 10px #49332366}
+.furniture{position:absolute;transform-style:preserve-3d}
+.sofa{left:50px;top:180px;width:190px;height:78px;background:#536d70;border-radius:18px 18px 12px 12px;transform:translateZ(32px);box-shadow:0 13px 0 #31484a,0 18px 14px #0005}
+.sofa:before{content:"";position:absolute;left:12px;right:12px;top:-27px;height:46px;border-radius:15px;background:#698789;box-shadow:inset 0 -8px #425d60}
+.sofa:after{content:"";position:absolute;left:12px;right:12px;top:10px;height:42px;border-radius:9px;background:linear-gradient(90deg,#6c8989 0 48%,#425f62 49% 51%,#6c8989 52%)}
+.table{left:300px;top:115px;width:120px;height:80px;background:#a96d43;border:7px solid #70452d;border-radius:12px;transform:translateZ(40px);box-shadow:0 10px 0 #70452d,0 22px 10px #0005}
+.table:before,.table:after{content:"";position:absolute;top:65px;width:10px;height:48px;background:#70452d}.table:before{left:8px}.table:after{right:8px}
+.lamp{left:490px;top:65px;width:20px;height:95px;background:#72523b;transform:translateZ(38px)}
+.lamp:before{content:"";position:absolute;left:-28px;top:-20px;width:76px;height:52px;border-radius:50% 50% 12px 12px;background:linear-gradient(#f6d88a,#c58b42);box-shadow:0 0 30px #f4c96a88}
+.plant{left:500px;top:260px;width:42px;height:40px;background:#b36e49;border-radius:5px 5px 14px 14px;transform:translateZ(18px)}
+.plant:before{content:"";position:absolute;left:17px;top:-55px;width:8px;height:60px;background:#4c7653;box-shadow:-17px 12px 0 -1px #5e8b5e,18px 2px 0 -1px #3f6c4a;transform:rotate(8deg)}
+.bookshelf{left:430px;top:15px;width:130px;height:24px;background:#754c32;transform:translateZ(38px);box-shadow:0 25px 0 #754c32,0 50px 0 #754c32}
+.bookshelf:before{content:"";position:absolute;left:8px;top:-5px;width:8px;height:25px;background:#d4a15f;box-shadow:17px 0 #66818b,34px 0 #b65f4b,54px 0 #e0bd72}
+.bean{position:absolute;width:54px;height:74px;border-radius:48% 48% 42% 42%;transform-style:preserve-3d;z-index:5;filter:drop-shadow(0 8px 5px #0006);transition:left .65s cubic-bezier(.2,.8,.2,1),top .65s cubic-bezier(.2,.8,.2,1)}
+.bean:before{content:"";position:absolute;left:7px;right:7px;top:10px;height:25px;border-radius:50%;background:#ffffff20}
+.bean .eye{position:absolute;top:23px;width:9px;height:12px;border-radius:50%;background:#fff;box-shadow:inset 0 -2px #ddd}
+.bean .eye:after{content:"";position:absolute;width:4px;height:7px;left:3px;top:3px;border-radius:50%;background:#17202a}
+.bean .e1{left:15px}.bean .e2{right:15px}
+.bean .mouth{position:absolute;left:22px;top:43px;width:11px;height:6px;border-bottom:2px solid #40251e;border-radius:0 0 50% 50%}
+.bean .arm{position:absolute;top:43px;width:15px;height:8px;border-radius:9px;background:inherit;filter:brightness(.82)}
+.bean .a1{left:-9px;transform:rotate(25deg)}.bean .a2{right:-9px;transform:rotate(-25deg)}
+.bean .foot{position:absolute;bottom:-4px;width:18px;height:10px;border-radius:50%;background:#302a2a}
+.bean .f1{left:5px}.bean .f2{right:5px}
+.tom{left:170px;top:245px;background:linear-gradient(120deg,#9aa9b8,#65778b);box-shadow:inset -8px -5px 0 #526276,inset 8px 4px 0 #d0d9e1}
+.jerry{left:350px;top:245px;width:46px;height:62px;background:linear-gradient(120deg,#d8a15d,#a96336);box-shadow:inset -7px -5px 0 #884d2c,inset 6px 4px 0 #f0c17b}
+.jerry .eye{top:20px}.jerry .e1{left:12px}.jerry .e2{right:12px}.jerry .mouth{left:18px;top:37px}
+.jerry:after{content:"";position:absolute;left:13px;top:-12px;width:20px;height:17px;border-radius:50%;border:4px solid #a96336;border-bottom:0;transform:rotate(-12deg)}
+.walk{animation:bob .3s infinite alternate ease-in-out}@keyframes bob{to{translate:0 -7px;rotate:2deg}}
+.caption{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);text-align:center;z-index:8;width:min(90%,540px)}
+.caption h1{font-size:clamp(22px,4vw,38px);margin:0 0 8px;letter-spacing:-.04em}.caption p{margin:0;color:#b5bfd0;font-size:13px}
+.controls{position:absolute;z-index:10;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:9px;flex-wrap:wrap;justify-content:center;width:90%}
+button{border:1px solid #ffffff2b;background:#202a3cdd;color:#f6f2e9;border-radius:999px;padding:11px 17px;font:600 12px inherit;cursor:pointer;backdrop-filter:blur(12px);transition:.2s}
+button:hover{background:#39465e;transform:translateY(-2px)}button.primary{background:#d49b4c;color:#1c1a18;border-color:#e8bd78}
+.hint{position:absolute;right:24px;bottom:25px;color:#8996aa;font-size:10px;letter-spacing:.1em;text-transform:uppercase}
+@media(max-width:650px){.scene{transform:scale(.67);width:900px;height:610px}.top{padding:17px}.pill{font-size:10px}.caption{bottom:12%}.hint{display:none}.controls{bottom:14px}.house{transform:translate(-50%,-48%) rotateX(58deg) rotateZ(-35deg) scale(.88)}}
+</style>
+</head>
+<body>
+<header class="top"><div><div class="brand">TOM <span>&</span> JERRY</div><div class="sub">A tiny world, a big adventure</div></div><div class="pill">3D BEAN HOUSE · LIVE SCENE</div></header>
+<main class="stage" id="stage"><div class="scene" id="scene"><div class="house">
+<div class="floor"></div><div class="wall back"><div class="window"></div></div><div class="wall side"></div>
+<div class="rug"></div><div class="furniture sofa"></div><div class="furniture table"></div><div class="furniture lamp"></div><div class="furniture plant"></div><div class="furniture bookshelf"></div>
+<div class="bean tom" id="tom" aria-label="Tom the blue-gray bean"><i class="eye e1"></i><i class="eye e2"></i><i class="mouth"></i><i class="arm a1"></i><i class="arm a2"></i><i class="foot f1"></i><i class="foot f2"></i></div>
+<div class="bean jerry" id="jerry" aria-label="Jerry the brown bean"><i class="eye e1"></i><i class="eye e2"></i><i class="mouth"></i><i class="arm a1"></i><i class="arm a2"></i><i class="foot f1"></i><i class="foot f2"></i></div>
+</div></div></main>
+<section class="caption"><h1 id="headline">Welcome to their little house.</h1><p id="description">Two bean-sized roommates. One very furnished home. Endless trouble.</p></section>
+<div class="controls"><button class="primary" id="wander">Let them explore</button><button id="sofaBtn">Chill on the sofa</button><button id="dance">Bean dance</button><button id="reset">Reset scene</button></div>
+<div class="hint">Drag to look around · Tap a button to play</div>
+<script>
+const tom=document.querySelector('#tom'),jerry=document.querySelector('#jerry'),scene=document.querySelector('#scene');
+const headline=document.querySelector('#headline'),description=document.querySelector('#description');
+const spots=[[[170,245],[350,245]],[[260,150],[315,165]],[[80,260],[145,275]],[[410,210],[465,240]],[[235,280],[300,275]]];
+let spot=0,drag=false,lastX=0,lastY=0,rx=0,rz=0;
+function move(el,p){el.classList.add('walk');el.style.left=p[0]+'px';el.style.top=p[1]+'px';setTimeout(()=>el.classList.remove('walk'),750)}
+function setScene(i,title,desc){spot=i;move(tom,spots[i][0]);move(jerry,spots[i][1]);headline.textContent=title;description.textContent=desc}
+document.querySelector('#wander').onclick=()=>setScene((spot+1)%spots.length,'Look at them go!','Tom is exploring. Jerry is probably planning something.');
+document.querySelector('#sofaBtn').onclick=()=>setScene(2,'A little rest.','The sofa is bean-approved. For now.');
+document.querySelector('#dance').onclick=()=>{tom.classList.add('walk');jerry.classList.add('walk');headline.textContent='Bean dance party!';description.textContent='The house has officially become a dance floor.';setTimeout(()=>{tom.classList.remove('walk');jerry.classList.remove('walk')},2200)};
+document.querySelector('#reset').onclick=()=>{tom.style.left='170px';tom.style.top='245px';jerry.style.left='350px';jerry.style.top='245px';spot=0;headline.textContent='Welcome to their little house.';description.textContent='Two bean-sized roommates. One very furnished home. Endless trouble.';rx=0;rz=0;scene.style.transform=''};
+const stage=document.querySelector('#stage');
+stage.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX;lastY=e.clientY;stage.setPointerCapture(e.pointerId)});
+stage.addEventListener('pointermove',e=>{if(!drag)return;rz+=(e.clientX-lastX)*.22;rx=Math.max(-8,Math.min(8,rx+(e.clientY-lastY)*.12));lastX=e.clientX;lastY=e.clientY;scene.style.transform='rotateX('+rx+'deg) rotateZ('+rz+'deg)'});
+stage.addEventListener('pointerup',()=>drag=false);stage.addEventListener('pointercancel',()=>drag=false);
+</script>
+</body></html>
