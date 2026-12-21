@@ -313,15 +313,16 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  body.rotation.y*=1-g;body.rotation.z*=1-g;
  body.position.y=blendPose(body.position.y,.22+.085*flight);
  body.position.z=blendPose(body.position.z,-.13+.045*stretch);
- body.scale.y=blendPose(body.scale.y,1+.035*stretch);
- head.rotation.x=blendPose(head.rotation.x,-.78-.08*stretch);
+ body.scale.y=blendPose(body.scale.y,1+.16*stretch);
+ head.rotation.x=blendPose(head.rotation.x,-1.12-.13*stretch);
  head.rotation.z*=1-g;
  for(let i=0;i<2;i++){
  const side=i?1:-1,q=gp+i*.28, fore=Math.sin(q), hind=Math.sin(q+Math.PI*.82);
  arms[i].rotation.x=blendPose(arms[i].rotation.x,-.72+.85*fore);
  arms[i].rotation.z=blendPose(arms[i].rotation.z,side*.10);
  elbows[i].rotation.x=blendPose(elbows[i].rotation.x,-.15-.95*Math.max(0,Math.cos(q)));
- const hipLocal=new THREE.Vector3(side*.136,.52-.39,-.035); body.updateMatrix(); hipLocal.applyMatrix4(body.matrix); legs[i].position.lerp(hipLocal,g);
+ legs[i].position.y=blendPose(legs[i].position.y,.23+.065*flight);
+ legs[i].position.z=blendPose(-.035,-.20+.04*stretch);
  legs[i].rotation.x=blendPose(legs[i].rotation.x,.35+1.05*hind);
  knees[i].rotation.x=blendPose(knees[i].rotation.x,.38+1.05*Math.max(0,Math.cos(q+Math.PI*.82)));
  ankles[i].rotation.x=blendPose(ankles[i].rotation.x,-legs[i].rotation.x-knees[i].rotation.x+.18*hind);
