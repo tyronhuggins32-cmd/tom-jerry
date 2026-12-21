@@ -545,6 +545,7 @@ function damageCharacter(c,amount,now){if(now-c.userData.lastDamage<1200)return;
 
 let yaw=Math.PI,pitch=.34,zoom=.48,manualAt=-10000;
 function switchCharacter(){
+ if(inWall)return;
  player.userData.upstairs=upstairs;player=player===tom?jerry:tom;upstairs=!!player.userData.upstairs;other=player===tom?jerry:tom;
  moveCap=player===tom?moveSpeed:.65;velocity.set(0,0,0);resetStick();runButton.style.display=player===tom?'block':'none';if(player!==tom)setRunHeld(false);
  updateHealth();
@@ -588,7 +589,7 @@ function updateFollowCamera(dt,now,speed){
  boom.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).normalize();
  // Cast against actual room geometry; pull in immediately and recover smoothly.
  ray.set(focus,boom);ray.near=.005;ray.far=zoom+.05;
- const hits=ray.intersectObjects(room.children,true).filter(h=>h.object.isMesh&&!/floor finish|floor plank seam|rug inset|window glass/.test(h.object.name));
+ const hits=ray.intersectObjects(inWall?wallWorld.children:room.children,true).filter(h=>h.object.isMesh&&!/floor finish|floor plank seam|rug inset|window glass/.test(h.object.name));
  const allowed=hits.length?Math.max(.04,hits[0].distance-.035):zoom;
  boomLength=allowed<boomLength?allowed:THREE.MathUtils.damp(boomLength,allowed,5,dt);
  desiredCam.copy(focus).addScaledVector(boom,boomLength);desiredCam.y=Math.max(.035,desiredCam.y);
@@ -606,7 +607,7 @@ const roomProjection=new THREE.Vector3();
 function updateRoomTitle(now){
  const {x,y,z}=player.position;
  const stair=Math.abs(x-stairX)<.58&&Math.abs(z)<2.3;
- let name=stair?'Staircase':upstairs||y>2.8?(z>0?'Upstairs Hallway':x<-2.45?'Guest Bedroom':x<1.1?'Study':'Upstairs Bedroom'):(z<0?(x<0?'Kitchen':'Dining Room'):(x<0?'Living Room':x<2.5?'Hallway':'Bedroom'));
+ let name=inWall?'Secret Mouse Den':stair?'Staircase':upstairs||y>2.8?(z>0?'Upstairs Hallway':x<-2.45?'Guest Bedroom':x<1.1?'Study':'Upstairs Bedroom'):(z<0?(x<0?'Kitchen':'Dining Room'):(x<0?'Living Room':x<2.5?'Hallway':'Bedroom'));
  if(roomPlayer!==player){roomPlayer=player;roomCurrent='';roomCandidate='';}
  if(name!==roomCandidate){roomCandidate=name;roomSince=now;}
  if(name!==roomCurrent&&now-roomSince>180){roomCurrent=name;roomShown=now;roomTitle.textContent=name;}
@@ -663,6 +664,34 @@ function updateStagger(now){
  birdHalo.style.left=((birdProjection.x+1)*innerWidth/2-40)+'px';birdHalo.style.top=((1-birdProjection.y)*innerHeight/2-36)+'px';birdHalo.style.opacity=String(fade);
  birds.forEach((b,i)=>{const a=t*7+i*Math.PI*2/3;b.style.left=(32+30*Math.cos(a))+'px';b.style.top=(10+10*Math.sin(a))+'px';b.style.transform='scaleX('+(Math.sin(a)>0?1:-1)+')';});
 }
+// Mouse-only wall interior: isolated pocket scene, entered through the living-room hole.
+const wallWorld=new THREE.Group();scene.add(wallWorld);wallWorld.visible=false;
+const pocketX=24;
+const wb=(n,x,y,z,w,h,d,m)=>box(wallWorld,n,pocketX+x,y,z,w,h,d,m);
+wb('mouse den floor',0,-.04,0,3.6,.08,2.6,woodLight);
+for(const z of [-1.3,1.3])wb('wall cavity plaster',0,.45,z,3.6,.9,.08,cream);
+for(const x of [-1.8,1.8])wb('wall cavity timber',x,.45,0,.08,.9,2.6,wood);
+for(let x=-1.65;x<1.8;x+=.45){wb('exposed stud',x,.45,-1.23,.075,.9,.11,darkWood);wb('exposed stud',x,.45,1.23,.075,.9,.11,darkWood);}
+for(let z=-1.2;z<1.3;z+=.16)wb('den floor seam',0,.001,z,3.55,.002,.004,wood);
+wb('mouse bed',-.95,.065,-.85,.48,.13,.32,red);wb('mouse pillow',-1.08,.145,-.85,.16,.055,.28,ivory);
+wb('spool table',.85,.12,-.75,.24,.24,.24,wood);wb('spool tabletop',.85,.25,-.75,.32,.035,.32,woodLight);
+wb('scrap rug',0,.006,0,.85,.012,.62,green);
+for(let j=0;j<4;j++)wb('matchbox shelf',1.45,.16+j*.13,-.9,.30,.04,.32,wood);
+wb('tunnel exit',-1.74,.11,0,.025,.22,.25,darkWood);
+const denLight=new THREE.PointLight(0xffc37b,3,4);denLight.position.set(pocketX,.7,0);wallWorld.add(denLight);
+let inWall=false,wallPortalCooldown=0;
+function enterWall(now){inWall=true;wallPortalCooldown=now+1100;wallWorld.visible=true;room.visible=false;tom.visible=false;jerry.position.set(pocketX-1.35,0,0);velocity.set(0,0,0);focus.copy(jerry.position);focus.y+=.125;roomCurrent='';}
+function leaveWall(now){inWall=false;wallPortalCooldown=now+1100;wallWorld.visible=false;room.visible=true;tom.visible=true;jerry.position.set(-6.55,0,3.15);velocity.set(0,0,0);focus.copy(jerry.position);focus.y+=.125;roomCurrent='';}
+function wallPocketFrame(now,dt,pad){
+ const px=pad&&Math.abs(pad.axes[0])>.15?pad.axes[0]:inputX,py=pad&&Math.abs(pad.axes[1])>.15?pad.axes[1]:inputY;
+ camera.getWorldDirection(forward);forward.y=0;forward.normalize();right.crossVectors(forward,new THREE.Vector3(0,1,0)).normalize();
+ const v=new THREE.Vector3().addScaledVector(right,px).addScaledVector(forward,-py);if(v.length()>1)v.normalize();v.multiplyScalar(.55);velocity.lerp(v,1-Math.exp(-12*dt));
+ jerry.position.x=THREE.MathUtils.clamp(jerry.position.x+velocity.x*dt,pocketX-1.68,pocketX+1.68);jerry.position.z=THREE.MathUtils.clamp(jerry.position.z+velocity.z*dt,-1.16,1.16);
+ if(velocity.length()>.025)jerry.rotation.y=Math.atan2(velocity.x,velocity.z);
+ if(now>wallPortalCooldown&&jerry.position.x<pocketX-1.57&&Math.abs(jerry.position.z)<.20){leaveWall(now);return;}
+ animateJerry(jerry,now*.001,velocity.length()>.025?'walk':'idle',0,velocity.length());
+ updateFollowCamera(dt,now,velocity.length());camera.updateMatrixWorld();updateRoomTitle(now);renderer.render(scene,camera);
+}
 function animate(now){
  requestAnimationFrame(animate);
  const dt=Math.min(clock.getDelta(),.04);
@@ -670,6 +699,7 @@ function animate(now){
  camera.getWorldDirection(forward);forward.y=0;forward.normalize();
  right.crossVectors(forward,new THREE.Vector3(0,1,0)).normalize();
  const pad=Array.from(navigator.getGamepads?.()||[]).find(Boolean);
+ if(inWall){wallPocketFrame(now,dt,pad);return;}
  const pressed=!!pad?.buttons[3]?.pressed;if(pressed&&!switchHeld)switchCharacter();switchHeld=pressed;
  const px=pad&&Math.abs(pad.axes[0])>.15?pad.axes[0]:inputX,py=pad&&Math.abs(pad.axes[1])>.15?pad.axes[1]:inputY;
  const move=new THREE.Vector3().addScaledVector(right,px).addScaledVector(forward,-py);
@@ -712,6 +742,7 @@ function animate(now){
  else if(upstairs){player.position.y=upperY;if(Math.abs(player.position.x-stairX)<.58&&Math.abs(player.position.z)<2.3){player.position.x=stairX-.62;}}
  else player.position.y=0;
  mobilityClimb(dt,pad,px,py,speed);
+ if(player===jerry&&now>wallPortalCooldown&&player.position.x<-6.73&&Math.abs(player.position.z-3.15)<.13&&player.position.y<.15){enterWall(now);return;}
  // Only furniture and movable props deform on contact, then spring back with a soft wobble.
  for(const c of colliders){
   if(!c.soft)continue;
