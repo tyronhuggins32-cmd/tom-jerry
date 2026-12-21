@@ -21,7 +21,7 @@ export function createJerryModel(THREE) {
   ellipsoid(root,"right round cheek",.292,1.035,.18,.175,.182,.173,brown);
   // Thin disk-like ears: one huge pink ear and a smaller far ear, following
   // the asymmetric 3/4 view in the supplied cartoon reference.
-  const ears=[];
+  const ears=[], eyes=[];
   for(const side of [-1,1]) {
     const e=new THREE.Group();e.name=side<0?"left ear pivot":"right ear pivot";
     e.position.set(side*(side<0?.40:.36),1.46,-.09);e.rotation.z=-side*(side<0?.24:.15);root.add(e);ears.push(e);
@@ -33,9 +33,10 @@ export function createJerryModel(THREE) {
   // Eye whites are long, upright and slightly angled. Eyelashes are actual curves.
   for(const side of [-1,1]) {
     const x=side*.177;
-    const eye=ellipsoid(root,"tall eye white",x,1.320,.282,.107,.175,.065,white);eye.rotation.z=-side*.10;
-    ellipsoid(root,"dark pupil",x+side*.020,1.239,.342,.042,.091,.020,black);
-    ellipsoid(root,"eye catchlight",x+side*.004,1.290,.361,.014,.022,.007,highlight);
+    const eyeGroup=new THREE.Group();root.add(eyeGroup);eyes.push(eyeGroup);
+    const eye=ellipsoid(eyeGroup,"tall eye white",x,1.320,.282,.107,.175,.065,white);eye.rotation.z=-side*.10;
+    ellipsoid(eyeGroup,"dark pupil",x+side*.020,1.239,.342,.042,.091,.020,black);
+    ellipsoid(eyeGroup,"eye catchlight",x+side*.004,1.290,.361,.014,.022,.007,highlight);
     for(let i=0;i<2;i++) curve(root,"eyelash",[[x+side*.044,1.488,.30],[x+side*(.085+i*.055),1.535+i*.015,.29],[x+side*(.124+i*.064),1.575+i*.025,.24]],.007,black);
   }
   // Wide muzzle lifted off the face and a real open dark mouth cavity.
@@ -77,11 +78,30 @@ export function createJerryModel(THREE) {
     hip.position.set(side*.154,.39,-.045);hip.rotation.z=side*.12;root.add(hip);legs.push(hip);
     ellipsoid(hip,"thigh",side*.025,-.126,0,.133,.183,.127,brown);
     ellipsoid(hip,"shin",side*.05,-.225,.032,.102,.123,.094,brown);
-    ellipsoid(hip,"mouse foot",side*.083,-.303,.152,.170,.071,.215,brown);
+    ellipsoid(hip,"mouse foot",side*.083,-.303,.152,.170,.087,.215,brown);
     for(let k=0;k<3;k++)ellipsoid(hip,"rounded toe",side*.083+(k-1)*.087,-.310,.331,.057,.045,.075,brown);
   }
   const tailPivot=new THREE.Group();tailPivot.name="tail pivot";tailPivot.position.set(0,.48,-.29);root.add(tailPivot);
   const tail=curve(tailPivot,"long sweeping golden tail",[[0,0,0],[-.12,-.11,-.23],[-.36,-.16,-.46],[-.62,-.10,-.68],[-.83,-.02,-.74]],.023,brown);
-  root.userData={arms,legs,ears,tail,tailPivot,rigged:true,reference:"Jerry from supplied front-facing image"};
+  root.userData={arms,legs,ears,eyes,tail,tailPivot,rigged:true,reference:"Jerry from supplied front-facing image"};
   return root;
+}
+
+export function animateJerry(root,time,mode="idle",jumpHeight=0){
+ const {arms,legs,ears,eyes,tailPivot}=root.userData;
+ const moving=mode==="walk"||mode==="run", running=mode==="run";
+ const phase=time*(running?15:8), swing=moving?(running?.85:.48):0;
+ for(let i=0;i<2;i++){
+  const side=i===0?-1:1;
+  arms[i].rotation.x=Math.sin(phase+i*Math.PI)*swing*.85;
+  arms[i].rotation.z=-side*(moving?.30:.91)+Math.sin(time*2+i)*.035;
+  legs[i].rotation.x=-Math.sin(phase+i*Math.PI)*swing;
+  ears[i].rotation.x=Math.sin(phase+i)* (moving?.065:.018);
+  if(mode==="jump"){arms[i].rotation.x=-.65;legs[i].rotation.x=.45*side;}
+  const blink=Math.pow(Math.max(0,Math.cos(time*1.6)),110);
+  eyes[i].scale.y=1-.94*blink;
+  eyes[i].position.y=1.32*(1-eyes[i].scale.y);
+ }
+ tailPivot.rotation.y=Math.sin(time*(moving?8:3))*(moving?.32:.14);
+ root.position.y=jumpHeight+(moving?Math.abs(Math.sin(phase))*.035:0);
 }
