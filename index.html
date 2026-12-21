@@ -166,7 +166,7 @@ function makeBean(kind){
 const tom=makeBean('tom');tom.scale.setScalar(5);tom.position.set(-1,0,3.2);
 // Detailed, game-ready Jerry model with independent limb pivots.
 // The reference-based Jerry model is stored separately for reuse and animation.
-const { createJerryModel }=await import('./models/jerry-model.js');
+const { createJerryModel, animateJerry }=await import('./models/jerry-model.js');
 function makeJerry(){const model=createJerryModel(THREE);scene.add(model);return model;}
 const jerry=makeJerry();jerry.position.set(1.4,0,-.2);jerry.scale.setScalar(1.56);
 // A soft shadow contact plane under the characters.
@@ -200,6 +200,7 @@ const forward=new THREE.Vector3(),right=new THREE.Vector3();
 function animate(now){
  requestAnimationFrame(animate);
  const dt=Math.min(clock.getDelta(),.04);
+ const speedBeforeCollision=velocity.length();
  // Camera-relative input feeds damped velocity for smooth acceleration and stopping.
  camera.getWorldDirection(forward);forward.y=0;forward.normalize();
  right.crossVectors(forward,new THREE.Vector3(0,1,0)).normalize();
@@ -220,7 +221,7 @@ function animate(now){
    const ox=radius-Math.abs(dx),oz=radius-Math.abs(dz);
    if(ox<oz){tom.position.x+=Math.sign(dx||velocity.x||1)*ox;velocity.x*=-.22;}
    else{tom.position.z+=Math.sign(dz||velocity.z||1)*oz;velocity.z*=-.22;}
-   if(c.soft&&c.squish<.12)c.squish=Math.min(1.25,.55+Math.min(speed/moveSpeed,.8)*.7);
+   if(c.soft&&c.squish<.12)c.squish=Math.min(1.25,.55+Math.min(speedBeforeCollision/moveSpeed,.8)*.7);
   }
  }
  const oldX=tom.position.x,oldZ=tom.position.z;
@@ -272,6 +273,14 @@ function animate(now){
    c.mesh.rotation.x=c.baseRotation.x+Math.cos(now*.02+c.phase)*amount*.07;
   }
  }
+ // Jerry reacts to nearby Tom with animated movement.
+ const away=new THREE.Vector3().subVectors(jerry.position,tom.position);away.y=0;
+ const distance=away.length();let jerryMode="idle";
+ if(distance<12 && distance>.01){away.normalize();const pace=distance<6?7:3;const nx=jerry.position.x+away.x*pace*dt,nz=jerry.position.z+away.z*pace*dt;
+ const blocked=colliders.some(c=>c.minY<2.5&&c.maxY>.25&&nx>c.minX-.55&&nx<c.maxX+.55&&nz>c.minZ-.55&&nz<c.maxZ+.55);
+ if(!blocked&&Math.abs(nx)<46&&Math.abs(nz)<35){jerry.position.x=nx;jerry.position.z=nz;jerry.rotation.y=Math.atan2(away.x,away.z);jerryMode=distance<6?"run":"walk";}}
+ const jump=jerryMode==="run"&&Math.sin(now*.002)> .93;
+ animateJerry(jerry,now*.001,jump?"jump":jerryMode,jump?Math.max(0,(Math.sin(now*.002)-.93)*8):0);
  // Smooth follow camera and grounded contact shadows.
  desiredCam.copy(tom.position).add(cameraOffset);camera.position.lerp(desiredCam,1-Math.exp(-3.8*dt));
  camera.lookAt(tom.position.x,tom.position.y+3.2,tom.position.z-.8);
