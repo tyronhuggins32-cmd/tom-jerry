@@ -664,7 +664,7 @@ const roomProjection=new THREE.Vector3();
 function updateRoomTitle(now){
  const {x,y,z}=player.position;
  const stair=Math.abs(x-stairX)<.58&&Math.abs(z)<2.3;
- let name=inWall?'Secret Mouse Den':stair?'Staircase':upstairs||y>2.8?(z>0?'Upstairs Hallway':x<-2.45?'Guest Bedroom':x<1.1?'Study':'Upstairs Bedroom'):(z<0?(x<0?'Kitchen':'Dining Room'):(x<0?'Living Room':x<2.5?'Hallway':'Bedroom'));
+ let name=inWall?(x>pocketX+2.76?'Hidden Storage Cavity':x>pocketX+1.72?'Stud Passage':'Secret Mouse Den'):stair?'Staircase':upstairs||y>2.8?(z>0?'Upstairs Hallway':x<-2.45?'Guest Bedroom':x<1.1?'Study':'Upstairs Bedroom'):(z<0?(x<0?'Kitchen':'Dining Room'):(x<0?'Living Room':x<2.5?'Hallway':'Bedroom'));
  if(roomPlayer!==player){roomPlayer=player;roomCurrent='';roomCandidate='';}
  if(name!==roomCandidate){roomCandidate=name;roomSince=now;}
  if(name!==roomCurrent&&now-roomSince>180){roomCurrent=name;roomShown=now;roomTitle.textContent=name;}
@@ -782,7 +782,20 @@ box(denMallet,'toy mallet handle',0,.055,0,.025,.11,.025,woodLight);
 box(denMallet,'toy mallet head',0,.12,0,.12,.065,.065,wood);
 let malletOwned=false,malletReady=0,malletHeld=false;
 function collectMallet(){if(!malletOwned&&jerry.position.distanceTo(denMallet.position)<.17){malletOwned=true;denMallet.visible=false;const slot=document.querySelectorAll('#jerryHotbar button')[1];if(slot){slot.textContent='🔨';slot.title='Cartoon mallet';}}}
-function cartoonMallet(now,pad){const held=!!pad?.buttons[7]?.pressed;if(held&&!malletHeld&&malletOwned&&player===jerry&&now>malletReady&&!mpActive&&jerry.position.distanceTo(tom.position)<.34){malletReady=now+5000;tom.userData.toonBonkUntil=now+3000;}malletHeld=held;if(now<(tom.userData.toonBonkUntil||0)){tom.userData.head.rotation.z=Math.sin(now*.022)*.23;tom.userData.torso.rotation.z=Math.sin(now*.012)*.15;}}
+function cartoonMallet(now,pad){const held=!!pad?.buttons[7]?.pressed;if(held&&!malletHeld&&malletOwned&&player===jerry&&now>malletReady&&!mpActive&&jerry.position.distanceTo(tom.position)<.34){malletReady=now+5000;tom.userData.toonBonkUntil=now+3000;}malletHeld=held;if(now<(tom.userData.toonBonkUntil||0)){const t=(3000-(tom.userData.toonBonkUntil-now))*.001,w=Math.min(1,(3-t)*4);const rig=tom.userData;rig.head.rotation.z=Math.sin(t*19)*.23*w;rig.torso.rotation.z=.22*Math.sin(t*10)*w;const lift=Math.abs(Math.sin(t*11))*.065*w;tom.position.y+=lift;const leg=rig.legs[0];if(leg){leg.leg.rotation.x=-.85*w;leg.knee.rotation.x=1.1*w;}if(player===tom)velocity.set(0,0,0);}}
+// A second cavity beyond the den, joined by a narrow stud passage.
+wb('passage floor',2.25,-.04,0,.95,.08,.52,woodLight);
+wb('passage north',2.25,.32,-.29,.95,.64,.07,darkWood);
+wb('passage south',2.25,.32,.29,.95,.64,.07,darkWood);
+wb('storage cavity floor',3.55,-.04,0,1.7,.08,1.7,wood);
+for(const z of [-.85,.85])wb('storage plaster',3.55,.43,z,1.7,.86,.07,cream);
+wb('storage end',4.4,.43,0,.07,.86,1.7,wood);
+for(const x of [2.8,3.3,3.8,4.3]){wb('storage stud',x,.43,-.79,.07,.86,.10,darkWood);wb('storage stud',x,.43,.79,.07,.86,.10,darkWood);}
+for(const m of wallWorld.children){if(m.name==='wall cavity timber'&&m.position.x>pocketX){m.visible=false;}}
+for(const z of [-.79,.79])wb('doorway timber',1.8,.45,z,.08,.9,1.02,wood);
+wb('storage crate',3.7,.13,-.55,.32,.26,.32,woodLight);
+wb('storage shelf',3.8,.42,.68,.8,.055,.22,wood);
+const storeLight=new THREE.PointLight(0xffbd75,1.8,2.5);storeLight.position.set(pocketX+3.5,.65,0);wallWorld.add(storeLight);
 const denLight=new THREE.PointLight(0xffc37b,3,4);denLight.position.set(pocketX,.7,0);wallWorld.add(denLight);
 let inWall=false,wallPortalCooldown=0;
 function enterWall(now){inWall=true;wallPortalCooldown=now+1100;wallWorld.visible=true;room.visible=false;tom.visible=false;jerry.position.set(pocketX-1.35,0,0);velocity.set(0,0,0);focus.copy(jerry.position);focus.y+=.125;roomCurrent='';}
@@ -792,7 +805,10 @@ function wallPocketFrame(now,dt,pad){
  const px=pad&&Math.abs(pad.axes[0])>.15?pad.axes[0]:inputX,py=pad&&Math.abs(pad.axes[1])>.15?pad.axes[1]:inputY;
  camera.getWorldDirection(forward);forward.y=0;forward.normalize();right.crossVectors(forward,new THREE.Vector3(0,1,0)).normalize();
  const v=new THREE.Vector3().addScaledVector(right,px).addScaledVector(forward,-py);if(v.length()>1)v.normalize();v.multiplyScalar(.55);velocity.lerp(v,1-Math.exp(-12*dt));
- jerry.position.x=THREE.MathUtils.clamp(jerry.position.x+velocity.x*dt,pocketX-1.68,pocketX+1.68);jerry.position.z=THREE.MathUtils.clamp(jerry.position.z+velocity.z*dt,-1.16,1.16);
+ const ox=jerry.position.x,oz=jerry.position.z;
+ const nx=THREE.MathUtils.clamp(ox+velocity.x*dt,pocketX-1.68,pocketX+4.27),nz=oz+velocity.z*dt;
+ const valid=(x,z)=>x<pocketX+1.72?Math.abs(z)<1.16:x<pocketX+2.76?Math.abs(z)<.20:Math.abs(z)<.72;
+ if(valid(nx,oz))jerry.position.x=nx;if(valid(jerry.position.x,nz))jerry.position.z=nz;
  if(velocity.length()>.025)jerry.rotation.y=Math.atan2(velocity.x,velocity.z);
  if(now>wallPortalCooldown&&jerry.position.x<pocketX-1.57&&Math.abs(jerry.position.z)<.20){leaveWall(now);return;}
  animateJerry(jerry,now*.001,velocity.length()>.025?'walk':'idle',0,velocity.length());
