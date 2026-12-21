@@ -517,7 +517,7 @@ function animate(now){
   }
  }
  if(player===jerry){const ground=player.position.y;animateJerry(jerry,now*.001,speed>6?"run":speed>.3?"walk":"idle",0,speed);jerry.position.y+=ground;}else{const ground=jerry.position.y;animateJerry(jerry,now*.001,"idle");jerry.position.y=ground;}
- const tomGround=tom.position.y;animateTom(tom,now*.001,player===tom?speed:0);tom.position.y=tomGround;
+ const tomGround=tom.position.y;animateTom(tom,now*.001,player===tom?speed:0);tom.position.y=tomGround+(player===tom&&speed>.18?Math.abs(Math.cos(now*(speed>2.5?.013:.008)))*.085:Math.sin(now*.0022)*.018);
  updateFollowCamera(dt,now,speed);
  tomShadow.position.set(tom.position.x,tom.position.y+.014,tom.position.z);jerryShadow.position.set(jerry.position.x,jerry.position.y+.014,jerry.position.z);
  renderer.render(scene,camera);
