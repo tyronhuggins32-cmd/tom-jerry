@@ -34,7 +34,7 @@ const host=document.getElementById('game');
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x9bb3c4);
 scene.fog=new THREE.Fog(0x9bb3c4,150,290);
-const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,400);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.008,60);
 let renderer;
 try { renderer=new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'}); } catch (webglError) { document.getElementById('game').innerHTML='<div style="position:absolute;inset:0;display:grid;place-items:center;color:white;text-align:center;padding:28px;font:16px system-ui"><div><h2>3D graphics unavailable</h2><p>Your browser could not start WebGL. Try opening this game in Chrome and enable hardware acceleration.</p></div></div>'; throw webglError; }
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
@@ -60,189 +60,46 @@ function box(parent,name,x,y,z,sx,sy,sz,material,cast=true,receive=true){const m
 function sphere(parent,x,y,z,sx,sy,sz,material){const m=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),material);m.name='soft prop';m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 function cylinder(parent,x,y,z,rt,rb,h,material,segments=16){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,segments),material);m.name='soft prop';m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 
-// Expanded two-storey house. Ground floor: living room, kitchen, dining room and hall.
-const HOUSE_SCALE=1.85;
-const room=new THREE.Group();room.scale.setScalar(HOUSE_SCALE);scene.add(room);
-box(room,'wood floor',0,-.18,0,36,.36,28,wood);
-for(let i=-17;i<18;i++)box(room,'floor plank seam',i,-.0,0,.025,.006,27.8,darkWood,false,false);
-box(room,'back wall',0,2.6,-14,36,5.2,.28,wallMat);
-box(room,'left wall',-18,2.6,0,.28,5.2,28,blueWall);
-box(room,'right wall',18,2.6,0,.28,5.2,28,wallMat);
-box(room,'front wall left',-13,2.6,14,10,5.2,.28,wallMat);
-box(room,'front wall right',13,2.6,14,10,5.2,.28,wallMat);
-box(room,'back baseboard',0,.16,-13.81,36,.28,.12,darkWood);
-box(room,'left baseboard',-17.81,.16,0,.12,.28,28,darkWood);
-box(room,'right baseboard',17.81,.16,0,.12,.28,28,darkWood);
-// Ground-floor plan: two broad cross-walls with wide, centered door openings.
-for(const z of [-5.2,4.8]){
- box(room,'partition left wing',-12.7,2.6,z,10.6,5.2,.22,wallMat);
- box(room,'partition right wing',12.7,2.6,z,10.6,5.2,.22,wallMat);
- box(room,'doorway header',0,4.85,z,14,.35,.3,woodLight);
-}
-// Kitchen and dining room are separated by a short partition with a wide doorway.
-box(room,'kitchen dining divider back',0,2.6,-12.2,.22,5.2,3.6,wallMat);
-box(room,'kitchen dining divider front',0,2.6,-7.0,.22,5.2,3.6,wallMat);
-// Living room opens into a clear central hall; no wall crosses the entrance route.
-box(room,'hall side partition rear',0,2.6,7.1,.22,5.2,4.6,blueWall);
-box(room,'hall side partition front',0,2.6,12.5,.22,5.2,3.0,blueWall);
-// Continuous upstairs floor with a deliberate stairwell opening beside the landing.
-box(room,'upstairs floor west',-9,5.35,-1,18,.35,24,woodLight);
-box(room,'upstairs floor east inner',4.5,5.35,-1,9,.35,24,woodLight);
-box(room,'upstairs floor east outer',16.5,5.35,-1,3,.35,24,woodLight);
-box(room,'upstairs back wall',0,8,-13,36,5.2,.28,wallMat);
-box(room,'upstairs left wall',-18,8,-1,.28,5.2,24,blueWall);
-box(room,'upstairs right wall',18,8,-1,.28,5.2,24,wallMat);
-// Upstairs partitions create two bedrooms and one bathroom, with generous door gaps.
-box(room,'upstairs bedroom divider',0,7.8,-7,.22,4.8,8,blueWall);
-box(room,'upstairs bedroom divider lower',0,7.8,-13,.22,4.8,2,blueWall);
-// Bathroom entry remains open between the two divider wings.
-box(room,'upstairs bathroom divider opening left',2,7.8,5,4,4.8,.22,blueWall);
-box(room,'upstairs bathroom divider opening right',16,7.8,5,4,4.8,.22,blueWall);
-// Staircase rises through the open front-right stairwell. A sloped walkable ramp sits under visible treads.
-const stairRamp=new THREE.Mesh(new THREE.BoxGeometry(3.4, .45, 11.2),wood);
-stairRamp.name='stair ramp';stairRamp.position.set(13.5,2.7,7.2);stairRamp.rotation.x=-Math.atan2(5.35,11.2);stairRamp.castShadow=true;stairRamp.receiveShadow=true;room.add(stairRamp);
-for(let i=0;i<12;i++){const z=12.2-i*.92,y=.35+i*.445;box(room,'stair tread',13.5,y,z,3.5,.18,.98,woodLight);box(room,'stair riser',13.5,y-.12,z+.43,3.5,.34,.12,darkWood);}
-for(const side of [-1,1]){cylinder(room,13.5+side*1.85,3.05,7.1,.07,.07,10.8,darkWood,12).rotation.x=-Math.atan2(5.35,11.2);}
-// Door trim frames the intentionally wide openings without narrowing the walkable space.
-for(const z of [-5.2,4.8]){
- for(const x of [-6.8,6.8]){
-  box(room,'door casing',x,2.45,z,.14,4.7,.28,cream);
- }
-}
- // Front door is visibly swung open and parked against the left jamb, leaving the entrance clear.
-const openDoor=new THREE.Group();openDoor.position.set(-8,0,13.5);openDoor.rotation.y=Math.PI/2;room.add(openDoor);
-box(openDoor,'front entry door',0,2.25,0,2.5,4.5,.22,darkWood);
-box(openDoor,'front door inset',0,2.55,-.14,1.8,2.6,.06,woodLight);
-box(openDoor,'front door glass',0,3.55,-.19,1.3,.72,.035,mat(0x8fb9c8,.2));
-sphere(openDoor,.82,2.2,-.27,.09,.09,.09,gold);
-box(room,'entry porch slab',0,-.03,15.3,8,.2,3.2,woodLight);
-for(const x of [-3.5,3.5])box(room,'porch column',x,2,16.3,.22,4,.22,cream);
-box(room,'porch roof',0,4.1,16.3,8.5,.3,3.5,darkWood);
-// Minimal skirting on exterior walls only; no decorative beams cross rooms or paths.
-for(const x of [-17.7,17.7])box(room,'inside corner trim',x,2.6,0,.16,5.2,27.5,cream);
-
-// No decorative freestanding signs or bars inside the walkable floor plan.
-// Window, frame, sill and cross bars.
-// Window, frame, sill and cross bars.
-box(room,'window glass',-4.9,3.35,-13.82,3.2,2.1,.06,mat(0x8bc4d9,.22));
-for(const [x,y,sx,sy] of [[-6.55,3.35,.14,2.3],[-3.25,3.35,.14,2.3],[-4.9,4.48,3.4,.14],[-4.9,2.22,3.4,.14],[-4.9,3.35,.1,2.1],[-4.9,3.35,3.2,.1]])box(room,'window trim',x,y,-13.72,sx,sy,.14,cream);
-box(room,'window sill',-4.9,2.12,-13.55,3.65,.18,.5,woodLight);
-// Rug with stitched border.
-box(room,'living room rug',0,.025,-.1,6.4,.05,4.3,rugMat);
-box(room,'rug inset',0,.055,-.1,5.95,.018,3.85,mat(0xb86b59));
-// Sofa: separate seat, back, arms and four legs, all raised above floor.
-const sofa=new THREE.Group();sofa.position.set(-4,.0,-3.4);room.add(sofa);
-const sofaFabric=mat(0x537b80),sofaLight=mat(0x71999a);
-box(sofa,'sofa base',0,.62,0,3.7,.55,1.35,sofaFabric);
-box(sofa,'sofa seat cushion',0,.96,.05,3.35,.22,1.15,sofaLight);
-box(sofa,'sofa back',0,1.55,-.52,3.65,1.25,.32,sofaFabric);
-box(sofa,'sofa left arm',-1.72,1.15,.04,.32,.95,1.35,sofaLight);
-box(sofa,'sofa right arm',1.72,1.15,.04,.32,.95,1.35,sofaLight);
-for(const x of [-1.45,1.45])for(const z of [-.48,.48])cylinder(sofa,x,.28,z,.09,.12,.56,darkWood,12);
-for(const x of [-.9,.9]){const pillow=sphere(sofa,x,1.45,-.24,.48,.36,.18,mat(0xe1bd83));pillow.rotation.z=-.12}
-// Coffee table with top, apron and four legs.
-const table=new THREE.Group();table.position.set(.25,0,-1.5);room.add(table);
-box(table,'table top',0,1.05,0,2.5,.18,1.35,woodLight);
-box(table,'table apron',0,.88,0,2.25,.2,1.12,darkWood);
-for(const x of [-1.03,1.03])for(const z of [-.48,.48])box(table,'table leg',x,.45,z,.15,.9,.15,darkWood);
-cylinder(table,0,1.18,0,.23,.23,.08,gold,24);
-// Floor lamp with base, pole, shade and warm glow.
-cylinder(room,6.2,.13,-3.6,.38,.38,.22,darkWood);
-const lampPole=cylinder(room,6.2,1.3,-3.6,.055,.055,2.25,gold);lampPole.name='lamp pole';
-const shade=new THREE.Mesh(new THREE.CylinderGeometry(.55,.32,.7,24,1,true),mat(0xf4d18a,.5));shade.name='lamp shade';shade.position.set(6.2,2.55,-3.6);shade.castShadow=true;room.add(shade);
-const lampLight=new THREE.PointLight(0xffd38a,28,9);lampLight.position.set(6.2,2.35,-3.6);room.add(lampLight);
-// Bookshelf with frame, shelves, vertical sides and colorful upright books.
-const shelf=new THREE.Group();shelf.position.set(6.9,0,-6.35);room.add(shelf);
-box(shelf,'bookcase back',0,1.65,0,2.5,3.3,.18,darkWood);
-for(const y of [.12,1.15,2.2,3.18])box(shelf,'bookcase shelf',0,y,.16,2.65,.14,.55,woodLight);
-for(const x of [-1.25,1.25])box(shelf,'bookcase side',x,1.65,.15,.14,3.3,.58,wood);
-const bookColors=[0x9d5142,0x456b7a,0xd4a34e,0x597b58,0x6d567e,0xe0c9a0];
-for(let row=0;row<3;row++){let xx=-1.05;for(let i=0;i<6;i++){let w=.18+(i%3)*.035;const b=box(shelf,'book',xx+w/2,.28+row*1.04,.2,w,.65+(i%2)*.16,.26,mat(bookColors[(i+row)%bookColors.length]));b.rotation.z=(i%2?-.04:.035);xx+=w+.035}}
-// TV stand and TV.
-const tvstand=new THREE.Group();tvstand.position.set(-7.4,0,1.4);room.add(tvstand);
-box(tvstand,'media console',0,.55,0,2.5,1.05,.8,wood);
-for(const x of [-.85,.85])box(tvstand,'console foot',x,.12,.12,.16,.24,.5,darkWood);
-box(tvstand,'television screen',0,1.95,-.18,2.5,1.45,.14,mat(0x111b28,.18,.25));
-box(tvstand,'screen display',0,1.95,-.105,2.32,1.27,.018,mat(0x426d81,.25));
-// Potted plant with pot, soil and leaves.
-const plant=new THREE.Group();plant.position.set(6.6,0,3.7);room.add(plant);
-const plantPot=cylinder(plant,0,.42,0,.42,.3,.8,mat(0xb96845));plantPot.name='plant pot';
-const plantSoil=cylinder(plant,0,.84,0,.32,.32,.06,darkWood);plantSoil.name='plant soil';
-for(let i=0;i<7;i++){const a=i*Math.PI*2/7;const leaf=sphere(plant,Math.cos(a)*.28,1.38+(.15*(i%2)),Math.sin(a)*.28,.16,.62,.19,mat(i%2?0x47794d:0x5e965d));leaf.name='plant leaf';leaf.rotation.z=-Math.cos(a)*.45;leaf.rotation.x=Math.sin(a)*.45}
-const plantStem=cylinder(plant,0,1.2,0,.045,.06,.75,mat(0x4d7847));plantStem.name='plant stem';
-// Side table and a few decor objects.
-const sideTableBase=cylinder(room,-6,.48,2.2,.58,.58,.85,woodLight);sideTableBase.name='side table base';
-const sideTableTop=cylinder(room,-6,.94,2.2,.68,.68,.13,darkWood);sideTableTop.name='side table top';
-const sideTableOrnament=sphere(room,-6,1.12,2.2,.22,.19,.22,gold);sideTableOrnament.name='side table ornament';
-
-// Detailed kitchen: cabinets, worktops, sink, faucet, fridge, oven and island.
-const kitchen=new THREE.Group();kitchen.position.set(-11,0,-9.5);room.add(kitchen);
-for(const x of [-5.5,-2.8,0]){box(kitchen,'kitchen lower cabinet',x,.72,0,2.55,1.35,1.2,mat(0x718078));box(kitchen,'kitchen cabinet door',x,.72,.62,1.02,1.08,.06,cream);cylinder(kitchen,x+.42,.75,.69,.045,.045,.08,gold,10);}
-box(kitchen,'kitchen countertop',-2.75,1.48,0,8.5,.18,1.45,mat(0xd6d0c3));
-for(const x of [-5.4,-2.7,0])box(kitchen,'upper kitchen cabinet',x,3.25,-.48,2.45,1.35,.55,woodLight);
-box(kitchen,'sink basin',-4.5,1.59,.02,1.35,.08,.82,mat(0x829da3,.25,.45));
-cylinder(kitchen,-4.5,1.88,-.25,.055,.055,.55,gold,12);
-const faucetArc=new THREE.Mesh(new THREE.TorusGeometry(.28,.045,10,24,Math.PI),gold);faucetArc.position.set(-4.5,2.12,-.25);kitchen.add(faucetArc);
-box(kitchen,'oven body',-.05,.85,.55,1.25,1.55,.16,darkWood);box(kitchen,'oven glass',-.05,.77,.65,.88,.72,.035,mat(0x26323a,.2,.2));
-for(let i=0;i<4;i++)cylinder(kitchen,-.5+i*.3,1.55,.68,.07,.07,.08,gold,12);
-box(kitchen,'refrigerator',2.3,1.55,-.05,1.55,3.1,1.25,mat(0xd5dadd,.35,.25));box(kitchen,'fridge freezer seam',2.3,1.5,.59,1.48,.035,.035,darkWood);box(kitchen,'fridge handle',2.82,1.85,.66,.07,.75,.08,gold);
-for(const x of [-1.7,-.2,1.3]){cylinder(kitchen,x,1.62,-.25,.2,.2,.12,mat(0xc9a76c));}
-box(kitchen,'kitchen island',-1.3,.72,3.2,4.3,1.35,1.7,woodLight);box(kitchen,'island stone top',-1.3,1.45,3.2,4.6,.18,1.9,cream);
-for(const x of [-2.5,-.1]){cylinder(kitchen,x,.55,4.65,.32,.32,.85,darkWood);cylinder(kitchen,x,1.05,4.65,.38,.38,.12,woodLight);}
-// Dining room: large table, six chairs, centerpiece, pendant chandelier.
-const dining=new THREE.Group();dining.position.set(9.5,0,-9.2);room.add(dining);
-box(dining,'dining table top',0,1.35,0,6.4,.22,3.2,woodLight);box(dining,'dining table apron',0,1.12,0,5.9,.28,2.8,darkWood);
-for(const x of [-2.55,2.55])for(const z of [-1.05,1.05])box(dining,'dining table leg',x,.58,z,.22,1.15,.22,darkWood);
-for(const x of [-2.3,0,2.3])for(const z of [-2.45,2.45]){const chair=new THREE.Group();chair.position.set(x,0,z);dining.add(chair);box(chair,'dining chair seat',0,.78,0,1.25,.18,1.05,wood);box(chair,'dining chair back',0,1.38,-.43,1.2,1.15,.16,woodLight);for(const xx of [-.48,.48])for(const zz of [-.38,.38])box(chair,'dining chair leg',xx,.37,zz,.12,.75,.12,darkWood);}
-cylinder(dining,0,1.53,0,.35,.35,.14,gold,24);sphere(dining,0,1.8,0,.32,.28,.32,mat(0x6e965c));
-cylinder(dining,0,4.25,0,.09,.09,1.4,gold);const chandelier=new THREE.Mesh(new THREE.SphereGeometry(.48,20,16),mat(0xffe0a0,.25));chandelier.position.set(0,3.55,0);dining.add(chandelier);
-// Upstairs bedrooms: beds, headboards, nightstands, lamps, wardrobes and windows.
-function makeBedroom(x,z,accent){
- const b=new THREE.Group();b.position.set(x,5.55,z);room.add(b);
- box(b,'bed frame',0,.45,0,5.1,.8,6.3,darkWood);box(b,'bed mattress',0,.98,.1,4.9,.42,6.05,cream);
- box(b,'bed duvet',0,1.25,1.05,4.95,.22,4.1,mat(accent));for(const px of [-1.35,1.35])box(b,'bed pillow',px,1.43,-2.0,1.5,.28,1.05,mat(0xf5eee0));
- box(b,'bed headboard',0,1.55,-3.05,5.2,2.1,.22,woodLight);
- for(const px of [-3.4,3.4]){box(b,'bedside table',px,.75,-2.1,1.35,1.5,1.25,wood);cylinder(b,px,1.7,-2.1,.3,.3,.65,gold);sphere(b,px,2.08,-2.1,.32,.28,.32,mat(0xffd48b));}
- box(b,'bedroom wardrobe',-5.9,1.8,1.8,1.5,3.6,2.1,darkWood);for(let i=0;i<3;i++)box(b,'wardrobe panel',-5.9+i*.5,1.8,2.9,.46,3.35,.06,woodLight);
- box(b,'bedroom rug',0,.08,4.1,5.5,.08,2.4,mat(0x8d5968));
-}
-makeBedroom(-9,-7,0x7f9caa);makeBedroom(9,-7,0xa77b91);
-// Upstairs landing balustrade around stair opening and interior bedroom door frames.
-// Simple stair landing rail kept only along the open stairwell edge.
-for(let i=0;i<7;i++){const x=8+i*.72;box(room,'landing baluster',x,6.05,6.2,.09,1.35,.09,woodLight);}
-box(room,'landing handrail',10.2,6.78,6.2,5.4,.16,.2,darkWood);
-box(room,'upstairs hallway runner',0,5.55,2.3,4.8,.06,8.2,mat(0x8b5550));
-
-// Upstairs bathroom: tiled floor, bath, shower, toilet, vanity and mirror.
-const bath=new THREE.Group();bath.position.set(9,5.55,7);room.add(bath);
-const tile=mat(0xb8cbd0,.42);for(let x=-8;x<=8;x+=1.2)for(let z=-3;z<=3;z+=1.2)box(bath,'bathroom floor tile',x,.02,z,1.15,.04,1.15,tile,false,true);
-box(bath,'bath tub',-5,.72,-.8,4.5,1.3,2.5,mat(0xf0f0e9,.25));box(bath,'bath tub interior',-5,1.3,-.8,3.9,.08,1.9,mat(0xc8dfe1,.2));
-box(bath,'shower tray',4,.18,-.8,3.1,.3,3.4,cream);for(const x of [2.45,5.55])cylinder(bath,x,2.1,-.8,.045,.045,4,mat(0x9aabb0,.3,.45));box(bath,'shower glass',4,2.05,-.8,.06,3.8,3.3,mat(0xa8d3df,.18,.1),false);
-box(bath,'bathroom vanity',0,1,2.2,3.4,1.8,1.5,woodLight);box(bath,'bathroom sink',0,1.98,2.2,1.6,.16,1.2,mat(0xf4f1e9,.22));box(bath,'bathroom mirror',0,3.1,1.35,2.5,1.9,.08,mat(0x9eb8c0,.12,.55));
-cylinder(bath,6,.65,2.1,.55,.55,1.2,mat(0xf3f0e8));box(bath,'toilet tank',6,1.45,1.45,1.05,1.2,.45,cream);box(bath,'toilet seat',6,.9,2.1,1.2,.16,cream);
-
-
-// Architectural detail pass: wall-mounted frames, curtains, cabinet handles and stair rails.
-const decor=new THREE.Group();decor.name="house detail pass";room.add(decor);
-const frameMat=mat(0x795237),paperMat=mat(0xf4dfad),artMat=mat(0x7a9c91);
-for(const [x,y,z] of [[-12,3.2,-13.78],[5,3.25,-13.78],[10,8.4,-12.78],[-9,8.4,-12.78]]){
- box(decor,'wall picture frame',x,y,z,1.7,1.25,.12,frameMat);
- box(decor,'wall picture mat',x,y,z+.07,1.48,1.03,.025,paperMat);
- box(decor,'wall picture art',x,y,z+.09,1.05,.65,.018,artMat);
-}
-for(const x of [-6.65,-3.15])for(let j=0;j<5;j++)box(decor,'window curtain fold',x+(j-2)*.11,3.34,-13.48,.14,2.45,.12,mat(j%2?0xc8a16d:0xe0bc87));
-box(decor,'curtain rod',-4.9,4.64,-13.5,4.1,.08,.08,darkWood);
-for(const x of [-5.5,-2.8,0])box(kitchen,'cabinet brass pull',x+.36,.8,.72,.28,.045,.065,gold);
-for(const x of [-2.3,0,2.3])for(const z of [-.95,.95]){
- cylinder(dining,x,1.49,z,.29,.29,.045,cream,20);
- cylinder(dining,x+.43,1.53,z,.09,.075,.13,mat(0x9abac3,.25),16);
-}
-for(let i=0;i<12;i++){
- const z=12.2-i*.92,y=.35+i*.445;
- box(decor,'stair baluster',15.27,y+.65,z,.075,1.1,.075,woodLight);
-}
-const detailRail=box(decor,'stair handrail',15.27,3.65,7.14,.15,.15,11.6,darkWood);detailRail.rotation.x=Math.atan2(5.35,11.2);
-
+// New house: one world unit = one metre. Classic mid-century cartoon bungalow.
+const HOUSE_SCALE=1;
+const room=new THREE.Group();scene.add(room);
+const plaster=mat(0xf5dfaa),green=mat(0x9fb99a),red=mat(0xa34c38),ivory=mat(0xffedce);
+const B=(n,x,y,z,w,h,d,m)=>box(room,n,x,y,z,w,h,d,m);
+B('wood floor',0,-.09,0,14,.18,10,woodLight);
+for(let x=-6.9;x<7;x+=.19)B('floor plank seam',x,.001,0,.005,.002,10,darkWood);
+function wallX(x,z,w,m){B('wall',x,1.4,z,w,2.8,.14,m);B('baseboard',x,.065,z+.08,w,.13,.035,ivory);}
+function wallZ(x,z,d,m){B('wall',x,1.4,z,.14,2.8,d,m);B('baseboard',x+.08,.065,z,.035,.13,d,ivory);}
+wallX(0,-5,14,plaster);wallX(0,5,14,plaster);wallZ(-7,0,10,green);wallZ(7,0,10,green);
+// Interior walls with human-sized doorways.
+for(const [x,w] of [[-5.75,2.5],[-1.8,3.4],[2.2,2.6],[6.1,1.8]])wallX(x,0,w,plaster);
+wallZ(0,-3.7,2.6,green);wallZ(0,-.55,1.1,green);
+wallZ(2.5,2.8,4.4,plaster);
+for(const x of [-4.5,.35,4.4]){B('doorway header',x,2.45,0,1.05,.7,.18,plaster);for(const side of [-1,1])B('door casing',x+side*.53,1.05,0,.07,2.1,.2,ivory);}
+function windowAt(x,z){B('window glass',x,1.65,z,1.65,1.25,.035,mat(0x9acde1));for(const dx of [-.84,0,.84])B('window trim',x+dx,1.65,z+.04,.055,1.34,.06,ivory);for(const y of [1.0,1.65,2.3])B('window trim',x,y,z+.04,1.75,.055,.06,ivory);for(const side of [-1,1])for(let i=0;i<5;i++)B('curtain',x+side*(.67+i*.055),1.65,z+.11,.07,1.48,.09,red);}
+windowAt(-4,-4.91);windowAt(3.8,-4.91);
+// Living room: upholstered sofa with clearance, coffee table, radio, rug.
+B('living room rug',-3.7,.012,2.5,4.5,.024,3.1,red);
+function legs(x,z,w,d,h){for(const dx of [-w/2,w/2])for(const dz of [-d/2,d/2])B('table leg',x+dx,h/2,z+dz,.055,h,.055,darkWood);}
+legs(-4.7,4.25,1.8,.6,.18);B('sofa base',-4.7,.32,4.25,2.2,.28,.85,green);B('sofa seat',-4.7,.51,4.2,1.9,.12,.7,green);B('sofa back',-4.7,.8,4.62,2.2,.68,.17,green);for(const x of [-5.75,-3.65])B('sofa arm',x,.57,4.25,.18,.45,.85,green);
+legs(-4.5,2.7,1.05,.5,.43);B('table top',-4.5,.46,2.7,1.25,.06,.7,wood);
+legs(-6.35,1.1,.5,.3,.5);B('radio cabinet',-6.35,.76,1.1,.7,.52,.45,darkWood);B('radio grille',-6.35,.76,1.35,.48,.3,.03,ivory);
+// Kitchen: checkerboard, period refrigerator, counters and stove.
+for(let x=-6.75;x<0;x+=.5)for(let z=-4.75;z<0;z+=.5)B('bathroom floor tile',x,.008,z,.495,.016,.495,((Math.round((x+6.75)*2)+Math.round((z+4.75)*2))%2)?ivory:green);
+for(const x of [-5.7,-4.7,-3.7]){B('kitchen cabinet',x,.44,-4.55,.98,.88,.65,ivory);B('countertop',x,.92,-4.55,1,.08,.72,wood);B('cabinet handle',x+.3,.62,-4.19,.15,.035,.035,gold);}
+B('sink basin',-4.7,.97,-4.55,.55,.025,.4,mat(0x829da3));B('fridge',-1.0,.9,-4.45,.78,1.8,.85,ivory);B('fridge handle',-1.25,1.05,-3.99,.045,.35,.05,gold);
+B('oven',-2.6,.46,-4.55,.7,.92,.65,ivory);B('oven glass',-2.6,.45,-4.2,.52,.38,.03,darkWood);
+for(const x of [-2.8,-2.4])for(const z of [-4.7,-4.4])cylinder(room,x,.94,z,.12,.12,.025,darkWood);
+// Dining room, full-sized table and chairs with open space underneath.
+legs(3.5,-2.6,1.45,.7,.73);B('dining table top',3.5,.77,-2.6,1.7,.08,.95,wood);
+for(const x of [2.9,4.1])for(const z of [-3.45,-1.75]){legs(x,z,.35,.35,.43);B('chair seat',x,.46,z,.43,.06,.43,wood);B('chair back',x,.73,z+(z<-2.6?-.19:.19),.43,.52,.055,wood);}
+ // Bedroom and hall.
+legs(4.65,3.5,1.2,1.7,.23);B('bed frame',4.65,.29,3.5,1.4,.12,2,wood);B('bed mattress',4.65,.47,3.5,1.4,.24,2,ivory);B('bed duvet',4.65,.61,3.8,1.42,.08,1.45,red);B('bed pillow',4.65,.65,2.75,.85,.13,.4,ivory);B('bed headboard',4.65,.65,2.48,1.45,.85,.09,wood);
+B('wardrobe',6.45,1.05,4.3,.75,2.1,1.1,wood);
+ // Mouse-sized alcove with arched black entrance and tiny furniture.
+const hole=new THREE.Group();hole.position.set(-6.88,0,3.15);hole.rotation.y=Math.PI/2;room.add(hole);
+const shape=new THREE.Shape();shape.moveTo(-.095,0);shape.lineTo(.095,0);shape.lineTo(.095,.10);shape.absarc(0,.10,.095,0,Math.PI,false);shape.lineTo(-.095,0);
+const hm=new THREE.Mesh(new THREE.ShapeGeometry(shape),new THREE.MeshBasicMaterial({color:0x241b17}));hole.add(hm);
+B('mouse rug',-6.6,.007,3.15,.35,.014,.24,red);
 // Tom is rebuilt as a classic gray-blue cartoon cat: pointed ears, white muzzle and paws,
 // yellow eyes, whiskers, striped tail and articulated limbs (not a bean-shaped body).
 function makeTom(){
@@ -349,26 +206,26 @@ function animateTom(tom,time,speed){
  for(const eye of d.eyes)eye.scale.y=blink;
  tom.position.y+=bob;
 }
-const tom=makeTom();tom.scale.setScalar(3.12);tom.position.set(-1*HOUSE_SCALE,0,3.2*HOUSE_SCALE);
+const tom=makeTom();tom.scale.setScalar(.19);tom.position.set(-1,0,2);
 // Detailed, game-ready Jerry model with independent limb pivots.
 const {createJerryModel,animateJerry}=await import("./models/jerry-model.js?v=eyes-20261221-2");
 function makeJerry(){const model=createJerryModel(THREE);scene.add(model);return model;}
-const jerry=makeJerry();jerry.position.set(1.4*HOUSE_SCALE,0,-.2*HOUSE_SCALE);jerry.scale.setScalar(1.56);
+const jerry=makeJerry();jerry.position.set(-6.1,0,3.15);jerry.scale.setScalar(.075);
 // A soft shadow contact plane under the characters.
 const shadowMat=new THREE.MeshBasicMaterial({color:0x1c2025,transparent:true,opacity:.16,depthWrite:false});
-const tomShadow=new THREE.Mesh(new THREE.CircleGeometry(.58,32),shadowMat);tomShadow.scale.setScalar(3.12);tomShadow.rotation.x=-Math.PI/2;tomShadow.position.y=.012;scene.add(tomShadow);
-const jerryShadow=tomShadow.clone();jerryShadow.scale.setScalar(1.56);scene.add(jerryShadow);
+const tomShadow=new THREE.Mesh(new THREE.CircleGeometry(.58,32),shadowMat);tomShadow.scale.setScalar(.19);tomShadow.rotation.x=-Math.PI/2;tomShadow.position.y=.012;scene.add(tomShadow);
+const jerryShadow=tomShadow.clone();jerryShadow.scale.setScalar(.075);scene.add(jerryShadow);
 
 // Joystick: screen-up moves forward into the room; third-person camera follows Jerry.
 const joy=document.getElementById('joystick'),stick=document.getElementById('stick');
 let active=false,pointerId=null,inputX=0,inputY=0;
-const maxTravel=42,moveSpeed=6.5,acceleration=20,drag=8.5;
+const maxTravel=42,moveSpeed=1.65,acceleration=5,drag=8.5;
 const velocity=new THREE.Vector3(),previousPosition=new THREE.Vector3(),colliders=[];
 // Build collision bounds from raised room meshes. Furniture and props are soft obstacles;
 // architecture remains rigid. Their meshes spring and wobble when bumped.
 room.updateMatrixWorld(true);
 const softObstaclePattern=/soft prop|sofa|cushion|pillow|arm|table|bookcase|book|media console|console|television|screen|lamp|shade|plant|leaf|window sill|side table|floor lamp|kitchen|dining|bed|wardrobe|bath|sink|shower|toilet|chair|fridge|oven/i;
-room.traverse(o=>{if(!o.isMesh||!o.geometry)return;const b=new THREE.Box3().setFromObject(o);if(!Number.isFinite(b.min.x)||b.max.y<.38||b.max.y-b.min.y<.06)return;if(/^(wood floor|upstairs floor.*|living room rug|rug inset|floor plank seam|window glass|bathroom floor tile|stair tread|stair riser|stair ramp|entry porch slab|bedroom rug|upstairs hallway runner|doorway header|door casing|KITCHEN|DINING|LIVING|HALL)$/i.test(o.name))return;const soft=softObstaclePattern.test(o.name);const n=o.name.toLowerCase();
+room.traverse(o=>{if(!o.isMesh||!o.geometry)return;const b=new THREE.Box3().setFromObject(o);if(!Number.isFinite(b.min.x)||b.max.y<.025||b.max.y-b.min.y<.012)return;if(/^(wood floor|upstairs floor.*|living room rug|rug inset|floor plank seam|window glass|bathroom floor tile|stair tread|stair riser|stair ramp|entry porch slab|bedroom rug|upstairs hallway runner|doorway header|door casing|KITCHEN|DINING|LIVING|HALL)$/i.test(o.name))return;const soft=softObstaclePattern.test(o.name);const n=o.name.toLowerCase();
  const reaction=/sofa|cushion|pillow|arm/.test(n)?'cushion':/lamp/.test(n)?'lamp':/plant|leaf|stem/.test(n)?'plant':/book/.test(n)?'books':/table/.test(n)?'table':/media console|console|television|screen|bookcase|shelf/.test(n)?'solid': 'bounce';
  colliders.push({minX:b.min.x,maxX:b.max.x,minZ:b.min.z,maxZ:b.max.z,minY:b.min.y,maxY:b.max.y,mesh:o,soft,reaction,baseScale:o.scale.clone(),baseRotation:o.rotation.clone(),basePosition:o.position.clone(),squish:0,phase:Math.random()*Math.PI*2});});
 function resetStick(){active=false;pointerId=null;inputX=inputY=0;stick.style.left='50%';stick.style.top='50%'}
@@ -379,26 +236,26 @@ joy.addEventListener('pointerup',e=>{if(e.pointerId===pointerId)resetStick()});
 joy.addEventListener('pointercancel',resetStick);
 let upstairs=false;
 const clock=new THREE.Clock();
-let player=jerry,other=tom,moveCap=4.8, switchHeld=false;
-let yaw=Math.PI,pitch=.22,zoom=4.5,manualAt=-10000;
+let player=jerry,other=tom,moveCap=.65, switchHeld=false;
+let yaw=Math.PI,pitch=.22,zoom=.48,manualAt=-10000;
 function switchCharacter(){
  player.userData.upstairs=upstairs;player=player===tom?jerry:tom;upstairs=!!player.userData.upstairs;other=player===tom?jerry:tom;
- moveCap=player===tom?moveSpeed:4.8;velocity.set(0,0,0);resetStick();
+ moveCap=player===tom?moveSpeed:.65;velocity.set(0,0,0);resetStick();
  const name=player===tom?'Tom':'Jerry';
  document.querySelector('.pill').textContent='THIRD-PERSON CAMERA · '+name.toUpperCase();
  document.querySelector('.label').textContent='MOVE '+name.toUpperCase();
  document.getElementById('switchCharacter').textContent='Switch to '+(player===tom?'Jerry':'Tom');
- yaw=player.rotation.y+Math.PI;pitch=.22;zoom=player===tom?9.5:4.5;
- focus.copy(player.position);focus.y+=player===tom?2.8:1.55;boomLength=zoom;manualAt=performance.now();
+ yaw=player.rotation.y+Math.PI;pitch=.22;zoom=player===tom?1.35:.48;
+ focus.copy(player.position);focus.y+=player===tom?.36:.10;boomLength=zoom;manualAt=performance.now();
 }
 document.getElementById("switchCharacter").textContent="Switch to Tom";
 document.getElementById('switchCharacter').addEventListener('click',switchCharacter);
 addEventListener('keydown',e=>{if(e.code==='KeyC'&&!e.repeat)switchCharacter();});
-const focus=new THREE.Vector3().copy(player.position).add(new THREE.Vector3(0,1.65,0));
+const focus=new THREE.Vector3().copy(player.position).add(new THREE.Vector3(0,.10,0));
 const desiredCam=new THREE.Vector3(),boom=new THREE.Vector3(),look=new THREE.Vector3(),forward=new THREE.Vector3(),right=new THREE.Vector3();
 const ray=new THREE.Raycaster(),up=new THREE.Vector3(0,1,0);
 let boomLength=zoom;
-camera.position.copy(focus).add(new THREE.Vector3(0,1.5,-4.5));camera.lookAt(focus);
+camera.position.copy(focus).add(new THREE.Vector3(0,.15,-.48));camera.lookAt(focus);
 const pointers=new Map();let pinch=0;
 const canvas=renderer.domElement;
 canvas.style.touchAction='none';
@@ -406,30 +263,30 @@ canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);
 canvas.addEventListener('pointermove',e=>{
  const p=pointers.get(e.pointerId);if(!p)return;
  const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
- if(pointers.size===2){const [a,b]=[...pointers.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch)zoom=THREE.MathUtils.clamp(zoom-(d-pinch)*.065,player===tom?4.5:2.8,player===tom?14:9);pinch=d;}
+ if(pointers.size===2){const [a,b]=[...pointers.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch)zoom=THREE.MathUtils.clamp(zoom-(d-pinch)*.002,player===tom?.65:.23,player===tom?2.5:1.0);pinch=d;}
  else {yaw-=dx*.006;pitch=THREE.MathUtils.clamp(pitch+dy*.005,-.12,.85);}
  manualAt=performance.now();
 });
 function releaseOrbit(e){pointers.delete(e.pointerId);pinch=0;}
 canvas.addEventListener('pointerup',releaseOrbit);canvas.addEventListener('pointercancel',releaseOrbit);canvas.addEventListener('lostpointercapture',releaseOrbit);
-canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=THREE.MathUtils.clamp(zoom+e.deltaY*.015,player===tom?4.5:2.8,player===tom?14:9);},{passive:false});
+canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=THREE.MathUtils.clamp(zoom+e.deltaY*.001,player===tom?.65:.23,player===tom?2.5:1.0);},{passive:false});
 let resetHeld=false;
 function updateFollowCamera(dt,now,speed){
  const pad=Array.from(navigator.getGamepads?.()||[]).find(Boolean);
  if(pad){const x=pad.axes[2]||0,y=pad.axes[3]||0;if(Math.abs(x)>.15||Math.abs(y)>.15){yaw-=x*2.5*dt;pitch=THREE.MathUtils.clamp(pitch+y*1.7*dt,-.12,.85);manualAt=now;}
  const reset=!!pad.buttons[11]?.pressed;if(reset&&!resetHeld){yaw=player.rotation.y+Math.PI;pitch=.22;manualAt=now;}resetHeld=reset;}
  if(speed>2&&now-manualAt>1800){const target=player.rotation.y+Math.PI;const delta=Math.atan2(Math.sin(target-yaw),Math.cos(target-yaw));yaw+=delta*(1-Math.exp(-1.8*dt));}
- const targetFocus=new THREE.Vector3(player.position.x,player.position.y+(player===tom?4.3:1.65),player.position.z);
+ const targetFocus=new THREE.Vector3(player.position.x,player.position.y+(player===tom?.36:.10),player.position.z);
  focus.lerp(targetFocus,1-Math.exp(-10*dt));
  boom.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).normalize();
  // Cast against actual room geometry; pull in immediately and recover smoothly.
- ray.set(focus,boom);ray.near=.1;ray.far=zoom+.5;
+ ray.set(focus,boom);ray.near=.005;ray.far=zoom+.05;
  const hits=ray.intersectObjects(room.children,true).filter(h=>h.object.isMesh&&!/floor plank seam|rug inset|window glass/.test(h.object.name));
- const allowed=hits.length?Math.max(.6,hits[0].distance-.65):zoom;
+ const allowed=hits.length?Math.max(.04,hits[0].distance-.035):zoom;
  boomLength=allowed<boomLength?allowed:THREE.MathUtils.damp(boomLength,allowed,5,dt);
- desiredCam.copy(focus).addScaledVector(boom,boomLength);desiredCam.y=Math.max(.55,desiredCam.y);
+ desiredCam.copy(focus).addScaledVector(boom,boomLength);desiredCam.y=Math.max(.035,desiredCam.y);
  camera.position.copy(desiredCam);
- look.copy(focus);look.y+=player===tom?.35:.12;camera.lookAt(look);
+ look.copy(focus);look.y+=player===tom?.035:.012;camera.lookAt(look);
  const fov=65+Math.min(speed/moveCap,1)*5;
  camera.fov=THREE.MathUtils.damp(camera.fov,fov,4,dt);camera.updateProjectionMatrix();
 }
@@ -451,9 +308,9 @@ function animate(now){
  player.position.x+=velocity.x*dt;player.position.z+=velocity.z*dt;
  // Resolve solid collisions and slide along furniture instead of walking through it.
  const speed=velocity.length();
- const radius=player===tom?1.15:.42;
+ const radius=player===tom?.105:.035;
  for(const c of colliders){
-  if(c.maxY<player.position.y+.45||c.minY>player.position.y+(player===tom?3.8:2.6))continue;
+  if(c.maxY<player.position.y+.015||c.minY>player.position.y+(player===tom?.50:.14))continue;
   const nx=THREE.MathUtils.clamp(player.position.x,c.minX,c.maxX);
   const nz=THREE.MathUtils.clamp(player.position.z,c.minZ,c.maxZ);
   const dx=player.position.x-nx,dz=player.position.z-nz;
@@ -465,19 +322,16 @@ function animate(now){
   }
  }
  const oldX=player.position.x,oldZ=player.position.z;
- player.position.x=THREE.MathUtils.clamp(player.position.x,-17.5*HOUSE_SCALE,17.5*HOUSE_SCALE);
- player.position.z=THREE.MathUtils.clamp(player.position.z,-13.5*HOUSE_SCALE,13.5*HOUSE_SCALE);
+ player.position.x=THREE.MathUtils.clamp(player.position.x,-6.85,6.85);
+ player.position.z=THREE.MathUtils.clamp(player.position.z,-4.85,4.85);
  if(oldX!==player.position.x)velocity.x*=-.2;
  if(oldZ!==player.position.z)velocity.z*=-.2;
  // Jerry cannot pass through Tom; the controlled mouse is pushed back softly.
- const dx=player.position.x-other.position.x,dz=player.position.z-other.position.z,dist=Math.hypot(dx,dz),minDist=1.65;
- if(dist<minDist&&Math.abs(player.position.y-other.position.y)<2){const nx=dx/(dist||1),nz=dz/(dist||1),push=minDist-dist;player.position.x+=nx*push;player.position.z+=nz*push;velocity.x+=nx*2.8;velocity.z+=nz*2.8;}
- if(speed>.18)player.rotation.y=Math.atan2(velocity.x,velocity.z);
+ const dx=player.position.x-other.position.x,dz=player.position.z-other.position.z,dist=Math.hypot(dx,dz),minDist=.15;
+ if(dist<minDist&&Math.abs(player.position.y-other.position.y)<2){const nx=dx/(dist||1),nz=dz/(dist||1),push=minDist-dist;player.position.x+=nx*push;player.position.z+=nz*push;velocity.x+=nx*.15;velocity.z+=nz*.15;}
+ if(speed>.025)player.rotation.y=Math.atan2(velocity.x,velocity.z);
  // Keep both beans rigid. The ramp lets Tom climb to the upper landing.
- const localX=player.position.x/HOUSE_SCALE,localZ=player.position.z/HOUSE_SCALE;
- const onStairs=localX>11.5&&localX<15.5&&localZ>1.8&&localZ<12.8;
- if(onStairs){player.position.y=THREE.MathUtils.clamp((12.2-localZ)/10.12,0,1)*5.525*HOUSE_SCALE;if(localZ<2.5)upstairs=true;if(localZ>11.8)upstairs=false;}
- else player.position.y=upstairs?5.525*HOUSE_SCALE:0;
+ player.position.y=0;
  // Only furniture and movable props deform on contact, then spring back with a soft wobble.
  for(const c of colliders){
   if(!c.soft)continue;
@@ -516,10 +370,10 @@ function animate(now){
    c.mesh.rotation.x=c.baseRotation.x+Math.cos(now*.02+c.phase)*amount*.07;
   }
  }
- if(player===jerry){const ground=player.position.y;animateJerry(jerry,now*.001,speed>6?"run":speed>.3?"walk":"idle",0,speed);jerry.position.y+=ground;}else{const ground=jerry.position.y;animateJerry(jerry,now*.001,"idle");jerry.position.y=ground;}
- const tomGround=tom.position.y;animateTom(tom,now*.001,player===tom?speed:0);tom.position.y=tomGround+(player===tom&&speed>.18?Math.abs(Math.cos(now*(speed>2.5?.013:.008)))*.085:Math.sin(now*.0022)*.018);
+ if(player===jerry){const ground=player.position.y;animateJerry(jerry,now*.001,speed>.52?"run":speed>.025?"walk":"idle",0,speed);jerry.position.y+=ground;}else{const ground=jerry.position.y;animateJerry(jerry,now*.001,"idle");jerry.position.y=ground;}
+ const tomGround=tom.position.y;animateTom(tom,now*.001,player===tom?speed:0);tom.position.y=(player===tom&&speed>.05?Math.abs(Math.cos(now*.008))*.012:0);
  updateFollowCamera(dt,now,speed);
- tomShadow.position.set(tom.position.x,tom.position.y+.014,tom.position.z);jerryShadow.position.set(jerry.position.x,jerry.position.y+.014,jerry.position.z);
+ tomShadow.position.set(tom.position.x,.003,tom.position.z);jerryShadow.position.set(jerry.position.x,.003,jerry.position.z);
  renderer.render(scene,camera);
 }
 requestAnimationFrame(animate);
