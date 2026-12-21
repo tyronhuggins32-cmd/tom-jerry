@@ -153,28 +153,19 @@ windowAt(-4,-4.91);windowAt(3.8,-4.91);
 // Living room: upholstered sofa with clearance, coffee table, radio, rug.
 B('living room rug',-3.7,.002,2.5,4.5,.004,3.1,red);
 function legs(x,z,w,d,h){for(const dx of [-w/2,w/2])for(const dz of [-d/2,d/2])B('table leg',x+dx,h/2,z+dz,.055,h,.055,darkWood);}
-legs(-4.7,4.25,1.8,.6,.18);B('sofa base',-4.7,.32,4.25,2.2,.28,.85,green);B('sofa seat',-4.7,.51,4.2,1.9,.12,.7,green);B('sofa back',-4.7,.8,4.62,2.2,.68,.17,green);for(const x of [-5.75,-3.65])B('sofa arm',x,.57,4.25,.18,.45,.85,green);
-legs(-4.5,2.7,1.05,.5,.43);B('table top',-4.5,.46,2.7,1.25,.06,.7,wood);
-legs(-6.35,1.1,.5,.3,.5);B('radio cabinet',-6.35,.76,1.1,.7,.52,.45,darkWood);B('radio grille',-6.35,.76,1.35,.48,.3,.03,ivory);
-// Kitchen: checkerboard, period refrigerator, counters and stove.
+// Sculpted upholstered sofa, rounded cushions and rolled arms.
+function upholstered(name,x,y,z,w,h,d,material,round=.12){
+ const shape=new THREE.Shape(),r=Math.min(round,w*.49,h*.49),l=-w/2+r,rr=w/2-r,bot=-h/2+r,top=h/2-r;
+ shape.moveTo(l,-h/2);shape.lineTo(rr,-h/2);shape.quadraticCurveTo(w/2,-h/2,w/2,bot);shape.lineTo(w/2,top);shape.quadraticCurveTo(w/2,h/2,rr,h/2);shape.lineTo(l,h/2);shape.quadraticCurveTo(-w/2,h/2,-w/2,top);shape.lineTo(-w/2,bot);shape.quadraticCurveTo(-w/2,-h/2,l,-h/2);
+ const bevel=Math.min(.055,d*.22);const geo=new THREE.ExtrudeGeometry(shape,{depth:d-2*bevel,bevelEnabled:true,bevelSize:bevel,bevelThickness:bevel,bevelSegments:5,curveSegments:12,steps:1});geo.translate(0,0,-(d-2*bevel)/2);geo.computeVertexNormals();
+ const m=new THREE.Mesh(geo,material);m.name=name;m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;room.add(m);return m;
+}
+legs(-4.7,4.25,1.8,.6,.18);
+upholstered('sofa base',-4.7,.32,4.25,2.05,.25,.84,green);
+upholstered('sofa back',-4.7,.83,4.60,2.05,.66,.24,green,.22);
+for(const x of [-5.72,-3.68]){upholstered('sofa arm',x,.56,4.24,.24,.43,.83,green,.12);const roll=sphere(room,x,.76,4.22,.17,.15,.44,green);roll.name='sofa rolled arm';}
+for(const x of [-5.32,-4.7,-4.08]){upholstered('sofa spring cushion',x,.58,4.17,.55,.14,.64,mat(0xadc2a0),.065);const back=upholstered('sofa back cushion',x,.88,4.43,.55,.45,.19,mat(0xadc2a0),.14);back.rotation.x=-.12;}
 
-for(const x of [-5.7,-4.7,-3.7]){B('kitchen cabinet',x,.44,-4.55,.98,.88,.65,ivory);B('countertop',x,.92,-4.55,1,.08,.72,wood);B('cabinet handle',x+.3,.62,-4.19,.15,.035,.035,gold);}
-B('sink basin',-4.7,.97,-4.55,.55,.025,.4,mat(0x829da3));B('fridge',-1.0,.9,-4.45,.78,1.8,.85,ivory);B('fridge handle',-1.25,1.05,-3.99,.045,.35,.05,gold);
-B('oven',-2.6,.46,-4.55,.7,.92,.65,ivory);B('oven glass',-2.6,.45,-4.2,.52,.38,.03,darkWood);
-for(const x of [-2.8,-2.4])for(const z of [-4.7,-4.4])cylinder(room,x,.94,z,.12,.12,.025,darkWood);
-// Dining room, full-sized table and chairs with open space underneath.
-legs(2.9,-2.6,1.45,.7,.73);B('dining table top',2.9,.77,-2.6,1.7,.08,.95,wood);
-for(const x of [2.3,3.5])for(const z of [-3.45,-1.75]){legs(x,z,.35,.35,.43);B('chair seat',x,.46,z,.43,.06,.43,wood);B('chair back',x,.73,z+(z<-2.6?-.19:.19),.43,.52,.055,wood);}
- // Bedroom and hall.
-legs(3.65,3.5,1.2,1.7,.23);B('bed frame',3.65,.29,3.5,1.4,.12,2,wood);B('bed mattress',3.65,.47,3.5,1.4,.24,2,ivory);B('bed duvet',3.65,.61,3.8,1.42,.08,1.45,red);B('bed pillow',3.65,.65,2.75,.85,.13,.4,ivory);B('bed headboard',3.65,.65,2.48,1.45,.85,.09,wood);
-B('wardrobe',6.45,1.05,4.3,.75,2.1,1.1,wood);
- // Mouse-sized alcove with arched black entrance and tiny furniture.
-const hole=new THREE.Group();hole.position.set(-6.88,0,3.15);hole.rotation.y=Math.PI/2;room.add(hole);
-const shape=new THREE.Shape();shape.moveTo(-.095,0);shape.lineTo(.095,0);shape.lineTo(.095,.10);shape.absarc(0,.10,.095,0,Math.PI,false);shape.lineTo(-.095,0);
-const hm=new THREE.Mesh(new THREE.ShapeGeometry(shape),new THREE.MeshBasicMaterial({color:0x241b17}));hole.add(hm);
-B('mouse rug',-6.6,.007,3.15,.35,.014,.24,red);
-// Additional period furnishings and architectural details.
-for(const x of [-5.3,-4.7,-4.1])B('sofa cushion',x,.59,4.2,.56,.12,.63,mat(0xadc2a0));
 B('rug border',-3.7,.005,2.5,4.35,.002,2.95,mat(0xc77a55));
 B('rug center',-3.7,.007,2.5,4.12,.002,2.72,red);
 for(const x of [-5.7,-4.7,-3.7]){B('upper cupboard',x,1.82,-4.7,.96,.62,.42,ivory);B('upper cupboard handle',x+.32,1.7,-4.47,.035,.14,.035,gold);}
@@ -239,7 +230,7 @@ for(let i=0;i<3;i++)B('drawer pull',-1.5,3.15+i*.28,-4.04,.24,.045,.05,gold);
 B('upper hall runner',0,2.947,1.2,8,.012,.8,red);
 for(let i=0;i<8;i++){B('bookcase shelf',-6.5, .18+i*.22,-.9,.65,.045,.7,wood);for(let j=0;j<5;j++)B('book',-6.5,.27+i*.22,-1.15+j*.11,.35,.15,.09,mat([0x8e4535,0x527c77,0xc59a4c][(i+j)%3]));}
 B('bookcase side',-6.5,.95,-1.28,.68,1.9,.045,wood);B('bookcase side',-6.5,.95,-.52,.68,1.9,.045,wood);
-for(const x of [-5.7,-3.7]){B('sofa back cushion',x,.83,4.46,.58,.46,.18,mat(0xadc2a0));}
+
 for(let i=0;i<5;i++)B('magazine',-4.5+i*.035,.505+i*.012,2.7,.23,.012,.32,mat([0xb54c36,0xe0c38a,0x527c77][i%3]));
 B('mouse tunnel cover',-5.8,.16,3.65,.65,.055,.32,wood);
 B('mouse tunnel side',-5.8,.08,3.82,.65,.16,.035,wood);
@@ -663,7 +654,8 @@ function mobilityUpdate(now,pad){
 }
 let climbBase=0,climbHeight=0,climbExhausted=false,climbFall=0,climbMantle=null;
 function furnitureSupport(p,floor){let top=floor;for(const c of colliders){if(c.maxY<=p.y+.065&&c.maxY>top&&p.x>c.minX-.018&&p.x<c.maxX+.018&&p.z>c.minZ-.018&&p.z<c.maxZ+.018)top=c.maxY;}return top;}
-function settleJerry(dt,floor){const p=jerry.position;if(climbSide||climbMantle)return;const top=furnitureSupport(p,floor);if(p.y>top+.005){climbFall+=dt*5;p.y=Math.max(top,p.y-climbFall*dt);}else{p.y=top;climbFall=0;}}
+let sofaBounceV=0,sofaBounceHeld=false;
+function settleJerry(dt,floor){const p=jerry.position;if(climbSide||climbMantle)return;const top=furnitureSupport(p,floor);if(sofaBounceV>0){p.y+=sofaBounceV*dt;sofaBounceV-=dt*5;return;}if(p.y>top+.005){climbFall+=dt*5;p.y=Math.max(top,p.y-climbFall*dt);}else{p.y=top;climbFall=0;}}
 function mobilityClimb(dt,pad,px,py,speed){
  const held=player===jerry&&(xHeld||!!pad?.buttons[0]?.pressed);
  if(climbMantle){const m=climbMantle;m.t=Math.min(1,m.t+dt*2.4);jerry.userData.mantleProgress=m.t;const u=m.t*m.t*(3-2*m.t);jerry.position.lerpVectors(m.from,m.to,u);jerry.position.y+=Math.sin(Math.PI*u)*.045;velocity.set(0,0,0);if(m.t>=1){climbMantle=null;climbSide=null;climbExhausted=true;}return;}
@@ -814,6 +806,7 @@ function unlockCartoonAudio(){try{cartoonAudio??=new (window.AudioContext||windo
 addEventListener('pointerdown',unlockCartoonAudio);addEventListener('keydown',unlockCartoonAudio);
 function squeak(f0,f1,d=.12,vol=.07,type='triangle',delay=0){if(!cartoonAudio||cartoonAudio.state!=='running'||sfxMuted)return;const a=cartoonAudio,t=a.currentTime+delay,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.01);}
 function cartoonSfx(kind){switch(kind){
+case 'spring':squeak(180,1100,.22,.10,'triangle');squeak(900,430,.16,.05,'sine',.15);break;
 case 'bonk':squeak(220,48,.19,.13,'triangle');squeak(1300,370,.14,.07,'square');squeak(440,95,.26,.08,'sine',.07);break;
 case 'mallet':squeak(950,180,.10,.07,'triangle');squeak(180,55,.19,.15,'triangle',.08);squeak(600,1500,.24,.07,'sine',.17);break;
 case 'pickup':squeak(660,880,.09,.07,'sine');squeak(990,1480,.17,.07,'triangle',.09);break;
@@ -879,6 +872,7 @@ function animate(now){
  else if(upstairs){if(player===jerry)settleJerry(dt,upperY);else player.position.y=upperY;if(Math.abs(player.position.x-stairX)<.58&&Math.abs(player.position.z)<2.3){player.position.x=stairX-.62;}}
  else if(player===jerry)settleJerry(dt,0);else player.position.y=0;
  mobilityClimb(dt,pad,px,py,speed);
+ const bouncePressed=!!pad?.buttons[0]?.pressed||xHeld;const jp=jerry.position;if(player===jerry&&!climbSide&&!climbMantle&&jp.x>-5.65&&jp.x<-3.75&&jp.z>3.82&&jp.z<4.48&&jp.y>.60&&jp.y<.76&&bouncePressed&&!sofaBounceHeld){sofaBounceV=3.2;climbFall=0;cartoonSfx('spring');}sofaBounceHeld=bouncePressed;
  if(player===jerry&&now>wallPortalCooldown&&player.position.x<-6.73&&Math.abs(player.position.z-3.15)<.13&&player.position.y<.15){enterWall(now);return;}
  // Only furniture and movable props deform on contact, then spring back with a soft wobble.
  for(const c of colliders){
