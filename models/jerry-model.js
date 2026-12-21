@@ -28,11 +28,11 @@ export function createJerryModel(THREE) {
     ellipsoid(e,"rounded ear",side*.13,.085,0,.285,.33,.09,brown);
     ellipsoid(e,"recessed pink ear",side*.13,.085,.066,.232,.273,.035,pink);
     // Local eye pivot is at the actual eye center, not at the character origin.
-    const eyeGroup=new THREE.Group();eyeGroup.position.set(side*.116,.105,.292);eyeGroup.rotation.y=side*.13;head.add(eyeGroup);eyes.push(eyeGroup);
-    ellipsoid(eyeGroup,"embedded eye white",0,0,0,.108,.168,.052,white);
+    const eyeGroup=new THREE.Group();eyeGroup.position.set(side*.116,.035,.292);eyeGroup.rotation.y=side*.13;head.add(eyeGroup);eyes.push(eyeGroup);
+    ellipsoid(eyeGroup,"embedded eye white",0,0,0,.105,.135,.052,white);
     ellipsoid(eyeGroup,"oval black pupil",-side*.015,-.032,.045,.047,.088,.018,black);
     ellipsoid(eyeGroup,"pupil glint",-side*.025,.005,.061,.012,.021,.006,highlight);
-    curve(head,"expressive eyebrow",[[side*.055,.292,.23],[side*.125,.322,.245],[side*.21,.295,.205]],.013,black);
+    curve(head,"expressive eyebrow",[[side*.055,.205,.27],[side*.125,.235,.27],[side*.21,.205,.23]],.013,black);
   }
   // Broad cream muzzle follows the lower face rather than projecting as two balls.
   ellipsoid(head,"continuous cream muzzle",0,-.137,.267,.285,.167,.115,cream);
@@ -135,7 +135,7 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
   ears[i].rotation.x=Math.sin(phase-.5+i)*(.035+.08*r)*b+Math.sin(time*2+i)*.015;
   if(mode==="jump"){arms[i].rotation.x=-.85;elbows[i].rotation.x=-.65;legs[i].rotation.x=-.35; knees[i].rotation.x=.85;ankles[i].rotation.x=-.25;}
   const blink=Math.pow(Math.max(0,Math.cos(time*1.6)),110);
-  eyes[i].scale.y=1-.94*blink;eyes[i].position.y=.105;
+  eyes[i].scale.y=1-.94*blink;eyes[i].position.y=.035;
  }
  tailPivot.rotation.y=Math.sin(phase*.5-.7)*(.12+.24*r)*b*tailScale+Math.sin(time*2)*.08;
  tailPivot.rotation.x=Math.sin(phase-.8)*.08*b;
