@@ -651,19 +651,40 @@ function mobilityClimb(dt,pad,px,py,speed){
  const [axis,value,yaw]=climbSide;climbY=THREE.MathUtils.clamp(climbY-py*dt*.9,0,2.55);p[axis]=value;p.y=(upstairs?upperY:0)+climbY;jerry.rotation.set(-Math.PI/2,yaw,0,'YXZ');
 }
 // Hand-drawn cartoon impact halo shared by both characters.
-let staggerUntil=0,staggerStart=0,staggerActor=null;
+let staggerUntil=0,staggerStart=0,staggerActor=null,staggerVariant=0,staggerBag=[];
+const stunNames=['Rubber recoil','Double take','Dizzy sway','Knee buckle','Windmill arms','Head shake','Backward lean','Face cover','Side stumble','Sleepy wobble'];
+function nextStun(){if(!staggerBag.length){staggerBag=stunNames.map((_,i)=>i).filter(i=>i!==staggerVariant);for(let i=staggerBag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[staggerBag[i],staggerBag[j]]=[staggerBag[j],staggerBag[i]];}}return staggerBag.pop();}
+function stunPose(k,t){
+ const u=Math.min(1,t/1.45),w=Math.sin(Math.PI*u),hit=Math.exp(-t*9),q=Math.sin(t*15),r=Math.sin(t*23);
+ // pitch, roll, head pitch, head roll, left arm, right arm, knee bend
+ switch(k){
+ case 0:return [-.55*hit+.12*q*w,.08*r*w,.38*hit,-.13*r*w,-.8*hit,-.8*hit,.22*w];
+ case 1:return [.08*w,.12*q*w,-.25*q*w,.16*r*w,-.25*w,.65*w,.10*w];
+ case 2:return [.10*w,.32*Math.sin(t*7)*w,.10*q*w,-.38*Math.sin(t*7)*w,.5*w,-.5*w,.18*w];
+ case 3:return [.36*w,.10*q*w,-.20*w,.08*r*w,-.65*w,-.65*w,.65*w];
+ case 4:return [-.14*w,.18*q*w,.12*w,.18*r*w,1.1*Math.sin(t*12)*w,-1.1*Math.sin(t*12)*w,.20*w];
+ case 5:return [.04*w,.06*q*w,.18*q*w,.45*r*w,.12*w,.12*w,.08*w];
+ case 6:return [-.48*w,.10*q*w,.36*w,.12*r*w,-.9*w,-.9*w,.24*w];
+ case 7:return [.20*w,.07*q*w,-.16*w,.12*r*w,-1.45*w,-1.45*w,.20*w];
+ case 8:return [.08*w,.42*Math.sin(t*6)*w,.10*w,-.28*Math.sin(t*6)*w,-.9*w,.4*w,.32*w];
+ default:return [.32*w,.18*Math.sin(t*5)*w,.38*w,.24*Math.sin(t*5)*w,.25*w,.25*w,.40*w];
+ }
+}
 const birdHalo=document.createElement('div');Object.assign(birdHalo.style,{position:'fixed',zIndex:24,pointerEvents:'none',display:'none',width:'132px',height:'64px'});document.body.appendChild(birdHalo);
 const ring=document.createElement('div');Object.assign(ring.style,{position:'absolute',left:'12px',top:'22px',width:'106px',height:'30px',border:'2px solid #ffda67',borderRadius:'50%',boxShadow:'0 0 4px #fff4b4',opacity:'.75'});birdHalo.appendChild(ring);
 const birds=Array.from({length:4},()=>{const b=document.createElement('span');b.innerHTML='<svg viewBox="0 0 48 40" width="38" height="32"><g stroke="#513719" stroke-width="1.7" stroke-linejoin="round"><path d="M12 26L2 19L5 30L16 32" fill="#f7c42c"/><ellipse cx="23" cy="26" rx="14" ry="10" fill="#ffd43e"/><circle cx="32" cy="15" r="12" fill="#ffe45c"/><path d="M26 4Q28 -2 32 5M31 4Q37 -1 38 7" fill="none"/><ellipse cx="35" cy="13" rx="4" ry="6" fill="white"/><ellipse cx="36" cy="14" rx="1.8" ry="3" fill="#253547"/><path d="M41 17L47 20L40 23Z" fill="#ef8c25"/><path class="flap" d="M22 25Q7 8 8 22Q10 31 22 29Z" fill="#fff18a"/><path d="M25 35l-3 4m8-4 3 4" stroke="#ef8c25"/></g></svg>';Object.assign(b.style,{position:'absolute',filter:'drop-shadow(1px 2px 0 #392c2344)'});birdHalo.appendChild(b);return b;});
 const stars=Array.from({length:3},()=>{const e=document.createElement('span');e.textContent='✦';Object.assign(e.style,{position:'absolute',color:'#fff1a0',fontSize:'19px',textShadow:'1px 1px #9d6225'});birdHalo.appendChild(e);return e;});
 const birdProjection=new THREE.Vector3();
-function staggerJerry(now){if(now<staggerUntil&&staggerActor===player)return;staggerActor=player;staggerStart=now;staggerUntil=now+1450;velocity.set(0,0,0);}
+function staggerJerry(now){if(now<staggerUntil&&staggerActor===player)return;staggerActor=player;staggerVariant=nextStun();staggerStart=now;staggerUntil=now+1450;velocity.set(0,0,0);}
 function updateStagger(now){
  const active=player===staggerActor&&now<staggerUntil;birdHalo.style.display=active?'block':'none';if(!active)return;
  const t=(now-staggerStart)/1000,fade=Math.min(1,(staggerUntil-now)/300);
  const rig=player.userData,body=player===jerry?rig.body:rig.torso;
- if(body)body.rotation.z=Math.sin(t*19)*.15*fade;
- if(rig.head){rig.head.rotation.z=Math.sin(t*23+.5)*.24*fade;rig.head.rotation.x=Math.sin(t*14)*.10*fade;}
+ const [pitch,roll,hp,hr,la,ra,knee]=stunPose(staggerVariant,t);
+ if(body){body.rotation.x=pitch*fade;body.rotation.z=roll*fade;}
+ if(rig.head){rig.head.rotation.z=hr*fade;rig.head.rotation.x=hp*fade;}
+ if(rig.arms)for(let i=0;i<2;i++){const arm=rig.arms[i];if(arm?.rotation){arm.rotation.x=(i?ra:la)*fade;arm.rotation.z=(i?1:-1)*(.24+Math.abs(roll)*.6);}}
+ if(player===jerry&&rig.knees){for(let i=0;i<2;i++){rig.legs[i].rotation.x=-knee*.45*fade;rig.knees[i].rotation.x=knee*fade;rig.ankles[i].rotation.x=-knee*.55*fade;}for(const deform of rig.legSurfaces||[])deform();for(const deform of rig.armSurfaces||[])deform();}
  birdProjection.copy(player.position);birdProjection.y+=player===tom?.52:.19;birdProjection.project(camera);
  birdHalo.style.left=((birdProjection.x+1)*innerWidth/2-66)+'px';birdHalo.style.top=((1-birdProjection.y)*innerHeight/2-52)+'px';birdHalo.style.opacity=String(fade);
  birds.forEach((b,i)=>{const a=t*6.5+i*Math.PI/2;b.style.left=(47+49*Math.cos(a))+'px';b.style.top=(17+14*Math.sin(a)+3*Math.sin(t*24+i))+'px';b.style.zIndex=Math.sin(a)>0?'3':'1';b.style.transform='scale('+ (Math.sin(a)>0?1:.78)+') scaleX('+(Math.sin(a)>0?-1:1)+')';const wing=b.querySelector('.flap');wing.setAttribute('transform','rotate('+Math.sin(t*32+i)*28+' 22 25)');});
