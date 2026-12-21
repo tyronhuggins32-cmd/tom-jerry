@@ -1,6 +1,17 @@
 // Jerry reference-inspired character mesh, designed for the Three.js scene.
 // Forward is +Z. All coordinates are local to the character root.
 // The model's independent shoulder, hip, tail and jaw pivots are animation-ready.
+const LEG_UPPER=.275,LEG_LOWER=.190;
+function poseMouseMouth(rig,open,wide){
+ const a=Math.max(0,Math.min(1,open));
+ rig.open=a;
+ rig.jaw.scale.set(1+.05*a,.36+.64*a,1);
+ rig.aperture.scale.set(wide,.045+.955*a,1);
+ rig.aperture.visible=a>.08;
+ rig.smile.visible=a<.16;
+ rig.smile.scale.x=wide;
+ rig.tongue.visible=a>.33;
+}
 export function createJerryModel(THREE) {
   const root=new THREE.Group(); root.name="Jerry | reference 3D character";
   const material=(hex,roughness=.78)=>new THREE.MeshToonMaterial({color:hex,emissive:hex,emissiveIntensity:.28});
@@ -36,9 +47,15 @@ export function createJerryModel(THREE) {
     curve(head,"arched brow",[[side*.045,.29,.29],[side*.10,.35,.27],[side*.20,.31,.25]],.009,black);
     curve(head,"lash",[[side*.15,.26,.35],[side*.19,.32,.33],[side*.18,.37,.30]],.007,black);
   }
-  patch(head,"cream lower jaw",p=>{p.moveTo(-.25,-.12);p.bezierCurveTo(-.28,-.25,-.12,-.40,0,-.40);p.bezierCurveTo(.13,-.40,.27,-.24,.25,-.12);p.quadraticCurveTo(0,-.19,-.25,-.12);},cream,.30,.065);
-  patch(head,"wide open smile",p=>{p.moveTo(-.17,-.14);p.quadraticCurveTo(0,-.20,.17,-.14);p.bezierCurveTo(.13,-.23,.07,-.35,0,-.35);p.bezierCurveTo(-.09,-.35,-.15,-.23,-.17,-.14);},mouth,.375,.015);
-  ellipsoid(head,"pink tongue",-.035,-.29,.401,.063,.047,.012,material(0xe94b91));
+  // Independent lower jaw and mouth aperture. Resting pose is a small closed smile.
+  const jaw=new THREE.Group();jaw.position.set(0,-.145,.30);head.add(jaw);
+  patch(jaw,"soft lower jaw",p=>{p.moveTo(-.225,.015);p.bezierCurveTo(-.25,-.09,-.12,-.25,0,-.25);p.bezierCurveTo(.13,-.25,.24,-.09,.225,.015);p.quadraticCurveTo(0,-.04,-.225,.015);},cream,0,.065);
+  const aperture=new THREE.Group();aperture.position.set(0,-.184,.386);head.add(aperture);
+  patch(aperture,"animated mouth cavity",p=>{p.moveTo(-.16,0);p.quadraticCurveTo(0,-.026,.16,0);p.bezierCurveTo(.13,-.095,.065,-.18,0,-.18);p.bezierCurveTo(-.075,-.18,-.14,-.088,-.16,0);},mouth,0,.015);
+  const mouthTongue=ellipsoid(aperture,"animated tongue",-.012,-.136,.025,.069,.037,.012,material(0xe94b91));
+  const smile=curve(head,"closed smile",[[-.155,-.185,.407],[-.096,-.207,.419],[0,-.219,.427],[.096,-.207,.419],[.155,-.185,.407]],.008,black);
+  const mouthRig={jaw,aperture,smile,tongue:mouthTongue,open:0};
+  poseMouseMouth(mouthRig,0,1);
   ellipsoid(head,"cream muzzle",0,-.12,.365,.20,.085,.10,cream);
   ellipsoid(head,"black nose",0,-.095,.465,.069,.044,.035,black);
   ellipsoid(head,"nose shine",-.018,-.078,.495,.022,.008,.005,highlight);
@@ -81,31 +98,57 @@ export function createJerryModel(THREE) {
     };
     deform();armSurfaces.push(deform);
   }
-  // Wedge-like legs and large flat three-toed feet.
-  const legs=[], knees=[], ankles=[];
+  // Continuous curved legs: embedded hips, fuller thighs, tapered hocks and a single broad foot.
+  const legs=[],knees=[],ankles=[],legSurfaces=[];
   for(const side of [-1,1]){
-    const hip=new THREE.Group();hip.name=side<0?"left hip pivot":"right hip pivot";
-    hip.position.set(side*.154,.54,-.045);hip.rotation.z=side*.12;root.add(hip);legs.push(hip);
-    ellipsoid(hip,"thigh",side*.025,-.14,0,.122,.235,.105,brown);
-    const knee=new THREE.Group();knee.position.set(side*.035,-.255,.015);hip.add(knee);knees.push(knee);
-    ellipsoid(knee,"shin",side*.015,-.08,.017,.082,.17,.079,brown);
-    const ankle=new THREE.Group();ankle.position.set(side*.048,-.20,.04);knee.add(ankle);ankles.push(ankle);
-    ellipsoid(ankle,"mouse foot",0,0,.097,.145,.065,.19,brown);
-    for(const side of [-1,1])curve(ankle,"toe crease",[[side*.07,.052,.20],[side*.085,.039,.25],[side*.08,.016,.275]],.006,black);
+    const hip=new THREE.Group();hip.name=side<0?"left hip":"right hip";
+    hip.position.set(side*.136,.52,-.035);root.add(hip);legs.push(hip);
+    const knee=new THREE.Group();knee.name="flexible knee";knee.position.set(0,-LEG_UPPER,0);hip.add(knee);knees.push(knee);
+    const ankle=new THREE.Group();ankle.name="ankle";ankle.position.set(0,-LEG_LOWER,0);knee.add(ankle);ankles.push(ankle);
+    // Custom rounded shoe-like foot: wide front, narrow heel, gently flattened underside.
+    const footGeo=new THREE.SphereGeometry(1,40,24),fp=footGeo.attributes.position;
+    for(let i=0;i<fp.count;i++){
+      const x=fp.getX(i),y=fp.getY(i),z=fp.getZ(i);
+      const width=.119+.028*z;
+      fp.setXYZ(i,x*width,Math.max(-.057,y*.075+.012),.073+z*.166);
+    }
+    footGeo.computeVertexNormals();const foot=new THREE.Mesh(footGeo,brown);foot.name="rounded broad foot";foot.castShadow=true;foot.receiveShadow=true;ankle.add(foot);
+    for(const toeSide of [-1,1])curve(ankle,"subtle toe seam",[[toeSide*.061,.058,.176],[toeSide*.058,.045,.211],[toeSide*.051,.026,.231]],.0035,black);
+    const rings=30,segments=20,positions=new Float32Array((rings+1)*(segments+1)*3),indices=[];
+    for(let j=0;j<rings;j++)for(let k=0;k<segments;k++){const n=j*(segments+1)+k;indices.push(n,n+1,n+segments+1,n+1,n+segments+2,n+segments+1);}
+    const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.BufferAttribute(positions,3));geometry.setIndex(indices);
+    const mesh=new THREE.Mesh(geometry,brown);mesh.name="continuous leg";mesh.castShadow=true;mesh.receiveShadow=true;mesh.frustumCulled=false;hip.add(mesh);
+    const profile=[[0,.025],[.13,.132],[.28,.125],[.46,.101],[.60,.084],[.76,.080],[.90,.061],[1,.058]];
+    const deform=()=>{
+      const angle=knee.rotation.x,sin=Math.sin(angle),cos=Math.cos(angle);
+      for(let j=0;j<=rings;j++){
+        const t=j/rings,y=.085-(.085+LEG_UPPER+LEG_LOWER)*t,lower=Math.max(0,-y-LEG_UPPER);
+        const cy=y+lower*(1-cos),cz=-lower*sin;
+        const blend=Math.max(0,Math.min(1,(-y-LEG_UPPER+.045)/.09)),tilt=angle*blend*blend*(3-2*blend);
+        let radius=.058;
+        for(let n=1;n<profile.length;n++){if(t<=profile[n][0]){const [a,ra]=profile[n-1],[b,rb]=profile[n];radius=ra+(rb-ra)*(t-a)/(b-a);break;}}
+        for(let k=0;k<=segments;k++){
+          const q=k/segments*Math.PI*2,depth=Math.sin(q)*radius*.87;
+          geometry.attributes.position.setXYZ(j*(segments+1)+k,Math.cos(q)*radius,cy-depth*Math.sin(tilt),cz+depth*Math.cos(tilt));
+        }
+      }
+      geometry.attributes.position.needsUpdate=true;geometry.computeVertexNormals();
+    };
+    deform();legSurfaces.push(deform);
   }
   const tailPivot=new THREE.Group();tailPivot.name="tail pivot";tailPivot.position.set(0,.48,-.29);root.add(tailPivot);
   const tail=curve(tailPivot,"long sweeping golden tail",[[0,0,0],[-.12,-.11,-.23],[-.36,-.16,-.46],[-.62,-.10,-.68],[-.83,-.02,-.74]],.023,brown);
   const body=new THREE.Group();body.position.y=.39;root.add(body);for(const child of [...root.children])if(child!==body&&!legs.includes(child))body.attach(child);
   const ink=new THREE.MeshBasicMaterial({color:0x26180c,side:THREE.BackSide});
   root.traverse(o=>{if(!o.isMesh||o.material!==brown||o.geometry.type==="BufferGeometry")return;const outline=new THREE.Mesh(o.geometry,ink);outline.scale.setScalar(1.025);o.add(outline);});
-  root.userData={armSurfaces,head,body,arms,elbows,legs,knees,ankles,ears,eyes,tail,tailPivot,rigged:true,reference:"Jerry from supplied front-facing image"};
+  root.userData={armSurfaces,legSurfaces,mouthRig,head,body,arms,elbows,legs,knees,ankles,ears,eyes,tail,tailPivot,rigged:true,reference:"Jerry from supplied front-facing image"};
   return root;
 }
 
 export const jerryIdleNames=["breathe","look left","look right","look up","look down","ear twitch","double blink","tail flick","head tilt","shoulder shrug","stretch","yawn gesture","scratch cheek","rub nose","wave","hands on hips","listen","curious lean","weight shift","little bow"];
 const idlePoses=[[0,0,0,0,0,0,0],[0,-0.55,0,0,0,0,0],[0,0.55,0,0,0,0,0],[-0.25,0,0,0,0,0,0],[0.25,0,0,0,0,0,0],[0,0,0,0,0,0.35,0],[0,0,0,0,0,0,0],[0,0,0,0,0,0,0.65],[0,0,0.22,0,0,0,0],[0,0,0,-0.35,-0.35,0,0],[-0.15,0,0,-1.4,-1.4,0,0],[-0.18,0,0,-0.7,-0.7,0,0],[0,0.15,0.12,-1.25,0,0,0],[0.12,0,0,0,-1.3,0,0],[0,0,-0.08,-1.5,0,0,0],[0,0,0,-0.45,-0.45,0,0],[0,0.35,-0.15,0,0,0.22,0],[0.18,0,0,-0.2,-0.2,0,0],[0,0,-0.12,0,0,0,0.12],[0.3,0,0,0.2,0.2,0,0]];
 export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
- const {armSurfaces,head,body,arms,elbows,legs,knees,ankles,ears,eyes,tailPivot}=root.userData;
+ const {armSurfaces,legSurfaces,mouthRig,head,body,arms,elbows,legs,knees,ankles,ears,eyes,tailPivot}=root.userData;
  const st=root.userData.motion??={time,phase:0,blend:0,run:0};
  const dt=Math.max(0,Math.min(.05,time-st.time));st.time=time;
  const smooth=(a,b,k)=>a+(b-a)*(1-Math.exp(-k*dt));
@@ -137,15 +180,20 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  const u=((q/(2*Math.PI))%1+1)%1,stance=.65-.10*r;
  const swing=u>=stance, f=swing?(u-stance)/(1-stance):u/stance;
  const ease=f*f*(3-2*f);
- const z=(swing?-.10+.20*ease:.10-.20*f)*(1+.35*r)*b*stride;
- const y=-.435+(swing?Math.sin(Math.PI*f)*(lift+.035*r)*b:0);
- const l1=Math.hypot(.255,.015),l2=Math.hypot(.20,.04);
- const d=Math.min(l1+l2-.001,Math.max(.07,Math.hypot(y,z)));
+ // Two-link inverse kinematics: the ankle target stays at sole height during stance.
+ const reach=(.145+.018*r)*Math.min(stride,1.12)*b;
+ const z=(swing?-1+2*ease:1-2*f)*reach;
+ const stepLift=swing?Math.sin(Math.PI*f)*(lift+.035*r)*b:0;
+ const hipY=.52-(.037+.010*r)*b;
+ legs[i].position.y=hipY;
+ const y=.057+stepLift-hipY;
+ const l1=LEG_UPPER,l2=LEG_LOWER;
+ const d=Math.min(l1+l2-.0005,Math.max(.07,Math.hypot(y,z)));
  const bend=Math.acos(Math.max(-1,Math.min(1,(d*d-l1*l1-l2*l2)/(2*l1*l2))));
- const hip=-Math.atan2(z,-y)-Math.atan2(l2*Math.sin(bend),l1+l2*Math.cos(bend))+.083;
- legs[i].rotation.set(hip,0,-side*(.20-.13*b));
- knees[i].rotation.x=bend+.23;
- ankles[i].rotation.x=-hip-knees[i].rotation.x;
+ const hip=-Math.atan2(z,-y)-Math.atan2(l2*Math.sin(bend),l1+l2*Math.cos(bend));
+ legs[i].rotation.set(hip,0,0);
+ knees[i].rotation.x=bend;
+ ankles[i].rotation.set(-hip-bend+(swing?.11*Math.sin(2*Math.PI*f)*b:0),side*.085,0);
  arms[i].rotation.x=Math.cos(q)*(arm+.28*r)*b;
  arms[i].rotation.z=side*(.23-.07*b+.045*r);
  elbows[i].rotation.x=-.12-.40*r-.24*Math.max(0,Math.cos(q))*b;
@@ -171,7 +219,16 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  for(let i=0;i<2;i++){arms[i].rotation.x+=pose[3+i]*w;elbows[i].rotation.x-=(k>=10&&k<=15?.65:0)*w*(pose[3+i]!==0?1:0);ears[i].rotation.x+=pose[5]*w*Math.sin(t*9+i);if(k===6)eyes[i].scale.y*=1-.9*Math.pow(Math.max(0,Math.cos(t*7)),24)*w;}
  if(k===14)arms[0].rotation.z+=Math.sin(t*9)*.25*w;
  if(k===12||k===13)elbows[k===12?0:1].rotation.x-=.22*Math.sin(t*8)*w;
+ // Facial poses follow locomotion and the existing idle gestures, with damped transitions.
+ const pant=(.21+.12*Math.sin(time*9))*r*b;
+ const yawn=k===11?.94*w:0, happy=k===14?.62*w:k===10?.25*w:0;
+ const curious=k===16?.42*w:k===17?.20*w:0;
+ const desired=Math.max(pant,.055*b,yawn,happy,curious);
+ st.mouthOpen=smooth(st.mouthOpen??0,desired,9);
+ st.mouthWide=smooth(st.mouthWide??1,1+.13*happy-.25*yawn-.16*curious,7);
+ poseMouseMouth(mouthRig,st.mouthOpen,st.mouthWide);
  for(const deform of armSurfaces)deform();
+ for(const deform of legSurfaces)deform();
  tailPivot.rotation.y+=pose[6]*w*Math.sin(t*4);
  root.userData.idleAnimation=jerryIdleNames[k];
  root.position.y=jumpHeight;
