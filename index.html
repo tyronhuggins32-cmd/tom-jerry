@@ -187,15 +187,15 @@ for(const x of [-4.7,-3.7]){upholstered('kitchen cabinet',x,.44,-4.55,.98,.88,.6
  // Far-left lower cabinet is a real open cubby with a hinged door.
  const panCabinet= new THREE.Group();room.add(panCabinet);panCabinet.position.set(-5.7,0,-4.55);
  const cabMat=ivory, cabDark=mat(0x8c765e);
- B('pan cabinet left side',-.46,.44,0,.07,.88,.65,cabMat);
- B('pan cabinet right side',.46,.44,0,.07,.88,.65,cabMat);
- B('pan cabinet back',0,.44,.285,.92,.88,.06,cabMat);
- B('pan cabinet base',0,.055,0,.92,.11,.65,cabMat);
- B('pan cabinet upper shelf',0,.84,0,.92,.08,.65,cabMat);
- const panCabDoorPivot=new THREE.Group();panCabinet.add(panCabDoorPivot);panCabDoorPivot.position.set(-.46,.44,-.33);
+ box(panCabinet,'pan cabinet left side',-.46,.44,0,.07,.88,.65,cabMat);
+ box(panCabinet,'pan cabinet right side',.46,.44,0,.07,.88,.65,cabMat);
+ box(panCabinet,'pan cabinet back',0,.44,.285,.92,.88,.06,cabMat);
+ box(panCabinet,'pan cabinet base',0,.055,0,.92,.11,.65,cabMat);
+ box(panCabinet,'pan cabinet upper shelf',0,.84,0,.92,.08,.65,cabMat);
+ const panCabDoorPivot=new THREE.Group();panCabinet.add(panCabDoorPivot);panCabDoorPivot.position.set(-.46,.44,.33);
  const panCabDoor=new THREE.Mesh(new THREE.BoxGeometry(.92,.88,.055),cabMat);panCabDoor.position.set(.46,0,0);panCabDoor.castShadow=true;panCabDoorPivot.add(panCabDoor);
  const panCabKnob=new THREE.Mesh(new THREE.SphereGeometry(.045,14,10),gold);panCabKnob.position.set(.82,0,-.045);panCabDoorPivot.add(panCabKnob);
- panCabDoorPivot.rotation.y=-1.18;
+ panCabDoorPivot.rotation.y=0;
  let panCabinetClosing=false;
 B('sink basin',-4.7,.97,-4.55,.55,.025,.4,mat(0x829da3));
  // Detailed steel frying pan staged at the far-left kitchen cabinet.
@@ -209,7 +209,7 @@ B('sink basin',-4.7,.97,-4.55,.55,.025,.4,mat(0x829da3));
  const panRivet1=new THREE.Mesh(new THREE.SphereGeometry(.025,12,8),panHighlight);panRivet1.position.set(.12,.055,-.075);pan.add(panRivet1);
  const panRivet2=panRivet1.clone();panRivet2.position.z=.075;pan.add(panRivet2);
  pan.position.set(-5.7,.53,-4.54);pan.rotation.set(0,Math.PI/2,0);pan.scale.setScalar(.43);
- let panState='counter',panVelocity=new THREE.Vector3(),panSpin=new THREE.Vector3(),panAttackUntil=0,panThrowAt=0;
+ pan.visible=false;let panState='stored',panVelocity=new THREE.Vector3(),panSpin=new THREE.Vector3(),panAttackUntil=0,panThrowAt=0;
  let panSwipeActive=false;
  upholstered('fridge',-1.0,.9,-4.45,.78,1.8,.85,ivory);B('fridge handle',-1.25,1.05,-3.99,.045,.35,.05,gold);
 upholstered('oven',-2.6,.46,-4.55,.7,.92,.65,ivory);B('oven glass',-2.6,.45,-4.2,.52,.38,.03,darkWood);
@@ -228,7 +228,7 @@ B('mouse rug',-6.6,.007,3.15,.35,.014,.24,red);
 
  // Raised cabinet panels, brass knobs, appliance trim and turned furniture details.
  for(const x of [-5.7,-4.7,-3.7]){
- for(const dx of [-.24,.24]){upholstered('cabinet raised door',x+dx,.42,-4.185,.42,.66,.045,ivory,.045);B('cabinet inset panel',x+dx,.42,-4.145,.30,.49,.018,cream);sphere(room,x+dx+.12,.47,-4.12,.035,.035,.025,gold);}
+ if(x!==-5.7)for(const dx of [-.24,.24]){upholstered('cabinet raised door',x+dx,.42,-4.185,.42,.66,.045,ivory,.045);B('cabinet inset panel',x+dx,.42,-4.145,.30,.49,.018,cream);sphere(room,x+dx+.12,.47,-4.12,.035,.035,.025,gold);}
  upholstered('upper cupboard raised panel',x,1.82,-4.45,.80,.49,.035,cream,.035);
  }
  upholstered('fridge upper door',-1,1.38,-3.99,.70,.70,.08,ivory,.12);
@@ -620,6 +620,14 @@ let player=jerry,other=tom,moveCap=.65, switchHeld=false;
 for(const c of [jerry,tom]){c.userData.health=100;c.userData.lastDamage=-10000;}
 function updateLungeButton(){if(player===tom)runButton.textContent='HOLD SPRINT';}
  const panSwipeButton=document.getElementById('panSwipe'),panThrowButton=document.getElementById('panThrow');
+ let armoryStart=0,armoryOpen=false,armoryKey=false,armoryChoice='none',armoryPreview=null;
+ const armoryButton=document.createElement('button');armoryButton.textContent='Open cabinet · □';Object.assign(armoryButton.style,{position:'fixed',right:'18px',bottom:'130px',zIndex:45,display:'none',background:'#ffd16b',color:'#38251c',padding:'12px',borderRadius:'16px',fontWeight:'bold'});document.body.appendChild(armoryButton);
+ const armoryUI=document.createElement('div');Object.assign(armoryUI.style,{position:'fixed',inset:'0',zIndex:80,display:'none',pointerEvents:'none',color:'#fff0cf',fontFamily:'system-ui'});armoryUI.innerHTML='<div style="padding:18px;background:#35271fe8"><b style="font-size:24px">TOM’S ARMORY</b><button id="armoryBack" style="float:right;pointer-events:auto">Back</button></div><div style="position:absolute;bottom:0;left:0;right:0;background:#35271ff2;padding:16px;pointer-events:auto"><b>WEAPONS</b><div style="display:flex;gap:10px;margin:10px 0"><button id="armoryNone">Empty hands</button><button id="armoryPan">Frying pan</button><button disabled>🔒 Skins</button></div><button id="armoryEquip">Equip selected</button></div>';document.body.appendChild(armoryUI);
+ const previewScene=new THREE.Scene();previewScene.background=new THREE.Color(0x594638);previewScene.add(new THREE.HemisphereLight(0xffecd2,0x534034,2.8));const previewLight=new THREE.DirectionalLight(0xffffff,3);previewLight.position.set(2,4,3);previewScene.add(previewLight);const previewCamera=new THREE.PerspectiveCamera(35,1,.01,30);previewCamera.position.set(0,.85,2.8);previewCamera.lookAt(0,.48,0);
+ function openArmory(){if(player!==tom||armoryStart||armoryOpen||Math.hypot(tom.position.x+5.7,tom.position.z+3.95)>.95)return;armoryStart=performance.now();velocity.set(0,0,0);cartoonSfx('door');}
+ function chooseArmory(choice){armoryChoice=choice;if(armoryPreview){previewScene.remove(armoryPreview);}armoryPreview=makeTom();armoryPreview.scale.setScalar(.205);armoryPreview.position.set(0,0,0);previewScene.add(armoryPreview);if(choice==='pan'){const prop=pan.clone();prop.visible=true;prop.position.set(.25,.45,.15);prop.rotation.set(0,0,-.8);prop.scale.setScalar(.43);armoryPreview.add(prop);prop.position.multiplyScalar(1/.205);prop.scale.multiplyScalar(1/.205);}document.getElementById('armoryEquip').textContent='Equip '+(choice==='pan'?'frying pan':'empty hands');}
+ function closeArmory(equip){if(equip){panState=armoryChoice==='pan'?'held':'stored';pan.visible=panState==='held';panVelocity.set(0,0,0);syncPanButtons();}armoryOpen=false;armoryStart=0;armoryUI.style.display='none';panCabinetClosing=true;}
+ armoryButton.onclick=openArmory;document.getElementById('armoryBack').onclick=()=>closeArmory(false);document.getElementById('armoryNone').onclick=()=>chooseArmory('none');document.getElementById('armoryPan').onclick=()=>chooseArmory('pan');document.getElementById('armoryEquip').onclick=()=>closeArmory(true);addEventListener('keydown',e=>{if(e.code==='KeyF')openArmory();});
  function syncPanButtons(){const show=player===tom&&panState==='held';panSwipeButton.style.display=show?'block':'none';panThrowButton.style.display=show?'block':'none';}
  function panSwipe(){if(player!==tom||panState!=='held'||performance.now()<panAttackUntil)return;panAttackUntil=performance.now()+680;panSwipeActive=true;cartoonSfx('mallet');}
  function throwPan(){if(player!==tom||panState!=='held')return;panState='air';pan.position.copy(tom.position);pan.position.y+=.92;pan.position.add(new THREE.Vector3(Math.sin(tom.rotation.y),0,Math.cos(tom.rotation.y)).multiplyScalar(.48));panVelocity.set(Math.sin(tom.rotation.y)*5.1,3.0,Math.cos(tom.rotation.y)*5.1);panSpin.set(8,11,13);cartoonSfx('spring');syncPanButtons();}
@@ -936,7 +944,7 @@ case 'jerry':squeak(700+Math.random()*400,280,.055,.025,'triangle');toonNoise(.0
 case 'tom':toonNoise(.09,.07,340);squeak(150+Math.random()*50,55,.10,.05,'triangle');break;
 case 'climb':toonNoise(.07,.05,1200);squeak(480,750,.07,.025,'triangle');break;
 }}
-function cartoonAudioFrame(now,speed){if((speed>.045||climbSide)&&now>sfxNextStep){sfxNextStep=now+Math.max(65,260/(1+speed*1.8));cartoonSfx(climbSide?'climb':player===jerry?'jerry':'tom');}if(now<staggerUntil&&now>sfxNextBird){sfxNextBird=now+220;cartoonSfx('bird');}}
+function cartoonAudioFrame(now,speed){if(climbSide&&now>sfxNextStep){sfxNextStep=now+220;cartoonSfx('climb');}if(now<staggerUntil&&now>sfxNextBird){sfxNextBird=now+220;cartoonSfx('bird');}}
 const soundToggle=document.createElement('button');soundToggle.textContent='Sound: ON';soundToggle.className='toonSound';Object.assign(soundToggle.style,{position:'fixed',top:'12px',right:'12px',zIndex:40,borderRadius:'14px',padding:'6px 10px',background:'#342a22dd',color:'#fff',border:'1px solid #fff5'});soundToggle.onclick=()=>{unlockCartoonAudio();sfxMuted=!sfxMuted;soundToggle.textContent=sfxMuted?'Sound: OFF':'Sound: ON';};document.body.appendChild(soundToggle);
 function animate(now){
  requestAnimationFrame(animate);
@@ -946,6 +954,9 @@ function animate(now){
  right.crossVectors(forward,new THREE.Vector3(0,1,0)).normalize();
  const pad=Array.from(navigator.getGamepads?.()||[]).find(Boolean);
  if(inWall){birdHalo.style.display='none';mpTick(now,dt);wallPocketFrame(now,dt,pad);return;}
+ const nearArmory=player===tom&&Math.hypot(tom.position.x+5.7,tom.position.z+3.95)<.95;armoryButton.style.display=nearArmory&&!armoryStart&&!armoryOpen?'block':'none';const armPress=!!pad?.buttons[2]?.pressed;if(armPress&&!armoryKey&&nearArmory)openArmory();armoryKey=armPress;
+ if(armoryStart&&!armoryOpen){const u=Math.min(1,(now-armoryStart)/850);panCabDoorPivot.rotation.y=-1.35*u;tom.rotation.y=Math.PI;velocity.set(0,0,0);camera.position.lerp(new THREE.Vector3(-4.7,1.2,-2.8),.09);camera.lookAt(-5.7,.5,-4.2);renderer.render(scene,camera);if(u>=1){armoryOpen=true;armoryUI.style.display='block';chooseArmory(panState==='held'?'pan':'none');}return;}
+ if(armoryOpen){previewCamera.aspect=innerWidth/innerHeight;previewCamera.updateProjectionMatrix();if(armoryPreview)armoryPreview.rotation.y=Math.sin(now*.001)*.35;renderer.render(previewScene,previewCamera);return;}
  const pressed=!!pad?.buttons[3]?.pressed;if(pressed&&!switchHeld)switchCharacter();switchHeld=pressed;
  const px=pad&&Math.abs(pad.axes[0])>.15?pad.axes[0]:inputX,py=pad&&Math.abs(pad.axes[1])>.15?pad.axes[1]:inputY;
  const move=new THREE.Vector3().addScaledVector(right,px).addScaledVector(forward,-py);
@@ -961,7 +972,7 @@ function animate(now){
  if(panCabinetClosing&&panCabDoorPivot.rotation.y<0){panCabDoorPivot.rotation.y=Math.min(0,panCabDoorPivot.rotation.y+dt*5.5);if(panCabDoorPivot.rotation.y===0)panCabinetClosing=false;}
  
  // Tom automatically collects the pan when he approaches its resting place.
- if(player===tom&&panState!=='held'&&panState!=='air'&&Math.hypot(tom.position.x-pan.position.x,tom.position.z-pan.position.z)<.82){panState='held';panCabinetClosing=true;cartoonSfx('pickup');syncPanButtons();}
+ if(player===tom&&panState==='ground'&&Math.hypot(tom.position.x-pan.position.x,tom.position.z-pan.position.z)<.82){panState='held';panCabinetClosing=true;cartoonSfx('pickup');syncPanButtons();}
  if(panState==='held'){
   const forwardPan=new THREE.Vector3(Math.sin(tom.rotation.y),0,Math.cos(tom.rotation.y));
   const sidePan=new THREE.Vector3(forwardPan.z,0,-forwardPan.x);
