@@ -551,7 +551,7 @@ const tom=makeTom();tom.scale.setScalar(.205);
  const TOM_FOOT_CLEARANCE=.058;
  tom.position.set(-1,-.006,2);
 // Detailed, game-ready Jerry model with independent limb pivots.
-const {createJerryModel,animateJerry}=await import("./models/jerry-model.js?v=parkour52");
+const {createJerryModel,animateJerry}=await import("./models/jerry-model.js?v=climb57");
 function makeJerry(){const model=createJerryModel(THREE);scene.add(model);return model;}
 const jerry=makeJerry();jerry.position.set(-6.1,0,3.15);jerry.scale.setScalar(.075);
 // A soft shadow contact plane under the characters.
@@ -729,12 +729,15 @@ for(const [x,y,z,sx,sz] of roomAreas){
  const lever=box(room,'switch toggle',sx,y+.95,sz+Math.sign(sz)*.025,.025,.055,.025,iron);
  roomLights.push({x,y,z,light,plate,lever,rotor,globe,on:true,spin:0});
 }
-function useRoomSwitch(){const p=player.position;const candidates=roomLights.filter(l=>Math.abs(p.y-l.y)<.6);candidates.sort((a,b)=>Math.hypot(p.x-a.plate.position.x,p.z-a.plate.position.z)-Math.hypot(p.x-b.plate.position.x,p.z-b.plate.position.z));const l=candidates[0];if(l){l.on=!l.on;cartoonSfx('switch');l.light.intensity=l.on?4:0;l.globe.material.emissiveIntensity=l.on?.65:0;l.lever.rotation.x=l.on?0:.5;}}
+const switchPrompt=document.createElement('button');switchPrompt.textContent='Toggle light · ○';Object.assign(switchPrompt.style,{position:'fixed',right:'18px',bottom:'190px',display:'none',zIndex:45,background:'#ffd16b',color:'#38251c',padding:'10px',borderRadius:'12px',fontWeight:'bold'});document.body.appendChild(switchPrompt);
+function nearbyRoomSwitch(){if(inWall||armoryOpen||armoryStart)return null;const p=player.position,reach=player===tom?.65:.22,handY=p.y+(player===tom?.55:.13);return roomLights.filter(l=>Math.abs(handY-l.plate.position.y)<(player===tom?.55:.23)&&Math.hypot(p.x-l.plate.position.x,p.z-l.plate.position.z)<reach).sort((a,b)=>p.distanceTo(a.plate.position)-p.distanceTo(b.plate.position))[0]||null;}
+function useRoomSwitch(){const l=nearbyRoomSwitch();if(l){l.on=!l.on;cartoonSfx('switch');l.light.intensity=l.on?4:0;l.globe.material.emissiveIntensity=l.on?.65:0;l.lever.rotation.x=l.on?0:.5;}}
+switchPrompt.onclick=useRoomSwitch;
 function updateFans(dt){for(const l of roomLights){l.spin=THREE.MathUtils.damp(l.spin,l.on?5:0,2,dt);l.rotor.rotation.y+=l.spin*dt;}}
 function eatMobilityCheese(){if(player===jerry&&cheeseStock){cheeseStock--;cheesePower=true;cartoonSfx('cheese');}}
 addEventListener('keydown',e=>{if(e.code==='KeyX')xHeld=true;if(!e.repeat&&e.code==='KeyE')eatMobilityCheese();if(!e.repeat&&e.code==='KeyF')useRoomSwitch();});
 addEventListener('keyup',e=>{if(e.code==='KeyX')xHeld=false;});addEventListener('blur',()=>xHeld=false);
-function mobilityUpdate(now,pad){
+function mobilityUpdate(now,pad){const nearby=nearbyRoomSwitch();switchPrompt.style.display=nearby?'block':'none';if(nearby)switchPrompt.textContent=nearby.on?'Lights off · ○':'Lights on · ○';
  if(cheeseStart===null)cheeseStart=now;
  if(now-cheeseStart>=cheeseNext){cheeseNext+=180000;const spots=[[-3,0,1],[-2,0,-2],[2,0,-1],[1,0,2],[-3,2.94,-1],[0,2.94,2]];const p=spots[Math.floor(Math.random()*spots.length)];const m=new THREE.Mesh(new THREE.BoxGeometry(.13,.10,.11),mat(0xffc83d));m.position.set(p[0],p[1]+.055,p[2]);scene.add(m);cheeseItems.push(m);}
  for(let i=cheeseItems.length-1;i>=0;i--){const m=cheeseItems[i];if(player===jerry&&m.position.distanceTo(jerry.position)<.19){scene.remove(m);cheeseItems.splice(i,1);cheeseStock++;cartoonSfx('pickup');}}
@@ -1079,7 +1082,7 @@ function animate(now){
    c.mesh.rotation.x=c.baseRotation.x+Math.cos(now*.02+c.phase)*amount*.07;
   }
  }
- if(player===jerry){if(parkourLanding>0){jerry.userData.parkourPose=9;jerry.userData.parkourProgress=1-parkourLanding/.22;}const ground=player.position.y;animateJerry(jerry,now*.001,parkourMove?"parkour":parkourLanding>0?"parkourLand":climbMantle?"mantle":climbSide?"climb":sprinting&&speed>.12?"run":speed>.025?"walk":"idle",0,climbMantle?1.2:climbSide?Math.hypot(px,py)*.9:speed);jerry.position.y+=ground;}else if(!mpActive){const ground=jerry.position.y;animateJerry(jerry,now*.001,"idle");jerry.position.y=ground;}
+ if(player===jerry){if(parkourLanding>0){jerry.userData.parkourPose=9;jerry.userData.parkourProgress=1-parkourLanding/.22;}const ground=player.position.y;animateJerry(jerry,now*.001,parkourMove?"parkour":parkourLanding>0?"parkourLand":climbMantle?"mantle":climbSide?"climb":sprinting&&speed>.12?"run":speed>.025?"walk":"idle",0,climbMantle?1.2:climbSide?Math.max(.65,Math.hypot(px,py)*.9):speed);jerry.position.y+=ground;}else if(!mpActive){const ground=jerry.position.y;animateJerry(jerry,now*.001,"idle");jerry.position.y=ground;}
  if(player===tom||!mpActive)animateTom(tom,now*.001,player===tom?speed:0,player===tom&&runHeld);
  if(panState==='held'){
  const rig=tom.userData,arm=rig.arms[0],active=panAttackUntil>now,t=active?1-(panAttackUntil-now)/680:0;
