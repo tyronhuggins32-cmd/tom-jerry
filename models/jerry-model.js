@@ -58,50 +58,65 @@ export function createJerryModel(THREE) {
   }
   for(const i of [-1,1])curve(root,"forehead fur tuft",[[i*.06,1.557,-.02],[i*.12,1.62,-.02],[i*.17,1.65,-.05]],.013,brown);
   // Articulated outstretched arms, with individually visible fingers.
-  const arms=[];
+  const arms=[], elbows=[];
   for(const side of [-1,1]){
     const pivot=new THREE.Group();pivot.name=side<0?"left arm pivot":"right arm pivot";
     pivot.position.set(side*.265,.878,.015);pivot.rotation.z=-side*.91;root.add(pivot);arms.push(pivot);
     ellipsoid(pivot,"upper arm",side*.025,-.155,.015,.105,.231,.094,brown);
-    ellipsoid(pivot,"forearm",side*.025,-.360,.031,.084,.16,.080,brown);
-    ellipsoid(pivot,"open palm",side*.015,-.495,.045,.12,.092,.066,brown);
+    const elbow=new THREE.Group();elbow.position.set(side*.025,-.28,.015);pivot.add(elbow);elbows.push(elbow);
+    ellipsoid(elbow,"forearm",0,-.080,.016,.084,.16,.080,brown);
+    ellipsoid(elbow,"open palm",-side*.010,-.215,.030,.12,.092,.066,brown);
     for(let k=0;k<3;k++){
-      const finger=ellipsoid(pivot,"finger "+k,side*((k-1)*.070),-.571+(k===1?-.035:0),.065,.033,.084,.037,brown);
+      const finger=ellipsoid(elbow,"finger "+k,side*((k-1)*.070-.025),-.291+(k===1?-.035:0),.065,.033,.084,.037,brown);
       finger.rotation.z=side*(k-1)*.18;
     }
-    ellipsoid(pivot,"thumb",side*.13,-.515,.094,.043,.075,.042,brown);
+    ellipsoid(elbow,"thumb",side*.105,-.235,.079,.043,.075,.042,brown);
   }
   // Wedge-like legs and large flat three-toed feet.
-  const legs=[];
+  const legs=[], knees=[], ankles=[];
   for(const side of [-1,1]){
     const hip=new THREE.Group();hip.name=side<0?"left hip pivot":"right hip pivot";
     hip.position.set(side*.154,.39,-.045);hip.rotation.z=side*.12;root.add(hip);legs.push(hip);
     ellipsoid(hip,"thigh",side*.025,-.126,0,.133,.183,.127,brown);
-    ellipsoid(hip,"shin",side*.05,-.225,.032,.102,.123,.094,brown);
-    ellipsoid(hip,"mouse foot",side*.083,-.303,.152,.170,.087,.215,brown);
-    for(let k=0;k<3;k++)ellipsoid(hip,"rounded toe",side*.083+(k-1)*.087,-.310,.331,.057,.045,.075,brown);
+    const knee=new THREE.Group();knee.position.set(side*.035,-.18,.015);hip.add(knee);knees.push(knee);
+    ellipsoid(knee,"shin",side*.015,-.045,.017,.102,.123,.094,brown);
+    const ankle=new THREE.Group();ankle.position.set(side*.048,-.123,.04);knee.add(ankle);ankles.push(ankle);
+    ellipsoid(ankle,"mouse foot",0,0,.097,.170,.087,.215,brown);
+    for(let k=0;k<3;k++)ellipsoid(ankle,"rounded toe",(k-1)*.087,-.007,.276,.057,.045,.075,brown);
   }
   const tailPivot=new THREE.Group();tailPivot.name="tail pivot";tailPivot.position.set(0,.48,-.29);root.add(tailPivot);
   const tail=curve(tailPivot,"long sweeping golden tail",[[0,0,0],[-.12,-.11,-.23],[-.36,-.16,-.46],[-.62,-.10,-.68],[-.83,-.02,-.74]],.023,brown);
-  root.userData={arms,legs,ears,eyes,tail,tailPivot,rigged:true,reference:"Jerry from supplied front-facing image"};
+  root.userData={arms,elbows,legs,knees,ankles,ears,eyes,tail,tailPivot,rigged:true,reference:"Jerry from supplied front-facing image"};
   return root;
 }
 
-export function animateJerry(root,time,mode="idle",jumpHeight=0){
- const {arms,legs,ears,eyes,tailPivot}=root.userData;
+export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
+ const {arms,elbows,legs,knees,ankles,ears,eyes,tailPivot}=root.userData;
+ const state=root.userData.motion||(root.userData.motion={time,phase:0,blend:0,run:0});
+ const dt=Math.max(0,Math.min(.05,time-state.time));state.time=time;
  const moving=mode==="walk"||mode==="run", running=mode==="run";
- const phase=time*(running?15:8), swing=moving?(running?.85:.48):0;
+ const damp=(a,b,k)=>a+(b-a)*(1-Math.exp(-k*dt));
+ state.blend=damp(state.blend,moving?1:0,10);
+ state.run=damp(state.run,running?1:0,7);
+ const b=state.blend,r=state.run;
+ state.phase+=dt*(moving?Math.max(5,Math.min(19,speed*1.35)):6);
+ const phase=state.phase;
  for(let i=0;i<2;i++){
-  const side=i===0?-1:1;
-  arms[i].rotation.x=Math.sin(phase+i*Math.PI)*swing*.85;
-  arms[i].rotation.z=-side*(moving?.30:.91)+Math.sin(time*2+i)*.035;
-  legs[i].rotation.x=-Math.sin(phase+i*Math.PI)*swing;
-  ears[i].rotation.x=Math.sin(phase+i)* (moving?.065:.018);
-  if(mode==="jump"){arms[i].rotation.x=-.65;legs[i].rotation.x=.45*side;}
+  const side=i===0?-1:1,p=phase+i*Math.PI,w=Math.sin(p),lift=Math.max(0,Math.cos(p));
+  const hip=w*(.40+.35*r)*b;
+  const knee=lift*(.65+.60*r)*b;
+  arms[i].rotation.x=-w*(.42+.48*r)*b;
+  arms[i].rotation.z=-side*(.13+.08*b)+Math.sin(time*2+i)*.025;
+  elbows[i].rotation.x=-(.18+b*(.25+.55*r)+Math.max(0,-w)*.25*b);
+  legs[i].rotation.x=hip;
+  knees[i].rotation.x=knee;
+  ankles[i].rotation.x=-hip-knee+lift*.20*b;
+  ears[i].rotation.x=Math.sin(phase-.5+i)*(.035+.08*r)*b+Math.sin(time*2+i)*.015;
+  if(mode==="jump"){arms[i].rotation.x=-.85;elbows[i].rotation.x=-.65;legs[i].rotation.x=-.35; knees[i].rotation.x=.85;ankles[i].rotation.x=-.25;}
   const blink=Math.pow(Math.max(0,Math.cos(time*1.6)),110);
-  eyes[i].scale.y=1-.94*blink;
-  eyes[i].position.y=1.32*(1-eyes[i].scale.y);
+  eyes[i].scale.y=1-.94*blink;eyes[i].position.y=1.32*(1-eyes[i].scale.y);
  }
- tailPivot.rotation.y=Math.sin(time*(moving?8:3))*(moving?.32:.14);
- root.position.y=jumpHeight+(moving?Math.abs(Math.sin(phase))*.035:0);
+ tailPivot.rotation.y=Math.sin(phase*.5-.7)*(.12+.24*r)*b+Math.sin(time*2)*.08;
+ tailPivot.rotation.x=Math.sin(phase-.8)*.08*b;
+ root.position.y=jumpHeight+Math.abs(Math.sin(phase))*(.025+.035*r)*b;
 }
