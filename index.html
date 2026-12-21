@@ -714,5 +714,19 @@ function animate(now){
 requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))});
 </script>
+<style>
+#jerryHotbar{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);left:50%;transform:translateX(-50%);display:flex;gap:5px;z-index:20;pointer-events:auto}
+#jerryHotbar button{width:clamp(30px,7vw,46px);height:clamp(30px,7vw,46px);border:1px solid #b9a17b;border-radius:7px;background:#30271fdd;color:#e8d6b4;font:bold 11px system-ui;box-shadow:0 2px 5px #0005;touch-action:manipulation}
+#jerryHotbar button[aria-pressed=true]{border:2px solid #ffe3a2;background:#665031ee}
+</style>
+<div id="jerryHotbar" aria-label="Jerry inventory"></div>
+<script>
+(()=>{const bar=document.getElementById('jerryHotbar');let selected=0;const slots=[];
+function select(i){selected=(i+slots.length)%slots.length;slots.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===selected)));}
+for(let i=0;i<5;i++){const b=document.createElement('button');b.type='button';b.textContent=String(i+1);b.setAttribute('aria-label','Empty inventory slot '+(i+1));b.addEventListener('click',()=>select(i));bar.appendChild(b);slots.push(b);}select(0);
+addEventListener('keydown',e=>{if(/^[1-5]$/.test(e.key))select(Number(e.key)-1);});
+let left=false,right=false;setInterval(()=>{const switcher=Array.from(document.querySelectorAll('button')).find(b=>/Switch to (Tom|Jerry)/.test(b.textContent));bar.style.display=switcher&&switcher.textContent.includes('Switch to Jerry')?'none':'flex';const pad=Array.from(navigator.getGamepads?.()||[]).find(Boolean);const l=!!pad?.buttons[14]?.pressed,r=!!pad?.buttons[15]?.pressed;if(l&&!left)select(selected-1);if(r&&!right)select(selected+1);left=l;right=r;},100);
+})();
+</script>
 </body>
 </html>
