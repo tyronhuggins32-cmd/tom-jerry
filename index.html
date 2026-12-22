@@ -209,7 +209,7 @@ B('sink basin',-4.7,.97,-4.55,.55,.025,.4,mat(0x829da3));
  const panRivet1=new THREE.Mesh(new THREE.SphereGeometry(.025,12,8),panHighlight);panRivet1.position.set(.12,.055,-.075);pan.add(panRivet1);
  const panRivet2=panRivet1.clone();panRivet2.position.z=.075;pan.add(panRivet2);
  pan.position.set(-5.7,.53,-4.54);pan.rotation.set(0,Math.PI/2,0);pan.scale.setScalar(.43);
- pan.visible=false;let panState='stored',panVelocity=new THREE.Vector3(),panSpin=new THREE.Vector3(),panAttackUntil=0,panThrowAt=0;
+ pan.visible=false;let panState='stored',panVelocity=new THREE.Vector3(),panSpin=new THREE.Vector3(),panAttackUntil=0,panAttackStart=0,panAttackDuration=680,panThrowAt=0;
  let panSwipeActive=false;
  upholstered('fridge',-1.0,.9,-4.45,.78,1.8,.85,ivory);B('fridge handle',-1.25,1.05,-3.99,.045,.35,.05,gold);
 upholstered('oven',-2.6,.46,-4.55,.7,.92,.65,ivory);B('oven glass',-2.6,.45,-4.2,.52,.38,.03,darkWood);
@@ -368,7 +368,7 @@ function makeTom(){
  skullGeo.computeVertexNormals();const skull=new THREE.Mesh(skullGeo,fur);skull.castShadow=true;head.add(skull);
  function patch(points,material,depth=.035){const sh=new THREE.Shape();sh.moveTo(...points[0]);for(const p of points.slice(1))sh.lineTo(...p);sh.closePath();const mesh=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth,bevelEnabled:true,bevelSize:.025,bevelThickness:.025,bevelSegments:3,steps:1}),material);head.add(mesh);return mesh;}
  function line(points,r,material){const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p))),20,r,8,false),material);head.add(m);return m;}
- const eyes=[];
+ const eyes=[],brows=[];
  for(const side of [-1,1]){
  const ear=patch([[side*.26,.29],[side*.42,.52],[side*.85,.67],[side*.69,.33],[side*.65,.12],[side*.42,.13]],fur,.12);ear.position.z=-.12;
  const inner=patch([[side*.43,.29],[side*.74,.58],[side*.60,.30],[side*.57,.18],[side*.46,.18]],innerEar,.018);inner.position.z=.025;
@@ -378,11 +378,12 @@ function makeTom(){
  spherePart(eye,-side*.055,-.045,.055,.065,.12,.024,iris);
  spherePart(eye,-side*.064,-.055,.076,.027,.085,.012,black);
  line([[side*.055,.23,.43],[side*.19,.30,.43],[side*.35,.25,.36]],.036,black);
+ const brow=spherePart(head,side*.205,.30,.438,.16,.024,.025,furDark);brow.rotation.z=side*-.2;brows.push(brow);
  spherePart(head,side*.18,-.19,.36,.22,.13,.13,whiteFur);
  for(let i=0;i<3;i++)line([[side*.25,-.18-i*.04,.46],[side*.49,-.17-i*.055,.43],[side*.76,-.12-i*.12,.33]],.005,whiskerMat);
  }
  spherePart(head,0,-.32,.30,.26,.17,.14,whiteFur);
- spherePart(head,0,-.29,.421,.19,.125,.028,black);
+ const attackMouth=spherePart(head,0,-.29,.421,.19,.125,.028,black);
  spherePart(head,0,-.35,.45,.12,.053,.018,mat(0xf15b39));
  spherePart(head,0,-.13,.51,.086,.059,.052,noseMat);
  spherePart(head,-.023,-.11,.55,.018,.009,.007,whiteFur);
@@ -406,8 +407,9 @@ function makeTom(){
   spherePart(fore,0,-.435,.045,.155,.12,.16,whiteFur);
   // Raised knuckle pads catch light and make the glove fingers visibly separate.
   for(let kn=-1;kn<=1;kn++)spherePart(fore,kn*.082,-.485,.192,.043,.032,.022,whiteFur);
+  const fingers=[];
   for(let k=-1;k<=1;k++){
-   const finger=spherePart(fore,k*.082,-.51,.145,.047,.108,.057,whiteFur);
+   const finger=spherePart(fore,k*.082,-.51,.145,.047,.108,.057,whiteFur);fingers.push(finger);
    finger.rotation.z=-k*.12;
    const claw=new THREE.Mesh(new THREE.ConeGeometry(.018,.075,10),mat(0xe7e4dc,.34));
    claw.position.set(k*.082,-.625,.19);claw.rotation.x=Math.PI/2;claw.castShadow=true;fore.add(claw);
@@ -417,7 +419,7 @@ function makeTom(){
   // Fine glove creases and a soft central palm pad make the hands read clearly at game scale.
   for(let crease=-1;crease<=1;crease++){const line=new THREE.Mesh(new THREE.TorusGeometry(.025,.006,5,12),mat(0xc8cbd0,.9));line.position.set(crease*.045,-.49,.197);line.rotation.x=Math.PI/2;fore.add(line);}
   const cuff=new THREE.Mesh(new THREE.TorusGeometry(.073,.018,8,18),furDark);cuff.position.set(0,-.015,0);cuff.rotation.x=Math.PI/2;fore.add(cuff);
-  arms.push({arm,elbow,fore,side});
+  arms.push({arm,elbow,fore,side,fingers,thumb});
   const leg=new THREE.Group();leg.position.set(side*.17,-.40,0);torso.add(leg);
   const thigh=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.34,7,12),fur);thigh.position.y=-.18;thigh.castShadow=true;thigh.receiveShadow=true;leg.add(thigh);
    const hipCap=spherePart(leg,0,-.035,.015,.12,.13,.12,fur);
@@ -486,7 +488,7 @@ function makeTom(){
   const edge=new THREE.Mesh(o.geometry,tomInk);edge.name="Tom cartoon ink outline";edge.scale.setScalar(1.028);edge.userData.tomOutline=true;o.add(edge);
  });
  // Slightly rounded, consistent highlights make the face, paws and body read as one cartoon design.
- g.userData={head,neck,eyes,arms,legs,tailRoot,torso,blinkAt:2.1,blinkDuration:0,lastBlinkTime:0,step:0,walkBlend:0,runBlend:0,walkPhase:0,lastAnimTime:0,limbLag:0};
+ g.userData={head,neck,eyes,brows,attackBrows:brows,attackMouth,arms,legs,tailRoot,torso,blinkAt:2.1,blinkDuration:0,lastBlinkTime:0,step:0,walkBlend:0,runBlend:0,walkPhase:0,lastAnimTime:0,limbLag:0};
  return g;
 }
 function animateTom(tom,time,speed,forceRun=false){
@@ -547,6 +549,7 @@ function animateTom(tom,time,speed,forceRun=false){
  for(const eye of d.eyes)eye.scale.y=blink;
 }
 const tom=makeTom();tom.scale.setScalar(.205);
+const {PAN_ATTACKS,animatePanAttack}=await import('./models/tom-pan-animations.js?v=59');
  // Raise Tom's model origin by the paw depth so his toes meet the floor plane.
  const TOM_FOOT_CLEARANCE=.058;
  tom.position.set(-1,-.006,2);
@@ -629,7 +632,7 @@ function updateLungeButton(){if(player===tom)runButton.textContent='HOLD SPRINT'
  function closeArmory(equip){if(equip){panState=armoryChoice==='pan'?'held':'stored';pan.visible=panState==='held';panVelocity.set(0,0,0);syncPanButtons();}armoryOpen=false;armoryStart=0;armoryUI.style.display='none';panCabinetClosing=true;}
  armoryButton.onclick=openArmory;document.getElementById('armoryBack').onclick=()=>closeArmory(false);document.getElementById('armoryNone').onclick=()=>chooseArmory('none');document.getElementById('armoryPan').onclick=()=>chooseArmory('pan');document.getElementById('armoryEquip').onclick=()=>closeArmory(true);addEventListener('keydown',e=>{if(e.code==='KeyF')openArmory();});
  function syncPanButtons(){const show=player===tom&&panState==='held';panSwipeButton.style.display=show?'block':'none';panThrowButton.style.display=show?'block':'none';}
- let tomLock=false,tomLockHeld=false;const lockBadge=document.createElement('div');lockBadge.textContent='◎ JERRY';Object.assign(lockBadge.style,{position:'fixed',display:'none',pointerEvents:'none',color:'#ffd16b',font:'bold 14px system-ui',textShadow:'0 1px 4px #000',zIndex:30,transform:'translate(-50%,-100%)'});document.body.appendChild(lockBadge);function toggleTomLock(){tomLock=player===tom&&jerry.visible&&tom.position.distanceTo(jerry.position)<1.6&&!tomLock;}addEventListener('keydown',e=>{if(e.code==='KeyQ'&&!e.repeat)toggleTomLock();});let panAttackStyle=-1;function panSwipe(){if(player!==tom||panState!=='held'||performance.now()<panAttackUntil)return;panAttackStyle=(panAttackStyle+1)%8;panAttackUntil=performance.now()+680;panSwipeActive=true;cartoonSfx('mallet');}
+ let tomLock=false,tomLockHeld=false;const lockBadge=document.createElement('div');lockBadge.textContent='◎ JERRY';Object.assign(lockBadge.style,{position:'fixed',display:'none',pointerEvents:'none',color:'#ffd16b',font:'bold 14px system-ui',textShadow:'0 1px 4px #000',zIndex:30,transform:'translate(-50%,-100%)'});document.body.appendChild(lockBadge);function toggleTomLock(){tomLock=player===tom&&jerry.visible&&tom.position.distanceTo(jerry.position)<1.6&&!tomLock;}addEventListener('keydown',e=>{if(e.code==='KeyQ'&&!e.repeat)toggleTomLock();});let panAttackStyle=-1;function panSwipe(){if(player!==tom||panState!=='held'||performance.now()<panAttackUntil)return;panAttackStyle=(panAttackStyle+1)%8;panAttackStart=performance.now();panAttackDuration=PAN_ATTACKS[panAttackStyle].duration;panAttackUntil=panAttackStart+panAttackDuration;panSwipeActive=true;cartoonSfx('mallet');}
  function throwPan(){if(player!==tom||panState!=='held')return;panState='air';pan.position.copy(tom.position);pan.position.y+=.92;pan.position.add(new THREE.Vector3(Math.sin(tom.rotation.y),0,Math.cos(tom.rotation.y)).multiplyScalar(.48));panVelocity.set(Math.sin(tom.rotation.y)*5.1,3.0,Math.cos(tom.rotation.y)*5.1);panSpin.set(8,11,13);cartoonSfx('spring');syncPanButtons();}
  panSwipeButton.addEventListener('pointerdown',e=>{e.preventDefault();panSwipe();});
  panThrowButton.addEventListener('pointerdown',e=>{e.preventDefault();throwPan();});
@@ -952,6 +955,15 @@ const soundToggle=document.createElement('button');soundToggle.textContent='Soun
 function animate(now){
  requestAnimationFrame(animate);
  const dt=Math.min(clock.getDelta(),.04);
+ if(window.__panQA?.demo){
+   const qa=window.__panQA;
+   tom.visible=true;pan.visible=true;
+   tom.position.set(-1,-.006,2);tom.rotation.y=0;
+   animateTom(tom,now*.001,0,false);
+   animatePanAttack(THREE,tom,pan,scene,qa.index,qa.progress,qa.progress<1,now*.001,true);
+   camera.position.set(-.62,.47,2.83);camera.lookAt(-1,.25,2);camera.updateProjectionMatrix();
+   renderer.render(scene,camera);return;
+ }
  // Camera-relative input feeds damped velocity for smooth acceleration and stopping.
  camera.getWorldDirection(forward);forward.y=0;forward.normalize();
  right.crossVectors(forward,new THREE.Vector3(0,1,0)).normalize();
@@ -1088,24 +1100,12 @@ function animate(now){
  if(player!==tom||!jerry.visible||tom.position.distanceTo(jerry.position)>2.1||Math.abs(tom.position.y-jerry.position.y)>.45)tomLock=false;
  if(tomLock){const angle=Math.atan2(jerry.position.x-tom.position.x,jerry.position.z-tom.position.z);tom.rotation.y+=Math.atan2(Math.sin(angle-tom.rotation.y),Math.cos(angle-tom.rotation.y))*(1-Math.exp(-18*dt));const q=jerry.position.clone();q.y+=.23;q.project(camera);lockBadge.style.display=q.z<1?'block':'none';lockBadge.style.left=(q.x+1)*innerWidth/2+'px';lockBadge.style.top=(1-q.y)*innerHeight/2+'px';}else lockBadge.style.display='none';
  if(panState==='held'){
- const rig=tom.userData,arm=rig.arms[0],active=panAttackUntil>now,t=active?1-(panAttackUntil-now)/680:0;
- // Eight distinct keyed cartoon silhouettes: ready, anticipation, swing, follow-through, recovery.
- const ready=[-.48,.25,.65,-.55,0,0];
- const attacks=[
- [[-.35,-1.15,1.1,-.2,-.65,.15],[-.65,1.35,.25,-.9,.75,-.12],[-.35,1.6,.5,-.5,.85,-.15]],
- [[-2.5,.25,1.15,-.25,-.15,-.12],[.75,.12,.2,-1.3,.1,.24],[1.05,.35,.4,-.8,.15,.28]],
- [[-.55,1.35,.9,.4,.7,-.12],[-.6,-1.2,.25,-.65,-.65,.12],[-.2,-1.45,.45,-.4,-.8,.15]],
- [[.65,.4,1.1,.2,-.25,.18],[-2.15,.5,.25,-.7,.3,-.18],[-2.4,.65,.55,-.3,.4,-.2]],
- [[-1.8,-.8,1.2,.35,-.6,-.1],[.55,1.1,.25,-1.1,.6,.2],[.8,1.35,.4,-.8,.7,.22]],
- [[-.15,.85,1.3,.1,-.3,.1],[-1.35,.1,.15,-.8,.35,-.08],[-1.55,.15,.4,-.6,.4,-.1]],
- [[-2.1,1.0,1.15,.4,.65,-.15],[-.15,-1.35,.2,-1.2,-.7,.18],[.15,-1.5,.5,-.8,-.8,.2]],
- [[.3,-.7,1.25,.3,-.5,.12],[-1.75,1.2,.2,-.9,.7,-.15],[-1.9,1.45,.45,-.5,.8,-.18]]
- ];
- const keys=[ready,...attacks[Math.max(0,panAttackStyle)],ready],times=[0,.28,.48,.70,1];let pose=ready;
- if(active){let i=0;while(i<3&&t>times[i+1])i++;let u=THREE.MathUtils.clamp((t-times[i])/(times[i+1]-times[i]),0,1);u=u*u*(3-2*u);pose=keys[i].map((v,k)=>THREE.MathUtils.lerp(v,keys[i+1][k],u));}
- const [pitch,roll,bend,wrist,twist,lean]=pose;arm.arm.rotation.x=pitch;arm.arm.rotation.z=roll;arm.elbow.rotation.x=bend;arm.fore.rotation.x=wrist;rig.torso.rotation.y=twist;rig.torso.rotation.z=lean;rig.neck.rotation.y=-twist*.35;
- if(active){rig.arms[1].arm.rotation.x=-.3-Math.abs(twist)*.65;rig.arms[1].arm.rotation.z=-.3-Math.abs(lean)*2;}
- const paw=arm.fore;paw.updateWorldMatrix(true,false);const hand=paw.localToWorld(new THREE.Vector3(0,-.49,.12));pan.quaternion.copy(paw.getWorldQuaternion(new THREE.Quaternion())).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(.12,0,Math.PI)));pan.position.copy(hand).sub(new THREE.Vector3(.65,.015,0).multiplyScalar(.43).applyQuaternion(pan.quaternion));
+   const attacking=panAttackUntil>now;
+   const progress=attacking?THREE.MathUtils.clamp((now-panAttackStart)/panAttackDuration,0,1):1;
+   animatePanAttack(THREE,tom,pan,scene,Math.max(0,panAttackStyle),progress,attacking,now*.001,true);
+   if(!attacking)panSwipeActive=false;
+ }else{
+   animatePanAttack(THREE,tom,pan,scene,0,1,false,now*.001,false);
  }
  syncPanButtons();
  if(player!==tom)syncPanButtons();
@@ -1120,6 +1120,17 @@ function animate(now){
  updateHealth();
  cartoonMallet(now,pad);camera.updateMatrixWorld();updateRoomTitle(now);updateStagger(now);
  renderer.render(scene,camera);
+}
+if(new URLSearchParams(location.search).has('qa-pan-59')){
+ window.__panQA={
+  demo:false,index:0,progress:0,
+  start(){this.demo=true;panState='held';pan.visible=true;player=tom;},
+  pose(index,progress){this.index=index;this.progress=progress;},
+  stop(){this.demo=false;panState='stored';pan.visible=false;},
+  attacks:PAN_ATTACKS.map(a=>({name:a.name,duration:a.duration})),
+  snapshot(){return {name:PAN_ATTACKS[this.index].name,progress:this.progress,panVisible:pan.visible,gameCanvas:!!renderer.domElement,
+   gripped:pan.position.distanceTo(tom.position)<2,position:[pan.position.x,pan.position.y,pan.position.z]};}
+ };
 }
 requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))});
