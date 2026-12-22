@@ -1,6 +1,5 @@
 // V64: Jerry's completely rebuilt squash-and-stretch cartoon mallet.
 // Designed around a hand grip at the local origin. Head is offset +Y.
-export const MALLET_GRIP=new Object().constructor(); // Coordinate convention documented below.
 export function createCartoonMallet(THREE){
  const root=new THREE.Group();root.name="Jerry | V64 oversized toy mallet";
  const toon=(c)=>new THREE.MeshToonMaterial({color:c,roughness:.87});
