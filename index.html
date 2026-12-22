@@ -566,7 +566,7 @@ const {PAN_ATTACKS,animatePanAttack}=await import('./models/tom-pan-animations.j
  const TOM_FOOT_CLEARANCE=.058;
  tom.position.set(-1,-.006,2);
 // Detailed, game-ready Jerry model with independent limb pivots.
-const {createJerryModel,animateJerry}=await import("./models/jerry-model.js?v=climb57");
+const {createJerryModel,animateJerry}=await import("./models/jerry-model.js?v=65");
 function makeJerry(){const model=createJerryModel(THREE);scene.add(model);return model;}
 const jerry=makeJerry();jerry.position.set(-6.1,0,3.15);jerry.scale.setScalar(.075);
 // A soft shadow contact plane under the characters.
@@ -760,13 +760,13 @@ function mobilityUpdate(now,pad){const nearby=nearbyRoomSwitch();switchPrompt.st
  if(eat&&!interactHeld)eatMobilityCheese();if(sw&&!mobilityUpdate.sw)useRoomSwitch();interactHeld=eat;mobilityUpdate.sw=sw;
  const slot=document.querySelector('#jerryHotbar button');if(slot){slot.textContent=cheeseStock?'🧀 '+cheeseStock:'·';slot.onclick=eatMobilityCheese;}
 }
-let parkourMove=null,parkourLanding=0;let climbBase=0,climbHeight=0,climbExhausted=false,climbFall=0,climbMantle=null;
+let parkourMove=null,parkourLanding=0,jumpV=0,jumpAir=false,jumpAge=0,jumpKind=0,jumpLatch=false,jumpLand=0;let climbBase=0,climbHeight=0,climbExhausted=false,climbFall=0,climbMantle=null;
 function furnitureSupport(p,floor){let top=floor;for(const c of colliders){if(c.maxY<=p.y+.065&&c.maxY>top&&p.x>c.minX-.018&&p.x<c.maxX+.018&&p.z>c.minZ-.018&&p.z<c.maxZ+.018)top=c.maxY;}return top;}
 let sofaBounceV=0,sofaBounceHeld=false;
-function settleJerry(dt,floor){const p=jerry.position;if(climbSide||climbMantle||parkourMove)return;const top=furnitureSupport(p,floor);if(sofaBounceV>0){p.y+=sofaBounceV*dt;sofaBounceV-=dt*5;return;}if(p.y>top+.005){climbFall+=dt*5;p.y=Math.max(top,p.y-climbFall*dt);}else{p.y=top;climbFall=0;}}
+function settleJerry(dt,floor){const p=jerry.position;if(climbSide||climbMantle||parkourMove)return;const top=furnitureSupport(p,floor);if(jumpAir){jumpAge+=dt;jumpV-=6.8*dt;p.y+=jumpV*dt;if(jumpV<=0&&p.y<=top){p.y=top;jumpAir=false;jumpV=0;jumpLand=.18;climbFall=0;cartoonSfx('land');}return;}if(sofaBounceV>0){p.y+=sofaBounceV*dt;sofaBounceV-=dt*5;return;}if(p.y>top+.005){climbFall+=dt*5;p.y=Math.max(top,p.y-climbFall*dt);}else{p.y=top;climbFall=0;}}
 function mobilityClimb(dt,pad,px,py,speed){
  const held=player===jerry&&(xHeld||!!pad?.buttons[0]?.pressed);
- if(player!==jerry){parkourMove=null;climbSide=null;climbMantle=null;return;}
+ const pressed=held&&!jumpLatch;jumpLatch=held;jumpLand=Math.max(0,jumpLand-dt);if(player!==jerry){parkourMove=null;climbSide=null;climbMantle=null;jumpAir=false;jumpV=0;return;}if(jumpAir)return;
  if(parkourMove){const m=parkourMove;m.t=Math.min(1,m.t+dt/m.duration);const u=m.t*m.t*(3-2*m.t);jerry.position.lerpVectors(m.from,m.to,u);jerry.position.y+=Math.sin(Math.PI*m.t)*m.arc;jerry.userData.parkourPose=m.pose;jerry.userData.parkourProgress=m.t;velocity.set(0,0,0);if(m.t>=1){parkourMove=null;if(m.grab){cartoonSfx('grab');climbSide=m.grab;climbBase=jerry.position.y;climbY=0;climbHeight=m.grab.c.maxY;}else{cartoonSfx('land');parkourLanding=.22;climbExhausted=true;}}return;}
  parkourLanding=Math.max(0,parkourLanding-dt);
  if(climbMantle){const m=climbMantle;m.t=Math.min(1,m.t+dt*2.4);jerry.userData.mantleProgress=m.t;const u=m.t*m.t*(3-2*m.t);jerry.position.lerpVectors(m.from,m.to,u);jerry.position.y+=Math.sin(Math.PI*u)*.045;velocity.set(0,0,0);if(m.t>=1){climbMantle=null;climbSide=null;climbExhausted=true;}return;}
@@ -775,16 +775,16 @@ function mobilityClimb(dt,pad,px,py,speed){
  if(!climbSide&&climbTime<6){
  const candidates=[];
  for(const c of colliders){if(c.maxY-p.y<.09||c.minY>p.y+.15)continue;
- const x=THREE.MathUtils.clamp(p.x,c.minX,c.maxX),z=THREE.MathUtils.clamp(p.z,c.minZ,c.maxZ),d=Math.hypot(p.x-x,p.z-z);if(d>.65||/stair|handle|trim|piping|knob/.test(c.mesh.name.toLowerCase()))continue;
+ const x=THREE.MathUtils.clamp(p.x,c.minX,c.maxX),z=THREE.MathUtils.clamp(p.z,c.minZ,c.maxZ),d=Math.hypot(p.x-x,p.z-z);if(d>.22||/stair|handle|trim|piping|knob/.test(c.mesh.name.toLowerCase()))continue;
  const faces=[['x',c.minX,-1],['x',c.maxX,1],['z',c.minZ,-1],['z',c.maxZ,1]].sort((a,b)=>Math.abs(p[a[0]]-a[1])-Math.abs(p[b[0]]-b[1]));
  const [axis,value,sign]=faces[0],name=c.mesh.name.toLowerCase(),width=Math.min(c.maxX-c.minX,c.maxZ-c.minZ);
  const style=/sofa|couch|cushion|bed/.test(name)?2:/leg|post/.test(name)||width<.16?1:/sphere|round|cylinder|soft prop/.test(name)?3:/shelf|cabinet|table|counter/.test(name)?4:/stair|rail/.test(name)?5:0;
- const toward=new THREE.Vector3(x-p.x,0,z-p.z);candidates.push({axis,value,sign,c,style,d});
+ const toward=new THREE.Vector3(x-p.x,0,z-p.z);if(d>.075&&(speed<.08||toward.dot(velocity)<=0))continue;candidates.push({axis,value,sign,c,style,d});
  }
  candidates.sort((a,b)=>a.d-b.d);climbSide=candidates[0]||null;
  if(climbSide){const q=climbSide,c=q.c,axis=q.axis,other=axis==='x'?'z':'x',height=c.maxY-p.y,depth=axis==='x'?c.maxX-c.minX:c.maxZ-c.minZ;const target=p.clone();target[axis]=q.value+q.sign*.045;target[other]=THREE.MathUtils.clamp(p[other],other==='x'?c.minX:c.minZ,other==='x'?c.maxX:c.maxZ);jerry.rotation.y=axis==='x'?-q.sign*Math.PI/2:q.sign>0?Math.PI:0;jerry.userData.climbStyle=q.style;if(q.d<=.10){climbBase=p.y;climbY=0;climbHeight=c.maxY;cartoonSfx('grab');}else{let pose=0,grab=q,arc=.09,duration=.28;if(height<.24){pose=height<.12?1:speed>.9?3:2;target[axis]=q.value-q.sign*Math.min(depth*.5,.13);target.y=c.maxY+.006;grab=null;arc=.12;duration=.34;}else if(height<.42&&depth<.24&&speed>.7){pose=4;target[axis]=q.value-q.sign*(depth+.08);target.y=p.y;grab=null;arc=height+.10;duration=.48;}else{pose=q.style===1?5:q.style===2?6:q.style===4?7:q.style===3?8:0;target.y=p.y+Math.min(.12,height*.3);}parkourMove={from:p.clone(),to:target,t:0,duration,arc,pose,grab};climbSide=null;cartoonSfx('hop');return;}}
  }
- if(!climbSide)return;
+ if(!climbSide){if(pressed&&!sofaBounceV&&Math.abs(p.y-furnitureSupport(p,upstairs?upperY:0))<.025){jumpAir=true;jumpAge=0;jumpKind=speed>.75?2:speed>.08?1:0;jumpV=jumpKind===2?1.65:1.48;climbFall=0;cartoonSfx('hop');}return;}
  climbTime+=dt;if(!cheesePower&&climbTime>6){climbSide=null;climbExhausted=true;return;}
  const {axis,value,sign,c}=climbSide,otherAxis=axis==='x'?'z':'x';
  climbY=THREE.MathUtils.clamp(climbY+(Math.abs(py)<.15?1:-py)*dt*(cheesePower?1.5:.85),0,Math.max(0,climbHeight-climbBase));
@@ -1158,7 +1158,7 @@ function animate(now){
  if(wantStair&&!wasStair&&!fromBottom&&!fromTop){player.position.x=previousPosition.x<stairX?stairX-stairHalf-stairRadius:stairX+stairHalf+stairRadius;velocity.x=0;}
  if(wasStair&&player.position.z>stairEnd&&player.position.z<stairStart){player.position.x=THREE.MathUtils.clamp(player.position.x,stairX-stairHalf+stairRadius,stairX+stairHalf-stairRadius);}
  const onStair=stairInside(player.position);
- if(onStair){const progress=THREE.MathUtils.clamp((stairStart-player.position.z)/4.6,0,1);player.position.y=progress*upperY;}
+ if(onStair&&!jumpAir){const progress=THREE.MathUtils.clamp((stairStart-player.position.z)/4.6,0,1);player.position.y=progress*upperY;}
  else{if(wasStair){if(player.position.z<=stairEnd)upstairs=true;else if(player.position.z>=stairStart)upstairs=false;}
  if(upstairs){if(player===jerry)settleJerry(dt,upperY);else player.position.y=upperY;}
  else if(player===jerry)settleJerry(dt,0);else player.position.y=0;}
@@ -1203,7 +1203,7 @@ function animate(now){
    c.mesh.rotation.x=c.baseRotation.x+Math.cos(now*.02+c.phase)*amount*.07;
   }
  }
- if(player===jerry){if(parkourLanding>0){jerry.userData.parkourPose=9;jerry.userData.parkourProgress=1-parkourLanding/.22;}const ground=player.position.y;animateJerry(jerry,now*.001,parkourMove?"parkour":parkourLanding>0?"parkourLand":climbMantle?"mantle":climbSide?"climb":sprinting&&speed>.12?"run":speed>.025?"walk":"idle",0,climbMantle?1.2:climbSide?Math.max(.65,Math.hypot(px,py)*.9):speed);jerry.position.y+=ground;}else if(!mpActive){const ground=jerry.position.y;animateJerry(jerry,now*.001,"idle");jerry.position.y=ground;}
+ if(player===jerry){jerry.userData.jumpAge=jumpAge;jerry.userData.jumpKind=jumpKind;jerry.userData.jumpVelocity=jumpV;jerry.userData.jumpLanding=jumpLand;if(parkourLanding>0){jerry.userData.parkourPose=9;jerry.userData.parkourProgress=1-parkourLanding/.22;}const ground=player.position.y;animateJerry(jerry,now*.001,jumpAir?"jump":jumpLand>0?"jumpLand":parkourMove?"parkour":parkourLanding>0?"parkourLand":climbMantle?"mantle":climbSide?"climb":sprinting&&speed>.12?"run":speed>.025?"walk":"idle",0,climbMantle?1.2:climbSide?Math.max(.65,Math.hypot(px,py)*.9):speed);jerry.position.y+=ground;}else if(!mpActive){const ground=jerry.position.y;animateJerry(jerry,now*.001,"idle");jerry.position.y=ground;}
  if(player===tom||!mpActive)animateTom(tom,now*.001,player===tom?speed:0,player===tom&&runHeld);
  const lockPressed=!!pad?.buttons[11]?.pressed;if(lockPressed&&!tomLockHeld)toggleTomLock();tomLockHeld=lockPressed;
  if(player!==tom||!jerry.visible||tom.position.distanceTo(jerry.position)>2.1||Math.abs(tom.position.y-jerry.position.y)>.45)tomLock=false;
@@ -1227,7 +1227,7 @@ function animate(now){
  updateFollowCamera(dt,now,speed);
  tomShadow.position.set(tom.position.x,.003,tom.position.z);jerryShadow.position.set(jerry.position.x,.003,jerry.position.z);
  updateHealth();
- cartoonMallet(now,pad);const malletProgress=Math.max(0,Math.min(1,(now-malletAttackStart)/malletAttackDuration));const malletActive=player===jerry&&heldMallet.visible&&now<malletSwing&&malletAttackIndex>=0;applyJerryMalletPose(jerry,malletAttackIndex,malletProgress,malletActive);orientJerryMallet(malletAttackIndex,malletProgress,malletActive);camera.updateMatrixWorld();updateRoomTitle(now);updateStagger(now);
+ cartoonMallet(now,pad);const malletProgress=Math.max(0,Math.min(1,(now-malletAttackStart)/malletAttackDuration));const malletActive=player===jerry&&!jumpAir&&jumpLand<=0&&heldMallet.visible&&now<malletSwing&&malletAttackIndex>=0;applyJerryMalletPose(jerry,malletAttackIndex,malletProgress,malletActive);orientJerryMallet(malletAttackIndex,malletProgress,malletActive);camera.updateMatrixWorld();updateRoomTitle(now);updateStagger(now);
  renderer.render(scene,camera);
 }
 if(new URLSearchParams(location.search).has('qa-pan-59')){
