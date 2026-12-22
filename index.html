@@ -848,12 +848,32 @@ wb('matchbox stash',1.25,.07,.78,.35,.14,.28,red);
 wb('matchbox label',1.25,.145,.78,.30,.012,.23,ivory);
 for(let j=0;j<5;j++)wb('salvaged books',-.6+j*.06,.07,1.03,.045,.14,.18,j%2?red:green);
 const denMallet=new THREE.Group();denMallet.position.set(pocketX+1.48,.06,.78);wallWorld.add(denMallet);
-// Rounded vintage cartoon toy mallet, with turned handle and painted end caps.
-const malletWood=mat(0xc88b48),malletTrim=mat(0x754328),malletPaint=mat(0xb84432);
-cylinder(denMallet,0,.065,0,.013,.018,.13,malletWood,20);
-sphere(denMallet,0,.007,0,.023,.018,.023,malletTrim);
-const malletHead=cylinder(denMallet,0,.135,0,.042,.042,.12,malletWood,32);malletHead.rotation.z=Math.PI/2;for(const side of [-1,1]){sphere(denMallet,side*.067,.135,0,.022,.047,.047,malletPaint);const ring=new THREE.Mesh(new THREE.TorusGeometry(.043,.006,10,32),malletTrim);ring.rotation.y=Math.PI/2;ring.position.set(side*.038,.135,0);denMallet.add(ring);}
-for(const side of [-1,1]){const cap=cylinder(denMallet,side*.063,.135,0,.045,.045,.016,malletPaint,32);cap.rotation.z=Math.PI/2;const band=cylinder(denMallet,side*.045,.135,0,.044,.044,.009,malletTrim,32);band.rotation.z=Math.PI/2;}
+// V60: stylized hand-painted cartoon prop; shared by den and held model.
+{
+ const honey=mat(0xe7aa54),shade=mat(0xa45c2c),redCap=mat(0xd94b38),redEdge=mat(0x92362b),cream=mat(0xffce83);
+ function turned(profile,material,x,y,z,horizontal=false){
+  const mesh=new THREE.Mesh(new THREE.LatheGeometry(profile.map(([r,h])=>new THREE.Vector2(r,h)),40),material);
+  mesh.position.set(x,y,z);if(horizontal)mesh.rotation.z=-Math.PI/2;
+  mesh.castShadow=true;denMallet.add(mesh);return mesh;
+ }
+ turned([[0,0],[.018,0],[.023,.008],[.023,.018],[.016,.031],[.013,.065],[.014,.095],[.019,.119],[.019,.137],[0,.137]],honey,0,0,0);
+ turned([[0,-.072],[.041,-.072],[.052,-.063],[.057,-.047],[.061,0],[.057,.047],[.052,.063],[.041,.072],[0,.072]],honey,0,.135,0,true);
+ for(const side of [-1,1]){
+  const cap=turned([[0,-.014],[.047,-.014],[.058,-.009],[.064,0],[.064,.009],[.058,.018],[.046,.023],[0,.023]],redCap,side*.071,.135,0,true);
+  cap.rotation.z=-side*Math.PI/2;
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(.055,.004,10,40),redEdge);
+  rim.rotation.y=Math.PI/2;rim.position.set(side*.061,.135,0);denMallet.add(rim);
+  const face=new THREE.Mesh(new THREE.TorusGeometry(.034,.0025,8,32),redEdge);
+  face.rotation.y=Math.PI/2;face.position.set(side*.094,.135,0);denMallet.add(face);
+ }
+ // Broad painted wood-grain accents, following the curved barrel.
+ for(let i=0;i<5;i++){
+  const angle=i*Math.PI*2/5;
+  const pts=[];
+  for(let j=0;j<=16;j++){const x=-.044+j*.088/16;const r=.061-.004*Math.pow(x/.044,2);const t=angle+.045*Math.sin(j*.52+i);pts.push(new THREE.Vector3(x,.135+Math.cos(t)*r,Math.sin(t)*r));}
+  const mesh=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),20,.0016,6,false),i===0?cream:shade);denMallet.add(mesh);
+ }
+}
 let malletOwned=false,malletReady=0,malletHeld=false,malletKey=false,malletSwing=0;
 const heldMallet=denMallet.clone();heldMallet.visible=false;const gripHand=jerry.userData.elbows[1].children.find(c=>c.isGroup);(gripHand||jerry.userData.elbows[1]).add(heldMallet);heldMallet.position.set(0,-.07,.045);heldMallet.scale.setScalar(8);heldMallet.rotation.x=Math.PI/2;
 addEventListener('keydown',e=>{if(e.code==='KeyR')malletKey=true;});addEventListener('keyup',e=>{if(e.code==='KeyR')malletKey=false;});
