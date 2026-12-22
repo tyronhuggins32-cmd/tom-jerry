@@ -49,7 +49,7 @@ export function applyJerryMalletPose(root,index,progress,active=true){
  const d=root.userData,p=sampleJerryMalletPose(index,progress);
  const {body,head,arms,elbows,legs,ears,mouthRig,armSurfaces}=d;
  // Deliberately broad outer shoulder sweep avoids prop clipping through Jerry's torso.
- arms[1].rotation.x=p.armX; arms[1].rotation.z=Math.min(-.32,p.armZ);
+ arms[1].rotation.x=p.armX; arms[1].rotation.z=Math.min(-1.05,p.armZ);
  elbows[1].rotation.x=p.elbow;
  arms[0].rotation.x=p.offX;arms[0].rotation.z=p.offZ;
  elbows[0].rotation.x=p.offElbow;
