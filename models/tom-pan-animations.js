@@ -126,7 +126,7 @@ export function animatePanAttack(THREE,tom,pan,scene,index,progress,active,timeS
  if(!d.panSwooshes){
   d.panSwooshes=[];
   for(let i=0;i<3;i++){
-   const mesh=new THREE.Mesh(new THREE.TorusGeometry(.16+i*.036,.013-i*.002,6,36,Math.PI*1.32),
+   const mesh=new THREE.Mesh(new THREE.TorusGeometry(.105+i*.018,.008-i*.0015,6,36,Math.PI*.82),
     new THREE.MeshBasicMaterial({color:i===0?0xfff4c8:0xffc873,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}));
    mesh.name="Tom cartoon swing accent";mesh.renderOrder=24;mesh.visible=false;scene.add(mesh);d.panSwooshes.push(mesh);
   }
@@ -135,11 +135,11 @@ export function animatePanAttack(THREE,tom,pan,scene,index,progress,active,timeS
  const impact=active?Math.max(0,Math.sin(Math.PI*clamp(0,1,(progress-.30)/.39))):0;
  for(let i=0;i<d.panSwooshes.length;i++){
   const arc=d.panSwooshes[i];arc.visible=impact>.08;
-  arc.material.opacity=(.56-i*.13)*impact;
+  arc.material.opacity=(.32-i*.065)*impact;
   arc.position.copy(pan.position);
   arc.position.y+=.035+i*.013;
   arc.quaternion.copy(pan.quaternion);
   arc.rotateX(.6+i*.24);
-  arc.scale.setScalar(1+impact*(.8+i*.13));
+  arc.scale.setScalar(1+impact*(.28+i*.06));
  }
 }
