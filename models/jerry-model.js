@@ -376,7 +376,16 @@ export function animateJerry(root,time,mode="idle",jumpHeight=0,speed=0){
  elbows[1].rotation.x+=([-.85,-1.05,-1.25][carry]+.65*arc-elbows[1].rotation.x)*blend;
  body.rotation.y+=.16*arc;head.rotation.z+=.06*Math.sin(phase);if(carry===2){arms[0].rotation.x+=(-.65-arms[0].rotation.x)*.55;body.rotation.x*=.65;}
  }else st.malletBlend=smooth(st.malletBlend??0,0,12);
-if(mode==="parkour"||mode==="parkourLand"){
+if(mode==="jump"||mode==="jumpLand"){
+ const land=mode==="jumpLand",u=Math.max(0,Math.min(1,land?root.userData.jumpLandingProgress||0:root.userData.jumpProgress||0)),style=root.userData.jumpStyle||0;
+ const keys=land?[[0,.30,-.65,1.05,.76],[.35,.48,-.45,1.25,.72],[1,0,0,0,1]]:[[0,.24,.45,.70,.85],[.16,-.14,-1.65,.20,1.12],[.48,.05,-1.05,.85,1],[.78,.20,-.55,.55,1.02],[1,.30,-.65,1.05,.76]];
+ let j=0;while(j<keys.length-2&&u>keys[j+1][0])j++;const a=keys[j],b=keys[j+1],v=(u-a[0])/(b[0]-a[0]),e=v*v*(3-2*v);const [pitch,arm,knee,stretch]=a.slice(1).map((x,i)=>x+(b[i+1]-x)*e);
+ const blend=land?Math.min(1,(1-u)*3):Math.min(1,.35+u*8);
+ body.rotation.x+=(pitch+style*.12-body.rotation.x)*blend;body.position.y+=(.39-.07*knee-body.position.y)*blend;head.rotation.x=-pitch*.45;
+ body.scale.set(1+(1-stretch)*.45,stretch,1+(1-stretch)*.45);
+ for(let i=0;i<2;i++){const side=i?1:-1,split=style*.18*side*Math.sin(Math.PI*u);arms[i].rotation.x+=(arm+split-arms[i].rotation.x)*blend;arms[i].rotation.z=side*(.24+.30*Math.sin(Math.PI*u));elbows[i].rotation.x=-.35-.25*knee;legs[i].rotation.x=-knee*.65+split;knees[i].rotation.x=knee;ankles[i].rotation.x=-knee*.35;}
+ tailPivot.rotation.x=-.45*Math.sin(Math.PI*u);
+ }else if(mode==="parkour"||mode==="parkourLand"){
  const u=root.userData.parkourProgress||0,k=root.userData.parkourPose||0,w=Math.sin(Math.PI*u),reach=Math.sin(Math.PI*Math.min(1,u*1.5));
  const profiles=[[.20,2.4,.65,.2],[.15,1.2,.8,.35],[.55,1.8,1.1,.4],[.85,1.5,1.3,.65],[1.05,2.0,1.5,.7],[.12,2.6,.8,.1],[.45,2.1,1.2,.55],[.30,2.7,.7,.2],[.70,1.8,1.4,.45],[.45,.8,1.3,.35]];
  const [pitch,arm,knee,spread]=profiles[k];body.rotation.x=pitch*w;body.position.y=.39-.09*w;head.rotation.x=-pitch*.45*w;
