@@ -901,7 +901,25 @@ const denMallet=new THREE.Group();denMallet.position.set(pocketX+1.48,.06,.78);w
 }
 const {JERRY_MALLET_ATTACKS,applyJerryMalletPose}=await import('./models/jerry-mallet-animations.js?v=64');
 let malletOwned=false,malletReady=0,malletHeld=false,malletKey=false,malletSwing=0,malletAttackStart=0,malletAttackIndex=-1,malletAttackDuration=350,malletAttackCount=0;
-const heldMallet=denMallet.clone();heldMallet.visible=false;const gripHand=jerry.userData.elbows[1].children.find(c=>c.isGroup);(gripHand||jerry.userData.elbows[1]).add(heldMallet);heldMallet.position.set(0,-.07,-.17);heldMallet.scale.setScalar(5.6);heldMallet.rotation.set(Math.PI/2,.1,0);
+const heldMallet=denMallet.clone();heldMallet.visible=false;const gripHand=jerry.userData.elbows[1].children.find(c=>c.isGroup);(gripHand||jerry.userData.elbows[1]).add(heldMallet);heldMallet.position.set(0,-.10,.04);heldMallet.scale.setScalar(3.2);heldMallet.rotation.set(0,0,0);
+// Align the handle's grip to Jerry's paw while keeping the barrel clear of his torso.
+function orientJerryMallet(){
+ if(!heldMallet.visible)return;
+ const hand=gripHand||jerry.userData.elbows[1];
+ hand.updateWorldMatrix(true,false);
+ const palm=hand.getWorldPosition(new THREE.Vector3());
+ const body=jerry.userData.body.getWorldPosition(new THREE.Vector3());
+ const outward=palm.clone().sub(body);outward.y=.05;
+ if(outward.lengthSq()<.015)outward.set(1,0,.1).applyQuaternion(jerry.quaternion);
+ outward.normalize();
+ const desired=outward.multiplyScalar(.78).add(new THREE.Vector3(0,.58,.02)).normalize();
+ const parentQuaternion=hand.getWorldQuaternion(new THREE.Quaternion());
+ const worldQuaternion=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),desired);
+ heldMallet.quaternion.copy(parentQuaternion.invert().multiply(worldQuaternion));
+ const gripLocal=new THREE.Vector3(0,.073,0).multiplyScalar(3.2).applyQuaternion(heldMallet.quaternion);
+ heldMallet.position.copy(gripLocal).multiplyScalar(-1);
+ heldMallet.position.z+=.025;
+}
 addEventListener('keydown',e=>{if(e.code==='KeyR')malletKey=true;});addEventListener('keyup',e=>{if(e.code==='KeyR')malletKey=false;});
 const malletNotice=document.createElement('div');Object.assign(malletNotice.style,{position:'fixed',bottom:'90px',left:'50%',transform:'translateX(-50%)',background:'#fff1cf',color:'#38251c',border:'3px solid #38251c',borderRadius:'12px',padding:'6px 12px',font:'bold 13px system-ui',display:'none',zIndex:42});document.body.appendChild(malletNotice);
 let noticeUntil=0;function malletMessage(t){malletNotice.textContent=t;malletNotice.style.display='block';noticeUntil=performance.now()+2200;}
@@ -1056,7 +1074,7 @@ function animate(now){
    wallWorld.visible=false;room.visible=false;tom.visible=false;jerry.visible=true;heldMallet.visible=true;denMallet.visible=false;
    jerry.position.set(0,0,0);jerry.rotation.set(0,0,0);jerry.userData.malletEquipped=true;
    animateJerry(jerry,now*.001,'idle',0,0);
-   applyJerryMalletPose(jerry,qa.index,qa.progress,true);
+   applyJerryMalletPose(jerry,qa.index,qa.progress,true);orientJerryMallet();
    jerry.updateWorldMatrix(true,true);
    camera.position.set(0,1.4,3.4);camera.lookAt(0,1.05,0);camera.updateProjectionMatrix();
    renderer.render(scene,camera);return;
@@ -1215,7 +1233,7 @@ function animate(now){
  updateFollowCamera(dt,now,speed);
  tomShadow.position.set(tom.position.x,.003,tom.position.z);jerryShadow.position.set(jerry.position.x,.003,jerry.position.z);
  updateHealth();
- cartoonMallet(now,pad);applyJerryMalletPose(jerry,malletAttackIndex,Math.max(0,Math.min(1,(now-malletAttackStart)/malletAttackDuration)),player===jerry&&heldMallet.visible&&now<malletSwing&&malletAttackIndex>=0);camera.updateMatrixWorld();updateRoomTitle(now);updateStagger(now);
+ cartoonMallet(now,pad);applyJerryMalletPose(jerry,malletAttackIndex,Math.max(0,Math.min(1,(now-malletAttackStart)/malletAttackDuration)),player===jerry&&heldMallet.visible&&now<malletSwing&&malletAttackIndex>=0);orientJerryMallet();camera.updateMatrixWorld();updateRoomTitle(now);updateStagger(now);
  renderer.render(scene,camera);
 }
 if(new URLSearchParams(location.search).has('qa-pan-59')){
