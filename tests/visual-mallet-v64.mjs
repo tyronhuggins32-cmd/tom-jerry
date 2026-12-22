@@ -29,13 +29,13 @@ try{
     await page.waitForTimeout(120);
     const state=await page.evaluate(()=>window.__malletQA.snapshot());
     assert.equal(state.visible,true);
-    console.log('V64_FRAME '+JSON.stringify({attack:i,progress:p,state}));assert(Number.isFinite(state.headClearance));
-    assert(state.pawDistance<.67,'Prop separated from paw: '+attacks[i].name+' '+p+' '+state.pawDistance);
+    console.log('V64_FRAME '+JSON.stringify({attack:i,progress:p,state}));assert(Number.isFinite(state.headClearance)&&state.headClearance>.055,'Barrel too close to Jerry torso: '+attacks[i].name+' '+p+' '+state.headClearance);
+    assert(state.pawDistance<.014,'Prop separated from paw: '+attacks[i].name+' '+p+' '+state.pawDistance);
     const bytes=await page.screenshot({path:dir+'/attack-'+i+'-'+String(p)+'.png'});
     shots.push({bytes,png:PNG.sync.read(bytes),state});
    }
    const movement=different(shots[0].png,shots[2].png);
-   assert(movement>120,attacks[i].name+' pose not visually distinct between windup and impact');
+   assert(movement>1000,attacks[i].name+' pose not visually distinct between windup and impact');
    metrics.push({name:attacks[i].name,movement,pawDistance:Math.max(...shots.map(x=>x.state.pawDistance)),minClearance:Math.min(...shots.map(x=>x.state.headClearance))});
    screenshots.push(shots[2].bytes);
    console.log('MALLET_ATTACK '+JSON.stringify(metrics.at(-1)));
