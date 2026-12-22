@@ -776,7 +776,7 @@ function mobilityClimb(dt,pad,px,py,speed){
  if(climbMantle){const m=climbMantle;m.t=Math.min(1,m.t+dt*2.4);jerry.userData.mantleProgress=m.t;const u=m.t*m.t*(3-2*m.t);jerry.position.lerpVectors(m.from,m.to,u);jerry.position.y+=Math.sin(Math.PI*u)*.045;velocity.set(0,0,0);if(m.t>=1){climbMantle=null;climbSide=null;climbExhausted=true;}return;}
  if(!held&&!climbSide){jumpInput(false,dt,speed,upstairs?upperY:0);climbSide=null;climbTime=0;climbY=0;climbExhausted=false;jerry.rotation.x=0;return;}if(climbExhausted)return;
  const p=jerry.position;
- if(!climbSide&&climbTime<6){
+ if(!climbSide&&climbTime<6&&!jumpLatch){
  const candidates=[];
  for(const c of colliders){if(c.maxY-p.y<.09||c.minY>p.y+.15)continue;
  const x=THREE.MathUtils.clamp(p.x,c.minX,c.maxX),z=THREE.MathUtils.clamp(p.z,c.minZ,c.maxZ),d=Math.hypot(p.x-x,p.z-z);if(d>.24||/stair|handle|trim|piping|knob/.test(c.mesh.name.toLowerCase()))continue;
@@ -1000,7 +1000,7 @@ function denMenu(mode){if(mode===denMenuMode)return;denMenuMode=mode;denPanel.re
 }
 let inWall=false,wallPortalCooldown=0;
 function enterWall(now,route=0){denRoute=route;cartoonSfx('door');inWall=true;wallPortalCooldown=now+1100;wallWorld.visible=true;room.visible=false;tom.visible=false;jerry.position.set(pocketX-1.35,0,0);velocity.set(0,0,0);focus.copy(jerry.position);focus.y+=.125;roomCurrent='';}
-function leaveWall(now,route=denRoute){denMenu('');cartoonSfx('door');inWall=false;wallPortalCooldown=now+1100;wallWorld.visible=false;room.visible=true;tom.visible=true;jerry.position.set(denRoutes[route].x,denRoutes[route].y,denRoutes[route].z);velocity.set(0,0,0);focus.copy(jerry.position);focus.y+=.125;roomCurrent='';}
+function leaveWall(now,route=denRoute){freeJump=null;jumpLanding=0;denMenu('');cartoonSfx('door');inWall=false;wallPortalCooldown=now+1100;wallWorld.visible=false;room.visible=true;tom.visible=true;jerry.position.set(denRoutes[route].x,denRoutes[route].y,denRoutes[route].z);velocity.set(0,0,0);focus.copy(jerry.position);focus.y+=.125;roomCurrent='';}
 function wallPocketFrame(now,dt,pad){
  denMenu(Math.hypot(jerry.position.x-pocketX-.65,jerry.position.z-.70)<.40?'craft':(jerry.position.x<pocketX-1.15&&Math.abs(jerry.position.z)<.55)||jerry.position.x>pocketX+4.5?'travel':'');
  collectMallet();cartoonMallet(now,pad);
@@ -1163,12 +1163,12 @@ function animate(now){
  if(wantStair&&!wasStair&&!fromBottom&&!fromTop){player.position.x=previousPosition.x<stairX?stairX-stairHalf-stairRadius:stairX+stairHalf+stairRadius;velocity.x=0;}
  if(wasStair&&player.position.z>stairEnd&&player.position.z<stairStart){player.position.x=THREE.MathUtils.clamp(player.position.x,stairX-stairHalf+stairRadius,stairX+stairHalf-stairRadius);}
  const onStair=stairInside(player.position);
- if(onStair){const progress=THREE.MathUtils.clamp((stairStart-player.position.z)/4.6,0,1);player.position.y=progress*upperY;}
+ if(onStair&&!freeJump){const progress=THREE.MathUtils.clamp((stairStart-player.position.z)/4.6,0,1);player.position.y=progress*upperY;}
  else{if(wasStair){if(player.position.z<=stairEnd)upstairs=true;else if(player.position.z>=stairStart)upstairs=false;}
  if(upstairs){if(player===jerry)settleJerry(dt,upperY);else player.position.y=upperY;}
  else if(player===jerry)settleJerry(dt,0);else player.position.y=0;}
  mobilityClimb(dt,pad,px,py,speed);
- const bouncePressed=!!pad?.buttons[0]?.pressed||xHeld;const jp=jerry.position;if(player===jerry&&!climbSide&&!climbMantle&&jp.x>-5.65&&jp.x<-3.75&&jp.z>3.82&&jp.z<4.48&&jp.y>.60&&jp.y<.76&&bouncePressed&&!sofaBounceHeld){sofaBounceV=3.2;climbFall=0;cartoonSfx('spring');}sofaBounceHeld=bouncePressed;
+ const bouncePressed=!!pad?.buttons[0]?.pressed||xHeld;const jp=jerry.position;if(player===jerry&&!climbSide&&!climbMantle&&jp.x>-5.65&&jp.x<-3.75&&jp.z>3.82&&jp.z<4.48&&jp.y>.60&&jp.y<.76&&bouncePressed&&!sofaBounceHeld){freeJump=null;sofaBounceV=3.2;climbFall=0;cartoonSfx('spring');}sofaBounceHeld=bouncePressed;
  if(player===jerry&&now>wallPortalCooldown){const route=denRoutes.findIndex(r=>Math.abs(player.position.y-r.y)<.15&&Math.hypot(player.position.x-r.px,player.position.z-r.pz)<.34);if(route>=0){enterWall(now,route);return;}}
  // Only furniture and movable props deform on contact, then spring back with a soft wobble.
  for(const c of colliders){
