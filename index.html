@@ -860,57 +860,21 @@ wb('matchbox stash',1.25,.07,.78,.35,.14,.28,red);
 wb('matchbox label',1.25,.145,.78,.30,.012,.23,ivory);
 for(let j=0;j<5;j++)wb('salvaged books',-.6+j*.06,.07,1.03,.045,.14,.18,j%2?red:green);
 const denMallet=new THREE.Group();denMallet.position.set(pocketX+1.48,.06,.78);wallWorld.add(denMallet);
-// V64 entirely new squashy toy-shop mallet silhouette: oversized painted barrel,
-// rounded cream striking cushions, decorative brass bands and long candy-striped grip.
-{
- const yellow=mat(0xffbd45),dark=mat(0x8b342b),redPaint=mat(0xe64535),
-  creamRubber=mat(0xffe2a3),goldTrim=mat(0xf9c75f),handle=mat(0x7a443a);
- const add=(geo,m,x,y,z,rotZ=0)=>{
-  const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.z=rotZ;o.castShadow=true;
-  o.receiveShadow=true;denMallet.add(o);return o;
- };
- // One long flared shaft, narrower below the head, with a grip collar and rounded pommel.
- add(new THREE.LatheGeometry([[.022,0],[.028,.014],[.023,.032],[.015,.10],[.016,.165],[.022,.345],[.019,.36]].map(([r,h])=>new THREE.Vector2(r,h)),36),handle,0,0,0);
- add(new THREE.SphereGeometry(.027,24,18),yellow,0,.008,0);
- for(let k=0;k<7;k++){
-  const y=.026+k*.013;
-  add(new THREE.TorusGeometry(.021-k*.0006,.005,8,28),k%2?creamRubber:goldTrim,0,y,0,Math.PI/2);
- }
- add(new THREE.SphereGeometry(.038,24,18),goldTrim,0,.34,0);
- // Barrel is intentionally much larger than the handle, rounded like a 1940s animation prop.
- add(new THREE.CylinderGeometry(.099,.10,.235,48,8),redPaint,0,.37,0,Math.PI/2);
- const barrelCore=add(new THREE.SphereGeometry(1,48,32),redPaint,0,.37,0);
- barrelCore.scale.set(.102,.102,.126);
- for(const side of [-1,1]){
-  add(new THREE.CylinderGeometry(.101,.101,.017,48),goldTrim,side*.119,.37,0,Math.PI/2);
-  const cushion=add(new THREE.SphereGeometry(1,40,24),creamRubber,side*.143,.37,0);
-  cushion.scale.set(.036,.108,.109);
-  const inner=add(new THREE.SphereGeometry(1,32,24),yellow,side*.176,.37,0);
-  inner.scale.set(.008,.063,.063);
- }
- // Broad bright paint stripes and little glints painted along the barrel.
- for(const x of [-.084,.084]){
-  const band=add(new THREE.TorusGeometry(.098,.009,9,48),dark,x,.37,0,0);
-  band.rotation.y=Math.PI/2;
- }
- for(let k=0;k<3;k++){
-  const mark=add(new THREE.SphereGeometry(1,24,16),creamRubber,-.055+k*.052,.457,.046);
-  mark.scale.set(.025,.005,.013);
- }
- denMallet.userData.gripY=.073;
-}
-const {JERRY_MALLET_ATTACKS,applyJerryMalletPose}=await import('./models/jerry-mallet-animations.js?v=64');
+// V64 model is a dedicated sculpted prop, not assembled into the scene piecemeal.
+const {createCartoonMallet}=await import('./models/jerry-mallet-v64.js?v=64b');
+denMallet.add(createCartoonMallet(THREE));
+const {JERRY_MALLET_ATTACKS,applyJerryMalletPose}=await import('./models/jerry-mallet-animations.js?v=64b');
 let malletOwned=false,malletReady=0,malletHeld=false,malletKey=false,malletSwing=0,malletAttackStart=0,malletAttackIndex=-1,malletAttackDuration=350,malletAttackCount=0;
-const heldMallet=denMallet.clone();heldMallet.visible=false;const gripHand=jerry.userData.elbows[1].children.find(c=>c.isGroup);(gripHand||jerry.userData.elbows[1]).add(heldMallet);heldMallet.position.set(0,-.10,.04);heldMallet.scale.setScalar(3.2);heldMallet.rotation.set(0,0,0);
+const heldMallet=denMallet.clone();heldMallet.visible=false;const gripHand=jerry.userData.elbows[1].children.find(c=>c.isGroup);(gripHand||jerry.userData.elbows[1]).add(heldMallet);heldMallet.position.set(0,0,.025);heldMallet.scale.setScalar(1.28);heldMallet.rotation.set(0,0,0);
 // Align the handle's grip to Jerry's paw while keeping the barrel clear of his torso.
 // Distinct anticipation, strike and follow-through barrel arcs, all attached to the paw.
 const malletLiftProfiles=[
- [1.40,1.30,-.34,.48], // overhead swing
- [.27,.18,-.05,.34],  // broad lateral sweep
- [-.25,-.16,1.44,.56], // rising strike
- [.42,1.25,-.27,.30], // spinning windmill
- [1.15,-.20,1.17,.12], // double-hand fake-out
- [1.46,1.48,-.38,.45]  // spring-loaded drop
+ [1.40,1.58,-.08,.53], // sky-high bonk
+ [.25,.12,.06,.37],     // sideways sweep
+ [.55,.31,.03,.43],     // reverse backhand
+ [-.24,-.08,1.43,.56],  // rising upper-bonk
+ [.77,1.05,-.04,.29],  // twisting roundhouse
+ [1.34,1.62,-.10,.48]  // spring-loaded finale
 ];
 const malletTrail=[];
 for(let i=0;i<2;i++){
@@ -940,10 +904,10 @@ function orientJerryMallet(index=-1,progress=0,active=false){
  const parentQuaternion=hand.getWorldQuaternion(new THREE.Quaternion());
  const worldQuaternion=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),desired);
  heldMallet.quaternion.copy(parentQuaternion.invert().multiply(worldQuaternion));
- const gripLocal=new THREE.Vector3(0,.073,0).multiplyScalar(3.2).applyQuaternion(heldMallet.quaternion);
+ const gripLocal=new THREE.Vector3(0,0,0).multiplyScalar(1.28).applyQuaternion(heldMallet.quaternion);
  heldMallet.position.copy(gripLocal).multiplyScalar(-1);
  heldMallet.position.z+=.025;
- const impact=active?Math.max(0,1-Math.abs(t-.71)/.155):0;
+ const impact=active?Math.max(0,1-Math.abs(t-.59)/.18):0;
  for(let i=0;i<malletTrail.length;i++){
   const ring=malletTrail[i];ring.visible=impact>.12;ring.material.opacity=(.48-i*.15)*impact;
   ring.rotation.z=-.85+(index%2?-.45:.3)+t*.55;
@@ -1106,7 +1070,7 @@ function animate(now){
    animateJerry(jerry,now*.001,'idle',0,0);
    applyJerryMalletPose(jerry,qa.index,qa.progress,true);orientJerryMallet(qa.index,qa.progress,true);
    jerry.updateWorldMatrix(true,true);
-   camera.position.set(0,.17,.31);camera.lookAt(0,.085,0);camera.updateProjectionMatrix();
+   camera.position.set(.22,.19,.40);camera.lookAt(0,.09,0);camera.updateProjectionMatrix();
    renderer.render(scene,camera);return;
  }
  // Camera-relative input feeds damped velocity for smooth acceleration and stopping.
@@ -1284,8 +1248,8 @@ if(new URLSearchParams(location.search).has('qa-mallet-64')){
   stop(){this.demo=false;},
   attacks:JERRY_MALLET_ATTACKS.map(a=>({name:a.name,duration:a.duration})),
   snapshot(){jerry.updateWorldMatrix(true,true);const paw=gripHand.getWorldPosition(new THREE.Vector3());
-    const handle=heldMallet.localToWorld(new THREE.Vector3(0,.073,0));
-    const head=heldMallet.localToWorld(new THREE.Vector3(0,.37,0));
+    const handle=heldMallet.localToWorld(new THREE.Vector3(0,0,0));
+    const head=heldMallet.localToWorld(new THREE.Vector3(-.012,.475,0));
     const torso=jerry.userData.body.getWorldPosition(new THREE.Vector3());
     const dist=paw.distanceTo(handle),headClearance=head.distanceTo(torso);
     const bbox=new THREE.Box3().setFromObject(heldMallet);
