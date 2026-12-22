@@ -1070,7 +1070,7 @@ function animate(now){
    animateJerry(jerry,now*.001,'idle',0,0);
    applyJerryMalletPose(jerry,qa.index,qa.progress,true);orientJerryMallet(qa.index,qa.progress,true);
    jerry.updateWorldMatrix(true,true);
-   camera.position.set(1.35,1.45,3.50);camera.lookAt(0,.90,0);camera.updateProjectionMatrix();
+   camera.position.set(.22,.19,.40);camera.lookAt(0,.09,0);camera.updateProjectionMatrix();
    renderer.render(scene,camera);return;
  }
  // Camera-relative input feeds damped velocity for smooth acceleration and stopping.
