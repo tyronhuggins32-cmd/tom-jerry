@@ -1051,6 +1051,16 @@ function animate(now){
    camera.position.set(-.62,.47,2.83);camera.lookAt(-1,.25,2);camera.updateProjectionMatrix();
    renderer.render(scene,camera);return;
  }
+ if(window.__malletQA?.demo){
+   const qa=window.__malletQA;
+   wallWorld.visible=false;room.visible=false;tom.visible=false;jerry.visible=true;heldMallet.visible=true;denMallet.visible=false;
+   jerry.position.set(0,0,0);jerry.rotation.set(0,0,0);jerry.userData.malletEquipped=true;
+   animateJerry(jerry,now*.001,'idle',0,0);
+   applyJerryMalletPose(jerry,qa.index,qa.progress,true);
+   jerry.updateWorldMatrix(true,true);
+   camera.position.set(0,1.4,3.4);camera.lookAt(0,1.05,0);camera.updateProjectionMatrix();
+   renderer.render(scene,camera);return;
+ }
  // Camera-relative input feeds damped velocity for smooth acceleration and stopping.
  camera.getWorldDirection(forward);forward.y=0;forward.normalize();
  right.crossVectors(forward,new THREE.Vector3(0,1,0)).normalize();
@@ -1217,6 +1227,23 @@ if(new URLSearchParams(location.search).has('qa-pan-59')){
   attacks:PAN_ATTACKS.map(a=>({name:a.name,duration:a.duration})),
   snapshot(){return {name:PAN_ATTACKS[this.index].name,progress:this.progress,panVisible:pan.visible,gameCanvas:!!renderer.domElement,
    gripped:pan.position.distanceTo(tom.position)<2,position:[pan.position.x,pan.position.y,pan.position.z]};}
+ };
+}
+if(new URLSearchParams(location.search).has('qa-mallet-64')){
+ window.__malletQA={demo:false,index:0,progress:0,
+  start(){this.demo=true;this.index=0;this.progress=.45;},
+  pose(index,progress){this.index=index;this.progress=progress;},
+  stop(){this.demo=false;},
+  attacks:JERRY_MALLET_ATTACKS.map(a=>({name:a.name,duration:a.duration})),
+  snapshot(){jerry.updateWorldMatrix(true,true);const paw=gripHand.getWorldPosition(new THREE.Vector3());
+    const handle=heldMallet.localToWorld(new THREE.Vector3(0,.073,0));
+    const head=heldMallet.localToWorld(new THREE.Vector3(0,.222,0));
+    const torso=jerry.userData.body.getWorldPosition(new THREE.Vector3());
+    const dist=paw.distanceTo(handle),headClearance=head.distanceTo(torso);
+    const bbox=new THREE.Box3().setFromObject(heldMallet);
+    return {name:JERRY_MALLET_ATTACKS[this.index].name,pawDistance:dist,headClearance,head:[head.x,head.y,head.z],
+      visible:heldMallet.visible,range:[bbox.min.toArray(),bbox.max.toArray()]};
+  }
  };
 }
 requestAnimationFrame(animate);
