@@ -716,7 +716,7 @@ const roomProjection=new THREE.Vector3();
 function updateRoomTitle(now){
  const {x,y,z}=player.position;
  const stair=Math.abs(x-stairX)<.58&&Math.abs(z)<2.3;
- let name=inWall?(x>pocketX+2.76?'Hidden Storage Cavity':x>pocketX+1.72?'Stud Passage':'Secret Mouse Den'):stair?'Staircase':upstairs||y>2.8?(z>0?'Upstairs Hallway':x<-2.45?'Guest Bedroom':x<1.1?'Study':'Upstairs Bedroom'):(z<0?(x<0?'Kitchen':'Dining Room'):(x<0?'Living Room':x<2.5?'Hallway':'Reading Room'));
+ let name=inWall?(x>pocketX+4.4?'Cartoon Attic':x>pocketX+2.76?'Hidden Storage Cavity':x>pocketX+1.72?'Stud Passage':'Secret Mouse Den'):stair?'Staircase':upstairs||y>2.8?(z>0?'Upstairs Hallway':x<-2.45?'Guest Bedroom':x<1.1?'Study':'Upstairs Bedroom'):(z<0?(x<0?'Kitchen':'Dining Room'):(x<0?'Living Room':x<2.5?'Hallway':'Reading Room'));
  if(roomPlayer!==player){roomPlayer=player;roomCurrent='';roomCandidate='';}
  if(name!==roomCandidate){roomCandidate=name;roomSince=now;}
  if(name!==roomCurrent&&now-roomSince>180){roomCurrent=name;roomShown=now;roomTitle.textContent=name;}
@@ -927,17 +927,58 @@ cylinder(wallWorld,pocketX+.87,.28,-.75,.045,.045,.025,gold);
 wb('hidden crate lid',3.7,.28,-.55,.36,.045,.36,woodLight);
 denMallet.position.set(pocketX+3.95,.06,-.55);
 const denLight=new THREE.PointLight(0xffc37b,3,4);denLight.position.set(pocketX,.7,0);wallWorld.add(denLight);
+// V63: miniature home, travel network and cartoon attic.
+const denRoutes=[
+ {name:'Living room',x:-6.55,y:0,z:3.15,px:-6.88,pz:3.15,rot:Math.PI/2},
+ {name:'Kitchen',x:-6.45,y:0,z:-2.15,px:-6.88,pz:-2.15,rot:Math.PI/2},
+ {name:'Dining room',x:4.5,y:0,z:-4.45,px:4.5,pz:-4.88,rot:0},
+ {name:'Reading room',x:2.9,y:0,z:4.42,px:2.9,pz:4.88,rot:Math.PI},
+ {name:'Upstairs study',x:.2,y:2.94,z:-4.42,px:.2,pz:-4.88,rot:0}
+];
+for(const route of denRoutes.slice(1)){
+ const g=new THREE.Group();g.position.set(route.px,route.y+.015,route.pz);g.rotation.y=route.rot;room.add(g);
+ const sh=new THREE.Shape();sh.moveTo(-.095,0);sh.lineTo(.095,0);sh.lineTo(.095,.10);sh.absarc(0,.10,.095,0,Math.PI,false);sh.lineTo(-.095,0);
+ const m=new THREE.Mesh(new THREE.ShapeGeometry(sh),new THREE.MeshBasicMaterial({color:0x30251d,side:THREE.DoubleSide}));g.add(m);
+}
+const denTeal=mat(0x497e76),denGold=mat(0xe3b65d),denRed=mat(0xb94b40);
+for(let i=0;i<9;i++){wb('patchwork rug square',-.30+(i%3)*.20,.018,-.20+Math.floor(i/3)*.20,.19,.012,.19,[denTeal,denGold,denRed][i%3]);}
+for(let i=0;i<7;i++){const x=-1.3+i*.38;sphere(wallWorld,pocketX+x,.72,-1.08,.045,.045,.045,denGold);wb('fairy light wire',x,.77,-1.08,.38,.012,.012,darkWood);}
+wb('crafting bench top',.65,.31,1.0,.78,.07,.31,woodLight);
+for(const x of [.32,.98])for(const z of [.90,1.10])wb('matchstick bench leg',x,.15,z,.045,.30,.045,wood);
+wb('crafting pegboard',.65,.53,1.15,.76,.36,.04,wood);
+for(let i=0;i<5;i++)wb('crafting peg',.39+i*.13,.56,1.10,.022,.022,.08,gold);
+for(let i=0;i<3;i++)wb('crafting supplies',.42+i*.18,.37,1.0,.12,.05,.13,[denRed,denTeal,denGold][i]);
+wb('button stool',.65,.09,.70,.20,.18,.20,denTeal);
+wb('den picture frame',-.95,.53,-1.10,.38,.29,.045,wood);
+wb('den picture',-.95,.53,-1.065,.30,.21,.015,denGold);
+wb('attic floor',6.5,-.04,0,4.2,.08,3.2,woodLight);
+for(const z of [-1.55,1.55])wb('attic plank wall',6.5,.65,z,4.2,1.3,.08,wood);
+wb('attic end wall',8.58,.65,0,.08,1.3,3.2,wood);
+for(let x=4.5;x<8.6;x+=.5){for(const side of [-1,1]){const r=wb('attic sloped rafter',x,1.25,side*.76,.10,1.8,.12,darkWood);r.rotation.x=side*.85;}wb('attic floor seam',x,.003,0,.012,.005,3.1,darkWood);}
+for(let i=0;i<3;i++){const x=5.2+i*1.15;wb('cartoon storage trunk',x,.25,-1.0,.75,.50,.65,[denTeal,denRed,wood][i]);wb('trunk lid',x,.52,-1.0,.80,.10,.69,woodLight);for(const dx of [-.25,.25])wb('trunk brass strap',x+dx,.26,-.665,.06,.48,.025,gold);}
+wb('attic covered furniture',7.8,.38,1.0,.9,.76,.65,ivory);
+for(let i=0;i<5;i++)sphere(wallWorld,pocketX+7.45+i*.17,.73,1.0,.16,.13,.32,ivory);
+const atticLight=new THREE.PointLight(0xffd69a,2.8,5);atticLight.position.set(pocketX+6.5,1.35,0);wallWorld.add(atticLight);
+const denPanel=document.createElement('div');Object.assign(denPanel.style,{position:'fixed',right:'12px',bottom:'115px',zIndex:35,display:'none',background:'#38291fee',color:'#ffe8b3',padding:'10px',borderRadius:'12px',maxWidth:'190px',font:'bold 12px system-ui'});document.body.appendChild(denPanel);
+let denMenuMode='',denCrafted=false,denRoute=0;
+function denMenu(mode){if(mode===denMenuMode)return;denMenuMode=mode;denPanel.replaceChildren();denPanel.style.display=mode?'block':'none';if(!mode)return;
+ const title=document.createElement('div');title.textContent=mode==='craft'?'JERRY’S WORKBENCH':'SECRET PASSAGES';denPanel.appendChild(title);
+ const add=(label,fn)=>{const b=document.createElement('button');b.textContent=label;Object.assign(b.style,{display:'block',width:'100%',marginTop:'5px',padding:'7px'});b.onclick=fn;denPanel.appendChild(b);};
+ if(mode==='craft'){add(denCrafted?'Patchwork decoration ✓':'Craft patchwork decoration',()=>{if(denCrafted)return;denCrafted=true;wb('crafted patchwork wall hanging',.1,.55,-1.10,.32,.32,.035,denTeal);cartoonSfx('pickup');malletMessage('Decoration crafted!');denMenuMode='';denMenu('craft');});}
+ else{denRoutes.forEach((r,i)=>add(r.name,()=>leaveWall(performance.now(),i)));add('Cartoon attic',()=>{jerry.position.set(pocketX+5.0,0,0);velocity.set(0,0,0);focus.copy(jerry.position);denMenu('');});}
+}
 let inWall=false,wallPortalCooldown=0;
-function enterWall(now){cartoonSfx('door');inWall=true;wallPortalCooldown=now+1100;wallWorld.visible=true;room.visible=false;tom.visible=false;jerry.position.set(pocketX-1.35,0,0);velocity.set(0,0,0);focus.copy(jerry.position);focus.y+=.125;roomCurrent='';}
-function leaveWall(now){cartoonSfx('door');inWall=false;wallPortalCooldown=now+1100;wallWorld.visible=false;room.visible=true;tom.visible=true;jerry.position.set(-6.55,0,3.15);velocity.set(0,0,0);focus.copy(jerry.position);focus.y+=.125;roomCurrent='';}
+function enterWall(now,route=0){denRoute=route;cartoonSfx('door');inWall=true;wallPortalCooldown=now+1100;wallWorld.visible=true;room.visible=false;tom.visible=false;jerry.position.set(pocketX-1.35,0,0);velocity.set(0,0,0);focus.copy(jerry.position);focus.y+=.125;roomCurrent='';}
+function leaveWall(now,route=denRoute){denMenu('');cartoonSfx('door');inWall=false;wallPortalCooldown=now+1100;wallWorld.visible=false;room.visible=true;tom.visible=true;jerry.position.set(denRoutes[route].x,denRoutes[route].y,denRoutes[route].z);velocity.set(0,0,0);focus.copy(jerry.position);focus.y+=.125;roomCurrent='';}
 function wallPocketFrame(now,dt,pad){
+ denMenu(Math.hypot(jerry.position.x-pocketX-.65,jerry.position.z-.70)<.40?'craft':(jerry.position.x<pocketX-1.15&&Math.abs(jerry.position.z)<.55)||jerry.position.x>pocketX+4.5?'travel':'');
  collectMallet();cartoonMallet(now,pad);
  const px=pad&&Math.abs(pad.axes[0])>.15?pad.axes[0]:inputX,py=pad&&Math.abs(pad.axes[1])>.15?pad.axes[1]:inputY;
  camera.getWorldDirection(forward);forward.y=0;forward.normalize();right.crossVectors(forward,new THREE.Vector3(0,1,0)).normalize();
  const v=new THREE.Vector3().addScaledVector(right,px).addScaledVector(forward,-py);if(v.length()>1)v.normalize();v.multiplyScalar(.55);velocity.lerp(v,1-Math.exp(-12*dt));
  const ox=jerry.position.x,oz=jerry.position.z;
- const nx=THREE.MathUtils.clamp(ox+velocity.x*dt,pocketX-1.68,pocketX+4.27),nz=oz+velocity.z*dt;
- const valid=(x,z)=>x<pocketX+1.72?Math.abs(z)<1.16:x<pocketX+2.76?Math.abs(z)<.20:Math.abs(z)<.72;
+ const nx=THREE.MathUtils.clamp(ox+velocity.x*dt,pocketX-1.68,pocketX+8.40),nz=oz+velocity.z*dt;
+ const valid=(x,z)=>x<pocketX+1.72?Math.abs(z)<1.16:x<pocketX+2.76?Math.abs(z)<.20:x<pocketX+4.4?Math.abs(z)<.72:Math.abs(z)<1.40;
  if(valid(nx,oz))jerry.position.x=nx;if(valid(jerry.position.x,nz))jerry.position.z=nz;
  if(velocity.length()>.025)jerry.rotation.y=Math.atan2(velocity.x,velocity.z);
  if(now>wallPortalCooldown&&jerry.position.x<pocketX-1.57&&Math.abs(jerry.position.z)<.20){leaveWall(now);return;}
@@ -1087,7 +1128,7 @@ function animate(now){
  else if(player===jerry)settleJerry(dt,0);else player.position.y=0;}
  mobilityClimb(dt,pad,px,py,speed);
  const bouncePressed=!!pad?.buttons[0]?.pressed||xHeld;const jp=jerry.position;if(player===jerry&&!climbSide&&!climbMantle&&jp.x>-5.65&&jp.x<-3.75&&jp.z>3.82&&jp.z<4.48&&jp.y>.60&&jp.y<.76&&bouncePressed&&!sofaBounceHeld){sofaBounceV=3.2;climbFall=0;cartoonSfx('spring');}sofaBounceHeld=bouncePressed;
- if(player===jerry&&now>wallPortalCooldown&&player.position.x<-6.73&&Math.abs(player.position.z-3.15)<.13&&player.position.y<.15){enterWall(now);return;}
+ if(player===jerry&&now>wallPortalCooldown){const route=denRoutes.findIndex(r=>Math.abs(player.position.y-r.y)<.15&&Math.hypot(player.position.x-r.px,player.position.z-r.pz)<.34);if(route>=0){enterWall(now,route);return;}}
  // Only furniture and movable props deform on contact, then spring back with a soft wobble.
  for(const c of colliders){
   if(!c.soft)continue;
