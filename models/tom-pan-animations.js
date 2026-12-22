@@ -78,7 +78,7 @@ export function animatePanAttack(THREE,tom,pan,scene,index,progress,active,timeS
  const w=clamp(0,1,envelope);
  const handW=held?Math.max(.87,w):0;
  if(held){
-  assignR(arm.arm,"x",pose.aX,handW);assignR(arm.arm,"z",pose.aZ,handW);
+  assignR(arm.arm,"x",pose.aX,handW);assignR(arm.arm,"z",Math.min(-.22,pose.aZ),handW);
   assignR(arm.arm,"y",pose.aY,handW);assignR(arm.elbow,"x",pose.eX,handW);
   assignR(arm.elbow,"z",pose.eZ,handW);assignR(arm.fore,"x",pose.fX,handW);
   assignR(arm.fore,"z",pose.fZ,handW);assignR(arm.fore,"y",pose.fY,handW);
@@ -119,8 +119,18 @@ export function animatePanAttack(THREE,tom,pan,scene,index,progress,active,timeS
  // The pan grip remains welded to Tom's paw using its actual world-space transform.
  arm.fore.updateWorldMatrix(true,false);
  const palm=arm.fore.localToWorld(new THREE.Vector3(0,-.49,.12));
+ // Orient the cartoon prop away from the torso instead of allowing wrist roll
+ // to bury its bowl in the character mesh. Keep the grip point fixed.
  const rotation=arm.fore.getWorldQuaternion(new THREE.Quaternion());
- pan.quaternion.copy(rotation).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(.12,0,Math.PI)));
+ const original=rotation.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(.12,0,Math.PI)));
+ const center=d.torso.getWorldPosition(new THREE.Vector3());
+ const outward=palm.clone().sub(center);outward.y*=.45;
+ if(outward.lengthSq()<1e-8)outward.set(-1,0,0).applyQuaternion(tom.quaternion);
+ outward.normalize();
+ const bowlDirection=new THREE.Vector3(-1,0,0).applyQuaternion(original);
+ const correction=new THREE.Quaternion().setFromUnitVectors(bowlDirection,outward);
+ const corrected=correction.multiply(original);
+ pan.quaternion.copy(original).slerp(corrected,.92);
  const gripOffset=new THREE.Vector3(.65,.015,0).multiplyScalar(.43).applyQuaternion(pan.quaternion);
  pan.position.copy(palm).sub(gripOffset);
  if(!d.panSwooshes){
