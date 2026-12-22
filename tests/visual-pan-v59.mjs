@@ -14,14 +14,14 @@ function diff(a,b){assert.equal(a.width,b.width);assert.equal(a.height,b.height)
 try{
  await new Promise(r=>setTimeout(r,1200));
  browser=await chromium.launch({headless:true,args:["--use-gl=angle","--use-angle=swiftshader","--enable-webgl","--no-sandbox"]});
- const page=await browser.newPage({viewport:{width:1024,height:672},deviceScaleFactor:1});
+ const page=await browser.newPage({viewport:{width:560,height:368},deviceScaleFactor:1});
  const errors=[];page.on("pageerror",e=>errors.push(e.message));
  page.on("console",m=>{if(m.type()==="error")errors.push("console: "+m.text());});
  await page.goto("http://127.0.0.1:8765/?qa-pan-59=1",{waitUntil:"domcontentloaded"});
- await page.waitForFunction(()=>Boolean(window.__panQA),{timeout:90000});
+ console.log("V59_BROWSER_PAGE_LOADED");await page.waitForFunction(()=>Boolean(window.__panQA),null,{timeout:65000});console.log("V59_GAME_READY");
  const attacks=await page.evaluate(()=>window.__panQA.attacks);
  assert.equal(attacks.length,8,"Must render eight unique attacks");
- await page.evaluate(()=>window.__panQA.start());
+ await page.evaluate(()=>window.__panQA.start());console.log("V59_DEMO_STARTED");
  await page.waitForTimeout(350);
  const captures=[],metrics=[];
  async function grab(i,p){
@@ -31,7 +31,7 @@ try{
   assert.equal(state.panVisible,true,"Pan should render during attack");
   assert.equal(state.gripped,true,"Pan must remain within Tom's grip range");
   const name="attack-"+(i+1)+"-"+String(p).replace(".","_")+".png";
-  const buffer=await page.screenshot({path:path.join(dir,name)});
+  const buffer=await page.screenshot({path:path.join(dir,name),timeout:15000});
   return {buffer,png:PNG.sync.read(buffer),state};
  }
  const reference=await grab(0,1);
