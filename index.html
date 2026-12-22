@@ -1259,7 +1259,7 @@ if(new URLSearchParams(location.search).has('qa-mallet-64')){
     const torso=jerry.userData.body.getWorldPosition(new THREE.Vector3());
     const dist=paw.distanceTo(handle),headClearance=head.distanceTo(torso);
     const bbox=new THREE.Box3().setFromObject(heldMallet);
-    return {name:JERRY_MALLET_ATTACKS[this.index].name,pawDistance:dist,headClearance,head:[head.x,head.y,head.z],
+    return {name:JERRY_MALLET_ATTACKS[this.index].name,pawDistance:dist,headClearance,head:[head.x,head.y,head.z],paw:paw.toArray(),torso:torso.toArray(),grip:handle.toArray(),
       visible:heldMallet.visible,range:[bbox.min.toArray(),bbox.max.toArray()]};
   }
  };
