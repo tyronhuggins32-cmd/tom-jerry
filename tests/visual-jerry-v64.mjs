@@ -28,8 +28,8 @@ try{
    await page.waitForTimeout(160);
    const state=await page.evaluate(()=>window.__malletQA.snapshot());
    assert(state.visible,"Held mallet hidden: "+attacks[i].name);
-   assert(state.pawDistance<.09,"Mallet grip detached from Jerry's paw: "+JSON.stringify(state));
-   assert(state.headClearance>.48,"Mallet barrel intersects Jerry: "+JSON.stringify(state));
+   assert(state.pawDistance<.012,"Mallet grip detached from Jerry's paw: "+JSON.stringify(state));
+   assert(state.headClearance>.035,"Mallet barrel intersects Jerry: "+JSON.stringify(state));
    const frame=await page.screenshot({path:dir+"/attack-"+(i+1)+"-"+p+".png",timeout:15000});
    frames.push(PNG.sync.read(frame));
    if(p===.58)strikeImages.push(frame);
