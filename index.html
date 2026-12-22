@@ -926,7 +926,7 @@ function orientJerryMallet(index=-1,progress=0,active=false){
  const palm=hand.getWorldPosition(new THREE.Vector3());
  const body=jerry.userData.body.getWorldPosition(new THREE.Vector3());
  const outward=palm.clone().sub(body);outward.y=0;
- if(outward.lengthSq()<.015)outward.set(1,0,.1).applyQuaternion(jerry.quaternion);
+ if(outward.lengthSq()<.000015)outward.set(1,0,.1).applyQuaternion(jerry.quaternion);
  outward.normalize();
  const t=Math.max(0,Math.min(1,progress));
  const profile=active?malletLiftProfiles[((index%6)+6)%6]:null;
@@ -936,7 +936,7 @@ function orientJerryMallet(index=-1,progress=0,active=false){
  const loft=profile?(phase===0?profile[0]+(profile[1]-profile[0])*ease:phase===1?profile[1]+(profile[2]-profile[1])*ease:profile[2]+(profile[3]-profile[2])*ease):.60;
  // The horizontal component is always outward, preventing the oversized head
  // from cutting through Jerry's face or chest as the swing changes elevation.
- const desired=outward.multiplyScalar(1.28).add(new THREE.Vector3(0,loft,-.16)).normalize();
+ const desired=outward.multiplyScalar(1.28).add(new THREE.Vector3(0,loft,-.02)).normalize();
  const parentQuaternion=hand.getWorldQuaternion(new THREE.Quaternion());
  const worldQuaternion=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),desired);
  heldMallet.quaternion.copy(parentQuaternion.invert().multiply(worldQuaternion));
