@@ -382,6 +382,30 @@ if(mode==="parkour"||mode==="parkourLand"){
  const [pitch,arm,knee,spread]=profiles[k];body.rotation.x=pitch*w;body.position.y=.39-.09*w;head.rotation.x=-pitch*.45*w;
  for(let i=0;i<2;i++){const side=i?1:-1;arms[i].rotation.x=-arm*reach;arms[i].rotation.z=side*(.24+spread*w);elbows[i].rotation.x=-.65*w;legs[i].rotation.x=-knee*w*(i?.75:1);knees[i].rotation.x=knee*w;ankles[i].rotation.x=-.35*w;}tailPivot.rotation.x=-.4*w;
  }
+// V65: blend takeoff, airborne tuck, descent and landing into the locomotion rig.
+ const jumping=mode==="jump",landing=mode==="jumpLand";
+ const jb=st.jumpBlend=smooth(st.jumpBlend??0,jumping||landing?1:0,22);
+ if(jb>.001){
+ const age=root.userData.jumpAge||0,kind=root.userData.jumpKind||0,v=root.userData.jumpVelocity||0;
+ const take=Math.max(0,1-age/.105),rise=Math.max(0,Math.min(1,v/1.5)),fall=Math.max(0,Math.min(1,-v/1.5));
+ const impact=landing?Math.sin(Math.PI*Math.min(1,(root.userData.jumpLanding||0)/.18)):0;
+ const mix=(a,b)=>a+(b-a)*jb;
+ body.rotation.x=mix(body.rotation.x,landing?.30*impact:.12+kind*.12-.22*rise);
+ body.position.y=mix(body.position.y,.39-.12*impact-.045*take);
+ body.scale.y=mix(body.scale.y,1+.12*rise-.23*impact);
+ body.scale.x=mix(body.scale.x,1-.06*rise+.16*impact);
+ head.rotation.x=mix(head.rotation.x,-.16*rise+.12*fall);
+ for(let i=0;i<2;i++){
+ const side=i?1:-1,split=kind===2?side*.48:kind===1?side*.20:0;
+ arms[i].rotation.x=mix(arms[i].rotation.x,landing?-.65*impact:-.65-1.05*rise+split);
+ arms[i].rotation.z=mix(arms[i].rotation.z,side*(.32+.36*fall));
+ elbows[i].rotation.x=mix(elbows[i].rotation.x,-.35-.45*rise);
+ legs[i].rotation.x=mix(legs[i].rotation.x,landing?-.55*impact:-.45-.48*(1-rise)+split);
+ knees[i].rotation.x=mix(knees[i].rotation.x,landing?1.05*impact:.25+.75*(1-rise)*(1-fall));
+ ankles[i].rotation.x=mix(ankles[i].rotation.x,-.25*rise);
+ }
+ tailPivot.rotation.x=mix(tailPivot.rotation.x,-.48*rise+.35*fall);
+ }
 for(const deform of armSurfaces)deform();
  for(const deform of legSurfaces)deform();
  tailPivot.rotation.y+=pose[6]*w*Math.sin(t*4);
