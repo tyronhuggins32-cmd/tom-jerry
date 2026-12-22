@@ -901,7 +901,7 @@ const denMallet=new THREE.Group();denMallet.position.set(pocketX+1.48,.06,.78);w
 }
 const {JERRY_MALLET_ATTACKS,applyJerryMalletPose}=await import('./models/jerry-mallet-animations.js?v=64');
 let malletOwned=false,malletReady=0,malletHeld=false,malletKey=false,malletSwing=0,malletAttackStart=0,malletAttackIndex=-1,malletAttackDuration=350,malletAttackCount=0;
-const heldMallet=denMallet.clone();heldMallet.visible=false;const gripHand=jerry.userData.elbows[1].children.find(c=>c.isGroup);(gripHand||jerry.userData.elbows[1]).add(heldMallet);heldMallet.position.set(0,-.07,.075);heldMallet.scale.setScalar(5.6);heldMallet.rotation.set(Math.PI/2,.1,0);
+const heldMallet=denMallet.clone();heldMallet.visible=false;const gripHand=jerry.userData.elbows[1].children.find(c=>c.isGroup);(gripHand||jerry.userData.elbows[1]).add(heldMallet);heldMallet.position.set(0,-.07,-.17);heldMallet.scale.setScalar(5.6);heldMallet.rotation.set(Math.PI/2,.1,0);
 addEventListener('keydown',e=>{if(e.code==='KeyR')malletKey=true;});addEventListener('keyup',e=>{if(e.code==='KeyR')malletKey=false;});
 const malletNotice=document.createElement('div');Object.assign(malletNotice.style,{position:'fixed',bottom:'90px',left:'50%',transform:'translateX(-50%)',background:'#fff1cf',color:'#38251c',border:'3px solid #38251c',borderRadius:'12px',padding:'6px 12px',font:'bold 13px system-ui',display:'none',zIndex:42});document.body.appendChild(malletNotice);
 let noticeUntil=0;function malletMessage(t){malletNotice.textContent=t;malletNotice.style.display='block';noticeUntil=performance.now()+2200;}
